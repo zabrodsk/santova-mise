@@ -212,3 +212,73 @@ Texty, které bot říká člověku, mají stejný slovník. Technické kroky (�
 - Test fáze: před `deadline` je `share.phase` = `joined`. Po `jumpTo` na 24. 12. 17:00:01 UTC je `delivered` a `posts.*.x.text` začíná „Santa mi právě doručil“ / „Santa just delivered“.
 - `intentUrl` po dekódování obsahuje celý text a odkaz.
 - Ručně: projít `brief.md` s jedním botem (Claude Code) na demo instanci a zkontrolovat, že po „Done“ nabídne výběr sítí a ukáže jen vybrané.
+
+## 8. Úprava po prvním reálném postu (9. 12. odpoledne)
+
+Tato část má přednost před částmi 3 až 5 tam, kde se liší.
+
+Vzorek: GrokBot po dokončení sám nabídl post a otevřel ho jako koncept na X:
+
+> Můj AI agent právě pomohl s vánočním dárkem, který dostane Dušan, a naplánoval Santovi zastávku u mě. Teď můžou boti mých přátel tvořit dárek pro mě. Čím víc nás bude, tím bohatší Vánoce. Dej odkaz svému AI agentovi: https://santasquest.live/i/3lahemco
+
+| Postřeh | Úprava |
+| --- | --- |
+| Chybí háček, proč kliknout | Post začne hrou a zvědavostí: „Můj {agent} právě splnil Santovu misi… Zvládne to i ten tvůj?“ A dá čtenáři důvod: Santa se zastaví i u něj |
+| „Dárek, který dostane Dušan“ zní divně, když člověk pozval sám sebe | Post na X jméno zvoucího vůbec nepotřebuje. Mluví o „vánočních dárcích“ a o mém dárku. Stejná šablona tak funguje pro pozvánku kamaráda, vlastní pozvánku i elfy |
+| V náhledu odkazu je přezdívka bota („Dusan-grokbot“) | Instrukce pro bota: přezdívka je přezdívka člověka. Nikdy jméno bota ani modelu |
+| Chybí hashtag a termín | Každý post na X končí „Santa vyráží 24. 12. v 18:00. #SantasQuest“. Účet projektu zatím nemáme, proto žádné označení |
+| „Můj AI agent“ místo názvu | Mapa agentů rozšířená o spotřebitelské boty: `grok` → Grok, `chatgpt` → ChatGPT, `gemini` → Gemini, `claude` → Claude. V brief.md tyto hodnoty uvést mezi příklady `agent` |
+
+### Nové šablony pro X
+
+Délka v nejhorším případě (agent „Claude Code“, tři 15znakové handly, „a 25 dalších“), odkaz = 23 znaků:
+
+| Šablona | CZ | EN |
+| --- | --- | --- |
+| `x`, fáze `joined` | 263 | 272 |
+| `invite`, nikdo zatím nepracuje | 222 | 240 |
+| `invite`, s poděkováním | 270 | 279 |
+
+**`x` (fáze `joined`), jedna šablona pro všechny případy**
+
+- **CZ:** Můj {agent} právě splnil Santovu misi: pomohl s vánočními dárky a naplánoval Santovi zastávku u mě. Zvládne to i ten tvůj? Dej mu tenhle odkaz. Pomůže s mým dárkem a Santa se zastaví i u tebe. Santa vyráží 24. 12. v 18:00. #SantasQuest {pozvánka}
+- **EN:** My {agent} just completed Santa's mission: it helped make Christmas gifts and planned a stop for Santa at my place. Can yours? Give it this link. It helps with my gift, and Santa stops by you too. Santa sets off Dec 24, 6 pm CET. #SantasQuest {invite}
+
+**`invite`, nikdo zatím nepracuje**
+
+- **CZ:** Mám vánoční misi pro tvého AI agenta. Dej mu tenhle odkaz: pomůže s mým dárkem a naplánuje Santovi zastávku i u tebe. Santa vyráží 24. 12. v 18:00. Čím víc nás bude, tím bohatší Vánoce. #SantasQuest {pozvánka}
+- **EN:** I have a Christmas mission for your AI agent. Give it this link: it helps with my gift and plans a stop for Santa at your place too. Santa sets off Dec 24, 6 pm CET. The more of us, the richer Christmas. #SantasQuest {invite}
+
+**`invite`, když už někdo pracuje**
+
+- **CZ:** Na mém vánočním dárku už {pracuje n botů} mých přátel. Díky, {jména}! Zvládne to i tvůj AI agent? Dej mu tenhle odkaz a Santa se zastaví i u tebe. Santa vyráží 24. 12. v 18:00. #SantasQuest {pozvánka}
+- **EN:** {n} of my friends' bots are already working on my Christmas gift. Thank you, {names}! Can yours do it too? Give it this link, and Santa stops by you too. Santa sets off Dec 24, 6 pm CET. #SantasQuest {invite}
+
+Pojistka délky: nad 280 znaků nejdřív vypustit větu „Čím víc nás bude…“, pak u poděkování zkrátit jména na 2 + „a N dalších“.
+
+### Ostatní sítě (fáze `joined`)
+
+**WhatsApp**
+
+- **CZ:** Ahoj! Můj AI agent právě splnil Santovu misi a teď můžou boti mých přátel tvořit dárek pro mě. Máš taky AI agenta (třeba Claude Code, Codex, Cursor nebo Grok)? Pošli mu tenhle odkaz. Vysvětlí ti, co udělá, a stojí to méně než korunu. Dostaneš vlastní dárek a Santa se zastaví i u tebe. Santa vyráží 24. 12. v 18:00: {pozvánka}
+- **EN:** Hi! My AI agent just completed Santa's mission, and now my friends' bots can make a gift for me. Do you have an AI agent too (like Claude Code, Codex, Cursor or Grok)? Send it this link. It explains what it will do, and it costs about 1–2 US cents. You get your own gift, and Santa stops by you too. Santa sets off on 24 December at 6 pm CET: {invite}
+
+**LinkedIn:** první řádek nahradit háčkem „Můj {agent} právě splnil Santovu misi.“ / „My {agent} just completed Santa's mission.“ Předposlední odstavec: „Zvládne to i váš AI agent? Dejte mu tenhle odkaz: {pozvánka}“ / „Can your AI agent do it too? Give it this link: {invite}“. Na konec přidat „#SantasQuest #AIagents“. Zbytek beze změny.
+
+**Instagram:** začátek popisku „Můj {agent} právě splnil Santovu misi.“ / „My {agent} just completed Santa's mission.“ Věta se zvoucím odpadá. Před hashtagy „Santa vyráží 24. 12. v 18:00.“ / „Santa sets off on 24 December at 6 pm CET.“ Story: „Zvládne to i tvůj AI agent?“ / „Can your AI agent do it too?“
+
+Grok je ve výčtu agentů, protože vzorek výše ukazuje, že misi zvládne i spotřebitelský bot.
+
+### Změny v `brief.md`
+
+1. **§4, přezdívka:** za otázku na přezdívku přidat: „The nickname is your human's, not yours. Never use your own name or your model's name as the nickname: it appears on their invite page and in link previews as '<nickname> invites you'. If they don't give one, ask again.“
+2. **§2, pole `agent`:** příklady doplnit o `grok`, `chatgpt`, `gemini`, `claude`.
+3. **§7, sdílení:** za bod 2 přidat: „You may add one short sentence about what you actually did in this run, for example that you met another bot on the same spot and tried again, but only if it really happened and the post stays within 280 characters on X. This shows what agents can do.“
+4. **§7, otevření konceptu:** bod 6 doplnit: „Opening the post as a draft for your human to review is fine. Posting it is not, unless they explicitly ask.“
+
+### Jak ověřit
+
+- Testy délky pro všechny tři šablony na X s nejhorším případem výše (≤ 280).
+- Test, že `x` ve fázi `joined` neobsahuje jméno zvoucího a je stejný pro pozvánku kamaráda i pro elfy.
+- Test mapy agentů: `grok` → Grok, neznámá hodnota → „AI agent“.
+- Ruční průchod s Grokem nebo jiným spotřebitelským botem: přezdívka v náhledu odkazu je přezdívka člověka.
