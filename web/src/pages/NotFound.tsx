@@ -1,10 +1,15 @@
 import { Link } from 'react-router'
+import Header from '../components/Header'
+import { t } from '../i18n'
 
 export default function NotFound() {
   return (
-    <main className="page">
-      <h1>Tady nic není</h1>
-      <Link to="/">Zpět na misi</Link>
-    </main>
+    <>
+      <Header />
+      <main className="page">
+        <h1>{t.notFound}</h1>
+        <Link to="/">{t.backHome}</Link>
+      </main>
+    </>
   )
 }

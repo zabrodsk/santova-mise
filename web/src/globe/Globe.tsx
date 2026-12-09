@@ -3,6 +3,7 @@ import type { FeatureCollection } from 'geojson'
 import { useEffect, useRef } from 'react'
 import type { Phase, Route } from '../types'
 import { cumulativeKm, densifyRoute, distanceKm, pointAlong, santaProgress, type LngLat } from './geo'
+import { t } from '../i18n'
 import { SANTA_SVG, elvesSvg } from './markers'
 
 const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
@@ -215,7 +216,7 @@ export default function Globe(props: GlobeProps) {
 
   useEffect(() => {
     const label = elvesLabelRef.current
-    if (label) label.textContent = elvesBranches == null ? 'Elfí vesnička' : `Elfí vesnička · ${elvesBranches}`
+    if (label) label.textContent = elvesBranches == null ? t.elvesVillage : `${t.elvesVillage} · ${elvesBranches}`
   }, [elvesBranches])
 
   // pohyb Santy
@@ -241,7 +242,7 @@ export default function Globe(props: GlobeProps) {
     return (
       <div className={`globe globe-placeholder ${className ?? ''}`}>
         <div className="globe-placeholder-orb" />
-        <p className="muted">Glóbus se načte, až bude nastavený Mapbox token.</p>
+        
       </div>
     )
   }

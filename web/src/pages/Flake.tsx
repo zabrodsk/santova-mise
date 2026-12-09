@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { getFlake } from '../api'
+import Header from '../components/Header'
+import { ErrorBox, Loading } from '../components/Status'
+import { downloadFlakePng } from '../flake/download'
 import FlakeSvg from '../flake/FlakeSvg'
+import { t } from '../i18n'
 import { useData } from '../useData'
 
 export default function Flake() {
@@ -10,6 +14,7 @@ export default function Flake() {
   const navigate = useNavigate()
   const { data, error } = useData(() => getFlake(id), id)
   const [highlight, setHighlight] = useState<string | null>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
 
   // #b_<id> zvýrazní větev
   useEffect(() => {
@@ -17,22 +22,64 @@ export default function Flake() {
     setHighlight(h.startsWith('b_') ? h : null)
   }, [hash])
 
+  const select = (branchId: string | null) => navigate({ hash: branchId ?? '' }, { replace: true })
+  const authored = data?.branches.filter((b) => b.author) ?? []
+  const owner = data?.owner?.name ?? (id === 'f_elves' ? t.elvesVillage : '')
+  const shareUrl = `${location.origin}/f/${id}${highlight ? `#${highlight}` : ''}`
+
   return (
-    <main className="page">
-      <h1>Vločka</h1>
-      {error && <p className="muted">Chyba: {error}</p>}
-      {data && (
-        <>
-          <p className="muted">
-            {data.owner?.name ?? 'Elfí vesnička'} · {data.branches.filter((b) => b.author).length} větví · verze {data.version}
-          </p>
-          <FlakeSvg
-            flake={data}
-            highlightId={highlight}
-            onSelect={(b) => b && navigate({ hash: b.id }, { replace: true })}
-          />
-        </>
-      )}
-    </main>
+    <>
+      <Header />
+      <main className="page flake-page">
+        {error && <ErrorBox error={error} notFound={t.flakeNotFound} />}
+        {!data && !error && <Loading />}
+        {data && (
+          <div className="flake-layout">
+            <section>
+              <FlakeSvg ref={svgRef} flake={data} highlightId={highlight} onSelect={(b) => select(b?.id ?? null)} title={t.flakeOf(owner)} />
+            </section>
+            <aside>
+              <h1>{t.flakeOf(owner)}</h1>
+              <p className="muted">
+                {t.builtBy(authored.length)} · {t.version(data.version)}
+              </p>
+              <div className="actions">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => svgRef.current && void downloadFlakePng(svgRef.current, `${id}${highlight ? `-${highlight}` : ''}.png`)}
+                >
+                  {t.download}
+                </button>
+                <a
+                  className="btn"
+                  target="_blank"
+                  rel="noreferrer"
+                  href={`https://x.com/intent/post?text=${encodeURIComponent(t.shareText(owner, authored.length))}&url=${encodeURIComponent(shareUrl)}`}
+                >
+                  {t.shareX}
+                </a>
+              </div>
+              <h2>{t.authors}</h2>
+              {authored.length === 0 && <p className="muted">{t.noBranches}</p>}
+              <ul className="authors">
+                {authored.map((b) => (
+                  <li key={b.id}>
+                    <button
+                      type="button"
+                      className={b.id === highlight ? 'author active' : 'author'}
+                      onClick={() => select(b.id === highlight ? null : b.id)}
+                    >
+                      <span>{b.author!.name}</span>
+                      {b.author!.xHandle && <span className="muted">@{b.author!.xHandle}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          </div>
+        )}
+      </main>
+    </>
   )
 }

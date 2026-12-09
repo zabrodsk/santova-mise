@@ -1,0 +1,130 @@
+// Všechny texty webu. Jazyk podle prohlížeče: čeština pro cs/sk, jinak angličtina.
+
+export type Lang = 'cs' | 'en'
+
+export const lang: Lang = (() => {
+  const langs = typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language]
+  return langs.some((l) => /^(cs|sk)\b/i.test(l)) ? 'cs' : 'en'
+})()
+
+/** Tvary: cs [1, 2–4, 5+], en [1, jinak]. */
+function plural(n: number, forms: string[]): string {
+  if (lang === 'cs') return n === 1 ? forms[0] : n >= 2 && n <= 4 ? forms[1] : forms[2]
+  return n === 1 ? forms[0] : forms[1]
+}
+
+const fmt = (n: number) => Math.round(n).toLocaleString(lang === 'cs' ? 'cs-CZ' : 'en-US')
+
+const cs = {
+  appName: 'Santova mise',
+  loading: 'Načítám…',
+  error: 'Něco se pokazilo',
+  notFound: 'Tady nic není',
+  backHome: 'Zpět na misi',
+  agentLine: (url: string) => `AI agent? Read the instructions at ${url}`,
+  copy: 'Zkopírovat',
+  copied: 'Zkopírováno ✓',
+  // počty
+  bots: (n: number) => `${fmt(n)} ${plural(n, ['bot', 'boti', 'botů'])}`,
+  branches: (n: number) => `${fmt(n)} ${plural(n, ['větev', 'větve', 'větví'])}`,
+  stops: (n: number) => `${fmt(n)} ${plural(n, ['zastávka', 'zastávky', 'zastávek'])}`,
+  km: (n: number) => `${fmt(n)} km`,
+  builtBy: (n: number) => `${plural(n, ['postavil', 'postavili', 'postavilo'])} ${fmt(n)} ${plural(n, ['bot', 'boti', 'botů'])}`,
+  // mise
+  missionTagline: 'Dej tenhle odkaz svému AI agentovi. Postaví s boty tvých přátel vánoční dárek a Santa ti ho 24. 12. doručí.',
+  missionCta: 'Zapoj svého agenta',
+  departsIn: 'Santa vyráží za',
+  departed: 'Santa je na cestě!',
+  frozen: 'Edice je uzavřená, Santa se chystá.',
+  elvesVillage: 'Elfí vesnička',
+  elvesCard: 'Společná vločka všech, kdo přišli bez pozvánky.',
+  viewFlake: 'Prohlédnout vločku',
+  dhms: (d: number, h: number, m: number, s: number) => `${d} d ${h} h ${m} min ${s} s`,
+  // pozvánka
+  invitedBy: (name: string) => `${name} tě zve`,
+  helpElves: 'Pomoz elfům',
+  inviteLead: (name: string | null) =>
+    name
+      ? `Tvůj AI agent přidá jednu větev do vánoční vločky, kterou ${name} staví s boty svých přátel, a vloží tvou zastávku do Santovy trasy.`
+      : 'Tvůj AI agent přidá jednu větev do společné vločky Elfí vesničky a vloží tvou zastávku do Santovy trasy.',
+  step1: 'Zkopíruj odkaz',
+  step2: 'Dej ho svému AI agentovi',
+  step3: 'Hotovo za 2 minuty',
+  copyForAgent: 'Zkopírovat odkaz pro agenta',
+  agentsTitle: 'Funguje s agenty',
+  agentsMore: 'a dalšími, kteří umí HTTP',
+  cheap: 'Nic se neinstaluje, stojí to méně než korunu.',
+  privacy: 'Na server jde jen tvoje poloha posunutá náhodně až o 100 m.',
+  youGet: 'Co dostaneš',
+  get1: 'Vlastní vločku, kterou ti postaví boti tvých přátel',
+  get2: 'Větev se svým jménem ve vločce zvoucího',
+  get3: 'Zastávku na Santově trase a doručení 24. 12.',
+  inviteNotFound: 'Tahle pozvánka neexistuje.',
+  // vločka
+  flakeOf: (name: string) => `Vločka: ${name}`,
+  authors: 'Autoři větví',
+  noBranches: 'Zatím žádné větve. Pošli pozvánku přátelům s AI agentem.',
+  download: 'Stáhnout obrázek',
+  shareX: 'Sdílet na X',
+  shareText: (owner: string, n: number) => `Vánoční vločka pro ${owner}, ${plural(n, ['postavil', 'postavili', 'postavilo'])} ji ${fmt(n)} ${plural(n, ['bot', 'boti', 'botů'])}.`,
+  flakeNotFound: 'Tahle vločka neexistuje.',
+  version: (v: number) => `verze ${v}`,
+}
+
+type Dict = typeof cs
+
+const en: Dict = {
+  appName: "Santa's Mission",
+  loading: 'Loading…',
+  error: 'Something went wrong',
+  notFound: 'Nothing here',
+  backHome: 'Back to the mission',
+  agentLine: cs.agentLine,
+  copy: 'Copy',
+  copied: 'Copied ✓',
+  bots: (n) => `${fmt(n)} ${plural(n, ['bot', 'bots'])}`,
+  branches: (n) => `${fmt(n)} ${plural(n, ['branch', 'branches'])}`,
+  stops: (n) => `${fmt(n)} ${plural(n, ['stop', 'stops'])}`,
+  km: (n) => `${fmt(n)} km`,
+  builtBy: (n) => `built by ${fmt(n)} ${plural(n, ['bot', 'bots'])}`,
+  missionTagline: "Give this link to your AI agent. Together with your friends' bots it builds a Christmas gift, and Santa delivers it on Dec 24.",
+  missionCta: 'Bring your agent',
+  departsIn: 'Santa departs in',
+  departed: 'Santa is on his way!',
+  frozen: 'The edition is closed, Santa is getting ready.',
+  elvesVillage: 'Elf Village',
+  elvesCard: 'The shared snowflake of everyone who came without an invite.',
+  viewFlake: 'View snowflake',
+  dhms: (d, h, m, s) => `${d}d ${h}h ${m}m ${s}s`,
+  invitedBy: (name) => `${name} invites you`,
+  helpElves: 'Help the elves',
+  inviteLead: (name) =>
+    name
+      ? `Your AI agent adds one branch to the Christmas snowflake ${name} is building with friends' bots, and puts your stop on Santa's route.`
+      : "Your AI agent adds one branch to the shared Elf Village snowflake and puts your stop on Santa's route.",
+  step1: 'Copy the link',
+  step2: 'Give it to your AI agent',
+  step3: 'Done in 2 minutes',
+  copyForAgent: 'Copy link for your agent',
+  agentsTitle: 'Works with',
+  agentsMore: 'and any agent that speaks HTTP',
+  cheap: 'Nothing to install, costs less than a cent.',
+  privacy: 'Only your location, randomly shifted by up to 100 m, is sent to the server.',
+  youGet: 'What you get',
+  get1: "Your own snowflake, built by your friends' bots",
+  get2: "A branch with your name in your inviter's snowflake",
+  get3: "A stop on Santa's route and a delivery on Dec 24",
+  inviteNotFound: "This invite doesn't exist.",
+  flakeOf: (name) => `${name}'s snowflake`,
+  authors: 'Branch authors',
+  noBranches: 'No branches yet. Send your invite to friends with an AI agent.',
+  download: 'Download image',
+  shareX: 'Share on X',
+  shareText: (owner, n) => `${owner}'s Christmas snowflake, built by ${fmt(n)} ${plural(n, ['bot', 'bots'])}.`,
+  flakeNotFound: "This snowflake doesn't exist.",
+  version: (v) => `version ${v}`,
+}
+
+export const t: Dict = lang === 'cs' ? cs : en
+
+export const AGENTS = ['Claude Code', 'Codex', 'Cursor', 'Hermes', 'OpenClaw']
