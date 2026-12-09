@@ -106,6 +106,16 @@ a { color: var(--ice); }
   box-shadow: 0 0 0 3px var(--sky-bg, #FFFFFF), 0 0 0 5px var(--sky-accent, #BD1834);
 }
 [data-sky='night'] .globe-btn[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--sky-bg), 0 0 0 5px var(--sky-accent), var(--sky-glow); }
+.globe-hint {
+  position: absolute; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2; margin: 0;
+  font-size: 0.8125rem; white-space: nowrap; color: var(--sky-muted, #5F6670); padding: 4px 12px; border-radius: 999px; pointer-events: none;
+  background: var(--sky-surface, rgba(255, 255, 255, 0.9)); border: 1px solid var(--sky-rule, #DCE0E5); backdrop-filter: blur(10px);
+  animation: globe-hint-in 300ms ease both;
+}
+@keyframes globe-hint-in { from { opacity: 0; transform: translate(-50%, 4px); } }
+.mapboxgl-ctrl-top-right { top: 8px; right: 8px; }
+.mapboxgl-ctrl-group { border-radius: 12px; overflow: hidden; background: var(--sky-surface, rgba(255, 255, 255, 0.9)); box-shadow: 0 4px 14px rgba(35, 38, 43, 0.08); border: 1px solid var(--sky-rule, #DCE0E5); }
+[data-sky='night'] .mapboxgl-ctrl-group button .mapboxgl-ctrl-icon { filter: invert(1); }
 .globe-mine { pointer-events: none; }
 .globe-mine .globe-elves-label { font-weight: 600; }
 .globe-demo {
@@ -116,7 +126,8 @@ a { color: var(--ice); }
 @media (max-width: 480px) {
   .globe-controls { left: 16px; right: 16px; transform: none; flex-direction: column; gap: 10px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
   .globe-controls .globe-btn { width: 100%; min-height: 50px; font-size: 1rem; border-radius: 12px; }
-  .globe-demo { bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
+  .globe-demo { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }
+  .globe-hint { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 32px); }
 }
 
 /* Doručení */

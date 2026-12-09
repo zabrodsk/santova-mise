@@ -1,9 +1,12 @@
-// Mapbox custom layer s three.js: 3D saně na glóbu, záře (LOD), jiskřivá stopa, padající dárky a polární záře.
-// three.js kreslí do stejného WebGL kontextu jako Mapbox a bere kameru z renderParameters (prostor glóbu:
-// koule o poloměru 8192 / 2π, x = cos φ sin λ, y = −sin φ, z = cos φ cos λ).
+// Mapbox custom layer s three.js: 3D saně, odznaky (LOD), jiskřivá stopa, padající dárky a 3D místa.
+// three.js kreslí do stejného WebGL kontextu jako Mapbox a bere kameru z renderParameters. Mapbox kreslí buď
+// glóbus (koule o poloměru 8192 / 2π, x = cos φ sin λ, y = −sin φ, z = cos φ cos λ; mezi zoomem 5 a 6 se
+// plynule morfuje do Mercatoru), nebo od zoomu ~6 plochý Mercator (x, y v pixelech světa, z v metrech).
+// Vrstva proto počítá polohy přes „prostor“ (Space), který umí obojí.
 import type { CustomLayerInterface, Map as MapboxMap } from 'mapbox-gl'
 import * as THREE from 'three'
 import { DROP_MS, RING_MS, VILLAGE, VILLAGE_ID, WORKSHOP, flightAt, type Clock, type FlightPlan, type FlightState } from '../flight'
+import { RIDE, type FollowMode } from '../follow'
 import { pointAlong, type LngLat } from '../geo'
 import { PALETTE, SKY, type Sky } from '../theme'
 import { badgeTexture, type BadgeKind } from './badge'
@@ -11,44 +14,117 @@ import { buildGift, buildSleigh, type SleighModel } from './model'
 import { buildPlaces, type Place, type Places } from './places'
 
 const R = 8192 / (2 * Math.PI)
-const KM_PER_UNIT = 6371 / R
+const EARTH_CIRCUMFERENCE_M = 40075016.686
 const rad = (d: number) => (d * Math.PI) / 180
 
-import type { FollowMode } from '../follow'
+/** Na obrazovce: délka spřežení (px) podle zoomu. Od zoomu 6 už se mapa zvětšuje rychleji než saně. */
+const SLEIGH_PX: [number, number][] = [[2.2, 34], [2.8, 52], [3.4, 84], [4.2, 150], [5, 210], [7, 260], [11, 300], [16, 330]]
+/** Na obrazovce: šířka ikony místa (px); 3D diorama je 1,5× širší (sněhová podstava). */
+const PLACE_PX: [number, number][] = [[2.4, 64], [3.5, 96], [5, 140], [8, 180], [12, 230], [16, 280]]
+/** Skutečná velikost dioramat: metrů na jednotku modelu (sněhová podstava ~90 m). Uplatní se až zblízka. */
+const PLACE_M_PER_UNIT = 60
 
 export interface SleighInputs {
   plan: FlightPlan
   clock: () => Clock
   highlightStopId: string | null
   mode: FollowMode
+  /** na palubě a už usazený v sedadle (po příletu kamery) */
+  seated: boolean
   sky: Sky
   reducedMotion: boolean
   compact: boolean
 }
 
-function worldAt([lng, lat]: LngLat, alt: number, out = new THREE.Vector3()): THREE.Vector3 {
+interface Frame {
+  up: THREE.Vector3
+  north: THREE.Vector3
+  east: THREE.Vector3
+}
+
+/** Kde ve světě Mapboxu leží bod a jak je tam orientovaný. */
+interface Space {
+  merc: boolean
+  /** bod nad místem; alt je ve světových jednotkách */
+  at(ll: LngLat, alt: number, out?: THREE.Vector3): THREE.Vector3
+  frame(ll: LngLat): Frame
+  /** světových jednotek na metr v místě */
+  upm(ll: LngLat): number
+  /** je bod na přivrácené straně? */
+  faces(p: THREE.Vector3): boolean
+}
+
+function mercatorXY([lng, lat]: LngLat): [number, number] {
+  const x = (lng + 180) / 360
+  const y = (180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))) / 360
+  return [x, y]
+}
+
+function globeAt([lng, lat]: LngLat, alt: number, out = new THREE.Vector3()): THREE.Vector3 {
   const φ = rad(lat), λ = rad(lng), r = R + alt
   return out.set(Math.cos(φ) * Math.sin(λ) * r, -Math.sin(φ) * r, Math.cos(φ) * Math.cos(λ) * r)
 }
 
-/** Lokální báze: sever, východ, nahoru (v prostoru glóbu). */
-function frameAt([lng, lat]: LngLat) {
+/** Lokální báze na glóbu: sever, východ, nahoru. */
+function globeFrame([lng, lat]: LngLat): Frame {
   const φ = rad(lat), λ = rad(lng)
-  const up = new THREE.Vector3(Math.cos(φ) * Math.sin(λ), -Math.sin(φ), Math.cos(φ) * Math.cos(λ))
-  const north = new THREE.Vector3(-Math.sin(φ) * Math.sin(λ), -Math.cos(φ), -Math.sin(φ) * Math.cos(λ))
-  const east = new THREE.Vector3(Math.cos(λ), 0, -Math.sin(λ))
-  return { up, north, east }
+  return {
+    up: new THREE.Vector3(Math.cos(φ) * Math.sin(λ), -Math.sin(φ), Math.cos(φ) * Math.cos(λ)),
+    north: new THREE.Vector3(-Math.sin(φ) * Math.sin(λ), -Math.cos(φ), -Math.sin(φ) * Math.cos(λ)),
+    east: new THREE.Vector3(Math.cos(λ), 0, -Math.sin(λ)),
+  }
+}
+
+/**
+ * Glóbus. Při přechodu do Mercatoru (0 < t < 1) Mapbox míchá polohu na kouli s polohou v Mercatoru
+ * převedenou maticí toMerc zpět do prostoru glóbu; děláme totéž, aby 3D seděla na mapě.
+ */
+function globeSpace(clip: readonly number[] | null, toMerc: number[] | undefined, t: number): Space {
+  const inv = toMerc && t > 0 ? new THREE.Matrix4().fromArray(toMerc).invert() : null
+  const m = new THREE.Vector3()
+  return {
+    merc: false,
+    at(ll, alt, out = new THREE.Vector3()) {
+      globeAt(ll, alt, out)
+      if (inv) {
+        const [x, y] = mercatorXY(ll)
+        out.lerp(m.set(x, y, alt / 8192).applyMatrix4(inv), t)
+      }
+      return out
+    },
+    frame: globeFrame,
+    upm: () => R / 6371000,
+    faces: (p) => !clip || clip[0] * p.x + clip[1] * p.y + clip[2] * p.z + clip[3] >= -1e-3,
+  }
+}
+
+/** Mercator: x, y v pixelech světa (512 · 2^zoom), z ve stejných jednotkách (kamera to přepočte na metry). */
+function mercatorSpace(worldSize: number): Space {
+  return {
+    merc: true,
+    at(ll, alt, out = new THREE.Vector3()) {
+      const [x, y] = mercatorXY(ll)
+      return out.set(x * worldSize, y * worldSize, alt)
+    },
+    frame: () => ({ up: new THREE.Vector3(0, 0, 1), north: new THREE.Vector3(0, -1, 0), east: new THREE.Vector3(1, 0, 0) }),
+    upm: ([, lat]) => worldSize / (EARTH_CIRCUMFERENCE_M * Math.cos(rad(lat))),
+    faces: () => true,
+  }
 }
 
 /** Natočí objekt: +X podle kurzu, +Y nahoru, +Z doprava, s náklonem kolem osy letu. */
-function orient(obj: THREE.Object3D, at: LngLat, headingDeg: number, bank = 0) {
-  const { up, north, east } = frameAt(at)
+function orient(sp: Space, obj: THREE.Object3D, at: LngLat, headingDeg: number, bank = 0) {
+  const { up, north, east } = sp.frame(at)
   const h = rad(headingDeg)
-  const fwd = north.clone().multiplyScalar(Math.cos(h)).add(east.clone().multiplyScalar(Math.sin(h)))
+  const fwd = north.multiplyScalar(Math.cos(h)).add(east.multiplyScalar(Math.sin(h)))
   const right = fwd.clone().cross(up)
-  const m = new THREE.Matrix4().makeBasis(fwd, up, right)
-  obj.quaternion.setFromRotationMatrix(m)
+  obj.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fwd, up, right))
   if (bank) obj.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), bank))
+}
+
+const smoothstep = (a: number, b: number, x: number) => {
+  const k = Math.max(0, Math.min(1, (x - a) / (b - a)))
+  return k * k * (3 - 2 * k)
 }
 
 function interp(stops: [number, number][], x: number): number {
@@ -138,8 +214,18 @@ export class SleighLayer implements CustomLayerInterface {
   private lastFrame = 0
   /** poslední spočítaný stav letu (pro kameru a doručené zastávky) */
   state: FlightState | null = null
-  /** pixely na jednotku glóbu v místě saní (pro kameru) */
-  pxPerUnit = 1
+  private sampledAt = -1
+
+  /**
+   * Poloha saní teď. Kamera (follow.ts) si ji bere ve stejném snímku těsně před vykreslením mapy;
+   * vrstva pak použije tentýž vzorek, takže oko na palubě sedí přesně v saních i při 240 m/s.
+   */
+  sample(): FlightState {
+    const inp = this.inputs()
+    this.state = flightAt(inp.plan, inp.clock())
+    this.sampledAt = performance.now()
+    return this.state
+  }
   /** ikony vesničky a dílny: posun dílny doprava od jejího místa (px, vesnička opačně) a šířka ikony (px), podle toho se kladou popisky */
   placeShiftPx = 0
   placeSizePx = 0
@@ -300,13 +386,13 @@ export class SleighLayer implements CustomLayerInterface {
     gl: WebGL2RenderingContext,
     _matrix: number[],
     _projection?: unknown,
-    _toMercator?: unknown,
-    _transition?: unknown,
+    toMercator?: number[],
+    transition?: number,
     _center?: unknown,
     _ppm?: unknown,
     params?: { projectionMatrix: Float64Array; viewMatrix: Float64Array; globeClippingPlane: readonly number[] | null },
   ) {
-    if (!params || !this.map || this.map.getProjection().name !== 'globe') return
+    if (!params || !this.map) return
     const inp = this.inputs()
     const now = performance.now()
     const time = (now - this.t0) / 1000
@@ -317,21 +403,34 @@ export class SleighLayer implements CustomLayerInterface {
       this.envReady = true
     }
 
+    const zoom = this.map.getZoom()
+    const clip = params.globeClippingPlane
+    const sp = clip ? globeSpace(clip, toMercator, typeof transition === 'number' ? transition : 0) : mercatorSpace(512 * 2 ** zoom)
+
     const cam = this.camera
     cam.projectionMatrix.fromArray(params.projectionMatrix)
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
     cam.matrixWorldInverse.fromArray(params.viewMatrix)
+    if (sp.merc) {
+      // pohled Mapboxu čte z v metrech; náš Mercator má z ve stejných jednotkách jako x a y
+      const e = cam.matrixWorldInverse.elements
+      const ppm = Math.hypot(e[8], e[9], e[10]) / Math.hypot(e[0], e[1], e[2])
+      cam.matrixWorldInverse.multiply(new THREE.Matrix4().makeScale(1, 1, 1 / ppm))
+    }
     cam.matrixWorld.copy(cam.matrixWorldInverse).invert()
-    const clip = params.globeClippingPlane
-    const faces = (p: THREE.Vector3) => !clip || clip[0] * p.x + clip[1] * p.y + clip[2] * p.z + clip[3] >= -1e-3
 
     const canvas = this.map.getCanvas()
     const cssH = canvas.clientHeight || 1
     const dpr = gl.drawingBufferHeight / cssH
+    const ve = cam.matrixWorldInverse.elements
+    /** px na jednotku pohledu (sprity) */
     const pxAt = (p: THREE.Vector3) => {
-      const depth = -(cam.matrixWorldInverse.elements[2] * p.x + cam.matrixWorldInverse.elements[6] * p.y + cam.matrixWorldInverse.elements[10] * p.z + cam.matrixWorldInverse.elements[14])
-      return (cssH / 2) * (cam.projectionMatrix.elements[5] / Math.max(1e-6, depth))
+      const depth = -(ve[2] * p.x + ve[6] * p.y + ve[10] * p.z + ve[14])
+      return (cssH / 2) * (cam.projectionMatrix.elements[5] / Math.max(1e-9, depth))
     }
+    // Pohled glóbu nese měřítko podle zoomu. Sprity ho ignorují, sítě ne: px na jednotku světa = pxAt × měřítko.
+    const viewScale = Math.hypot(ve[0], ve[1], ve[2])
+    const pxMesh = (p: THREE.Vector3) => pxAt(p) * viewScale
 
     const L = SKY[inp.sky].light
     this.hemi.color.set(L.hemiSky)
@@ -340,49 +439,78 @@ export class SleighLayer implements CustomLayerInterface {
     this.moon.intensity = L.moon
     this.renderer.toneMappingExposure = L.exposure
 
-    const state = flightAt(inp.plan, inp.clock())
-    this.state = state
-    const zoom = this.map.getZoom()
+    // na palubě drží vzorek kamera: snímek musí ukázat saně ve stejném okamžiku, ve kterém stojí oko
+    const pinned = inp.mode === 'ride' && now - this.sampledAt < 250
+    const state = this.state && (pinned || now - this.sampledAt < 10) ? this.state : this.sample()
     const ride = inp.mode === 'ride'
-    const modelPx = interp([[2.2, 44], [2.8, 72], [3.4, 110], [4.2, 190], [5, 300]], zoom) * (inp.compact ? 0.72 : 1) * (ride ? 1.35 : 1)
+    const camRight = new THREE.Vector3(cam.matrixWorld.elements[0], cam.matrixWorld.elements[1], cam.matrixWorld.elements[2])
+    const camUp = new THREE.Vector3(cam.matrixWorld.elements[4], cam.matrixWorld.elements[5], cam.matrixWorld.elements[6])
 
-    // saně
-    const ground = worldAt(state.pos, 0)
-    const ppu = pxAt(ground)
-    this.pxPerUnit = ppu
-    const S = modelPx / ppu / this.model.length
-    // nízko nad zemí: model se jen škáluje, výška je zlomek jeho délky
-    const alt = (state.departed ? state.airborne : 0) * this.model.length * S * 0.12
-    const pos = worldAt(state.pos, alt + 0.5 * S)
-    const visible = faces(ground)
-    this.sleighRoot.visible = visible && zoom > 2.2
-    this.sleighRoot.position.copy(pos)
-    this.sleighRoot.scale.setScalar(S)
-    orient(this.sleighRoot, state.pos, state.heading, state.turn * 0.32 * state.airborne)
+    // místa jako první: zaparkované saně stojí v dioramatu dílny
+    this.updatePlaces(sp, inp, state, zoom, time, cam, camRight, pxAt, pxMesh, ride)
+
+    // saně: zdálky stálá velikost v px, zblízka (a na palubě) skutečná velikost v metrech
+    const len = this.model.length
+    const ground = sp.at(state.pos, 0)
+    const visible = sp.faces(ground)
+    const upm = sp.upm(state.pos)
+    const ppw = pxMesh(ground)
+    const modelPx = interp(SLEIGH_PX, zoom) * (inp.compact ? 0.72 : 1)
+    const sPhys = upm
+    let S = ride ? sPhys : Math.max(modelPx / ppw / len, sPhys)
+    // nízko nad zemí: zdálky je výška zlomek délky modelu, na palubě letíme ve skutečné výšce
+    const alt = ride ? state.airborne * RIDE.altM * upm : state.airborne * len * S * 0.12
+    const pos = sp.at(state.pos, alt + 0.5 * S)
+    if (ride && inp.seated && sp.merc) {
+      // Usazený na palubě: saně visí na skutečném oku kamery, ať snímky kamery a vrstvy nikdy nerozjedou
+      // (240 m/s je 4 m za snímek). Oko je v Santově hlavě: RIDE.eyeBack za počátkem, RIDE.eyeUp nad zemí saní.
+      const { up, north, east } = sp.frame(state.pos)
+      const h = rad(state.heading)
+      const fwd = north.multiplyScalar(Math.cos(h)).add(east.multiplyScalar(Math.sin(h)))
+      const w = cam.matrixWorld.elements
+      pos.set(w[12], w[13], w[14]).addScaledVector(fwd, RIDE.eyeBack * upm).addScaledVector(up, -(RIDE.eyeUp - 0.5) * upm)
+    }
+    const root = this.sleighRoot
+    root.position.copy(pos)
+    orient(sp, root, state.pos, state.heading, state.turn * 0.32 * state.airborne)
+    // Na zemi u dílny (před odjezdem, po přistání) stojí saně v dioramatu před vraty, ve stejném měřítku.
+    const shop = this.places.workshop.root
+    const dock = ride || !shop.visible ? 0 : 1 - smoothstep(0, 0.12, state.airborne)
+    if (dock > 0) {
+      shop.updateMatrixWorld()
+      const dockPos = shop.localToWorld(new THREE.Vector3(-0.32, 0.05, 0.5))
+      const dockS = Math.max(sPhys, (0.8 * shop.scale.x) / len)
+      root.position.lerp(dockPos, dock)
+      root.quaternion.slerp(shop.quaternion, dock)
+      S += (dockS - S) * dock
+    }
+    root.scale.setScalar(S)
+    const sleighPx = len * S * ppw
+    root.visible = visible && sleighPx > 22
+    this.model.santa.visible = !ride
     const flying = state.departed && state.airborne > 0
     this.model.update(inp.reducedMotion ? 0 : time, flying && !inp.reducedMotion)
-    const lanternA = interp([[2.4, 0], [3.2, 1]], zoom)
+    const lanternA = smoothstep(40, 90, sleighPx)
     for (const s of this.lanternGlows) s.material.opacity = lanternA * L.lanternGlow
-    this.warm.distance = this.model.length * 0.8 * S
+    this.warm.distance = len * 0.8 * S
     this.warm.intensity = 2.5
 
     // měsíční světlo z kamery shora zleva, polokoule podle místní svislice
     const camPos = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld)
-    const { up } = frameAt(state.pos)
-    const toCam = camPos.clone().sub(pos).normalize()
-    const camUp = new THREE.Vector3(cam.matrixWorld.elements[4], cam.matrixWorld.elements[5], cam.matrixWorld.elements[6])
-    const camRight = new THREE.Vector3(cam.matrixWorld.elements[0], cam.matrixWorld.elements[1], cam.matrixWorld.elements[2])
-    this.moon.position.copy(pos).addScaledVector(toCam, 1).addScaledVector(camUp, 1.2).addScaledVector(camRight, -0.8)
-    this.moon.target.position.copy(pos)
+    const { up } = sp.frame(state.pos)
+    const toCam = camPos.clone().sub(root.position).normalize()
+    this.moon.position.copy(root.position).addScaledVector(toCam, 1).addScaledVector(camUp.clone().normalize(), 1.2).addScaledVector(camRight.clone().normalize(), -0.8)
+    this.moon.target.position.copy(root.position)
     this.moon.target.updateMatrixWorld()
     this.hemi.position.copy(up)
 
-    // velký odznak Santy v oddáleném pohledu; při přiblížení ho vystřídá 3D model
+    // velký odznak Santy, dokud je 3D model na obrazovce malý
     const markerPx = interp([[0, 68], [2.4, 64], [3.1, 52]], zoom) * (inp.compact ? 0.85 : 1)
-    const markerA = interp([[2.4, 1], [3.1, 0]], zoom)
+    const markerA = 1 - smoothstep(40, 64, sleighPx)
+    const ppv = pxAt(root.position)
     this.marker.visible = visible && markerA > 0
-    this.marker.position.copy(pos)
-    this.marker.scale.setScalar(markerPx / ppu)
+    this.marker.position.copy(root.position)
+    this.marker.scale.setScalar(markerPx / ppv)
     const mm = this.marker.material
     if (mm.map !== this.badges[inp.sky]) {
       mm.map = this.badges[inp.sky]
@@ -390,38 +518,50 @@ export class SleighLayer implements CustomLayerInterface {
     }
     mm.opacity = markerA
     this.markerGlow.visible = this.marker.visible && inp.sky === 'night'
-    this.markerGlow.position.copy(pos)
-    this.markerGlow.scale.setScalar((markerPx * 1.9) / ppu)
+    this.markerGlow.position.copy(root.position)
+    this.markerGlow.scale.setScalar((markerPx * 1.9) / ppv)
     this.markerGlow.material.opacity = markerA
-    const { north, east } = frameAt(state.pos)
-    const h = rad(state.heading)
-    const ahead = pos.clone().addScaledVector(north.multiplyScalar(Math.cos(h)).add(east.multiplyScalar(Math.sin(h))), 10 / ppu)
-    const a = pos.clone().project(cam), b = ahead.project(cam)
-    // odznak se netočí, jen se zrcadlí podle toho, jestli Santa letí na obrazovce doleva
-    if (flying && b.x < a.x) this.marker.scale.x = -this.marker.scale.x
+    if (this.marker.visible && flying) {
+      const { north, east } = sp.frame(state.pos)
+      const h = rad(state.heading)
+      const ahead = pos.clone().addScaledVector(north.multiplyScalar(Math.cos(h)).add(east.multiplyScalar(Math.sin(h))), 10 / ppw)
+      // odznak se netočí, jen se zrcadlí podle toho, jestli Santa letí na obrazovce doleva
+      if (ahead.project(cam).x < pos.clone().project(cam).x) this.marker.scale.x = -this.marker.scale.x
+    }
 
     // světelná skvrna pod saněmi
-    this.pool.visible = visible && zoom > 2.2
-    this.pool.position.copy(worldAt(state.pos, 0.02 * S))
-    orient(this.pool, state.pos, state.heading)
-    this.pool.scale.setScalar(this.model.length * S * 1.1)
-    ;(this.pool.material as THREE.MeshBasicMaterial).opacity = interp([[2.2, 0], [3, 0.6], [4, 0.9]], zoom) * (0.5 + 0.5 * (1 - state.airborne * 0.5))
+    this.pool.visible = root.visible && !ride && dock < 1
+    this.pool.position.copy(sp.at(state.pos, 0.02 * S))
+    orient(sp, this.pool, state.pos, state.heading)
+    this.pool.scale.setScalar(len * S * 1.1)
+    ;(this.pool.material as THREE.MeshBasicMaterial).opacity = smoothstep(30, 90, sleighPx) * 0.9 * (0.5 + 0.5 * (1 - state.airborne * 0.5)) * (1 - dock)
 
-    this.updatePlaces(inp, state, zoom, time, cam, camRight, faces, pxAt)
-    this.updateSparkles(inp, state, pos, ppu, modelPx, time, dpr, visible)
-    this.updateDrops(inp, state, alt, S, zoom, time, faces, pxAt)
+    this.updateSparkles(sp, inp, state, pos, alt, ppw, upm, modelPx, time, dpr, visible && root.visible, ride)
+    this.updateDrops(sp, inp, state, alt, S, zoom, time, pxMesh, ride)
 
     const w = gl.drawingBufferWidth, hgt = gl.drawingBufferHeight
     this.renderer.resetState()
     this.renderer.setViewport(0, 0, w, hgt)
     // Hloubka glóbu v Mapboxu nesedí s naší projekcí (vše by bylo „za“ glóbem). Proto vlastní hloubkový
-    // průchod: vyčistit hloubku a zakrytí glóbem řešit rovinou obzoru (faces / uClip).
+    // průchod: vyčistit hloubku a zakrytí glóbem řešit rovinou obzoru (faces).
     this.renderer.clearDepth()
+    if (ride) {
+      // Blízká rovina Mapboxu je desítky metrů před okem a ořízla by celé saně kolem nás.
+      // Hloubku máme vlastní, takže si ji posuneme na 5 cm; vzdálená rovina zůstává.
+      const P = cam.projectionMatrix.elements
+      const far = P[14] / (P[10] + 1)
+      const near = 0.05 * upm * viewScale
+      if (far > near) {
+        P[10] = -(far + near) / (far - near)
+        P[14] = (-2 * far * near) / (far - near)
+        cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
+      }
+    }
     this.renderer.render(this.scene, cam)
 
     this.onFrame?.(state)
     // animace: každý snímek; při omezeném pohybu jen jednou za sekundu
-    if (inp.reducedMotion) {
+    if (inp.reducedMotion && !ride && inp.mode !== 'follow') {
       if (now - this.lastFrame > 900) {
         this.lastFrame = now
         window.setTimeout(() => this.map?.triggerRepaint(), 1000)
@@ -434,38 +574,35 @@ export class SleighLayer implements CustomLayerInterface {
   /**
    * Místa: oddáleně odznak na kotouči (stálá velikost v px), přiblíženě 3D diorama natočené podle mapy
    * (vchod k jihu, takže při mapě severem nahoru se díváme do dveří). Vesnička a dílna se rozestoupí.
+   * Na palubě mají skutečnou velikost a stojí přesně na svém místě.
    */
   private updatePlaces(
+    sp: Space,
     inp: SleighInputs,
     state: FlightState,
     zoom: number,
     time: number,
     cam: THREE.Camera,
     camRight: THREE.Vector3,
-    faces: (p: THREE.Vector3) => boolean,
     pxAt: (p: THREE.Vector3) => number,
+    pxMesh: (p: THREE.Vector3) => number,
+    ride: boolean,
   ) {
-    const compact = inp.compact ? 0.8 : 1
-    const px = interp([[2.4, 64], [3.5, 96], [5, 140]], zoom) * compact
+    const compact = inp.compact ? 0.75 : 1
+    const px = interp(PLACE_PX, zoom) * compact
     const badgePx = interp([[0, 56], [2.4, 54], [3.1, 46]], zoom) * compact
-    const badgeA = interp([[2.4, 1], [3.1, 0]], zoom)
-    const show3d = zoom > 2.4
+    const badgeA = ride ? 0 : interp([[2.4, 1], [3.1, 0]], zoom)
+    const show3d = ride || zoom > 2.4
     const t = inp.reducedMotion ? 0 : time
-    // Pohledová matice Mapboxu nese měřítko podle zoomu. Sprity ho ignorují (pxAt sedí), sítě a polohy ne:
-    // skutečné px na jednotku u sítí = pxAt × měřítko pohledu.
-    const ve = cam.matrixWorldInverse.elements
-    const viewScale = Math.hypot(ve[0], ve[1], ve[2])
-    const pxMesh = (p: THREE.Vector3) => pxAt(p) * viewScale
-    const vg = worldAt(VILLAGE, 0), wg = worldAt(WORKSHOP, 0)
+    const vg = sp.at(VILLAGE, 0), wg = sp.at(WORKSHOP, 0)
     // rozestup do stran: polovina chybějící vodorovné vzdálenosti na obrazovce. Odznaky nechají mezi sebou
     // místo pro Santu, 3D diorama (sněhová podstava má průměr 1,5 jednotky) jen malou mezeru.
     const size = badgeA * badgePx + (1 - badgeA) * px * 1.5
     const cv = this.map.getCanvas()
     const dx = ((wg.clone().project(cam).x - vg.clone().project(cam).x) * cv.clientWidth) / 2
-    const sepPx = Math.abs(dx)
     const dir = dx >= 0 ? 1 : -1 // vesnička jde na svou stranu, i když je mapa natočená
     // na mobilu jsou popisky pod ikonami, takže potřebují aspoň 128 px mezi středy
-    const k = Math.max(inp.compact ? 64 : 0, 0.5 * (size * (badgeA * 2.1 + (1 - badgeA) * 1.1) - sepPx))
+    const k = ride ? 0 : Math.max(inp.compact ? 64 : 0, 0.5 * (size * (badgeA * 2.1 + (1 - badgeA) * 1.1) - Math.abs(dx)))
     this.placeShiftPx = k * dir
     this.placeSizePx = size
     // 3D podstava je při náklonu zploštělá, popisek stačí kousek pod její střed
@@ -475,17 +612,17 @@ export class SleighLayer implements CustomLayerInterface {
     const vi = this.places.village
     const vIdx = inp.plan.passes.findIndex((p) => p.id === VILLAGE_ID)
     vi.setDelivered(vIdx >= 0 && vIdx < state.deliveredCount)
-    const put = (place: Place, at: LngLat, offsetPx: number, show: boolean, badge?: 'workshop' | 'village') => {
-      const g = worldAt(at, 0)
-      const onSide = show && faces(g)
-      const shifted = g.clone().addScaledVector(side, offsetPx / pxMesh(g))
+    const put = (place: Place, at: LngLat, offsetPx: number, show: boolean, mPerUnit: number, iconPx: number, badge?: 'workshop' | 'village') => {
+      const g = sp.at(at, 0)
+      const onSide = show && sp.faces(g)
       const root = place.root
       root.visible = onSide && (show3d || !badge)
       if (root.visible) {
-        root.position.copy(shifted)
-        root.scale.setScalar(px / pxMesh(g))
-        // pevně k mapě: +Z (vchod) k jihu; na pólu podle poledníku dílny
-        const { up, north } = frameAt([at[1] > 89.9 ? WORKSHOP[0] : at[0], at[1]])
+        const sPhys = mPerUnit * sp.upm(at)
+        root.position.copy(g).addScaledVector(side, offsetPx / pxMesh(g))
+        root.scale.setScalar(ride ? sPhys : Math.max(iconPx / pxMesh(g), sPhys))
+        // pevně k mapě: +Z (vchod) k jihu
+        const { up, north } = sp.frame(at)
         const front = north.negate()
         root.quaternion.setFromRotationMatrix(m.makeBasis(up.clone().cross(front), up, front))
         place.update(t)
@@ -494,7 +631,7 @@ export class SleighLayer implements CustomLayerInterface {
       const b = this.placeBadges[badge]
       b.sprite.visible = onSide && badgeA > 0
       if (!b.sprite.visible) return
-      b.sprite.position.copy(shifted)
+      b.sprite.position.copy(g).addScaledVector(side, offsetPx / pxMesh(g))
       b.sprite.scale.setScalar(badgePx / pxAt(g))
       const bm = b.sprite.material
       if (bm.map !== b.tex[inp.sky]) {
@@ -503,16 +640,27 @@ export class SleighLayer implements CustomLayerInterface {
       }
       bm.opacity = badgeA
     }
-    put(vi, VILLAGE, -k * dir, true, 'village')
-    put(this.places.workshop, WORKSHOP, k * dir, true, 'workshop')
+    put(vi, VILLAGE, -k * dir, true, PLACE_M_PER_UNIT, px, 'village')
+    put(this.places.workshop, WORKSHOP, k * dir, true, PLACE_M_PER_UNIT, px, 'workshop')
     const mine = inp.highlightStopId ? inp.plan.route.stops.find(([id]) => id === inp.highlightStopId) : undefined
-    const stopPx = interp([[0, 40], [2.4, 56], [5, 110]], zoom) * compact
-    const sg = mine ? worldAt([mine[2], mine[1]], 0) : null
-    put(this.places.stop, mine ? [mine[2], mine[1]] : [0, 0], 0, !!mine)
-    if (sg && this.places.stop.root.visible) this.places.stop.root.scale.setScalar(stopPx / pxMesh(sg))
+    const stopPx = interp([[0, 40], [2.4, 56], [5, 110], [10, 150]], zoom) * compact
+    put(this.places.stop, mine ? [mine[2], mine[1]] : [0, 0], 0, !!mine, 12, stopPx)
   }
 
-  private updateSparkles(inp: SleighInputs, state: FlightState, pos: THREE.Vector3, ppu: number, modelPx: number, time: number, dpr: number, visible: boolean) {
+  private updateSparkles(
+    sp: Space,
+    inp: SleighInputs,
+    state: FlightState,
+    pos: THREE.Vector3,
+    alt: number,
+    ppw: number,
+    upm: number,
+    modelPx: number,
+    time: number,
+    dpr: number,
+    visible: boolean,
+    ride: boolean,
+  ) {
     const geo = this.sparkles.geometry
     const P = geo.attributes.position.array as Float32Array
     const SZ = geo.attributes.aSize.array as Float32Array
@@ -525,24 +673,24 @@ export class SleighLayer implements CustomLayerInterface {
       return
     }
     const { plan } = inp
-    const trailPx = Math.max(90, modelPx * 2.4)
-    const trailKm = (trailPx / ppu) * KM_PER_UNIT
-    const altUnits = pos.length() - R
-    // stopa sleduje trasu za saněmi: vzorky dráhy a mezi nimi lineárně
+    // délka stopy a rozptyl: zdálky v px, na palubě v metrech
+    const trailKm = ride ? 0.14 : (Math.max(90, modelPx * 2.4) / ppw / upm) / 1000
+    const spread = ride ? 1.6 * upm : (modelPx * 0.16) / ppw
+    // stopa sleduje trasu za saněmi: vzorky dráhy a mezi nimi lineárně (vůči saním kvůli přesnosti float32)
     const K = 24
     const path: THREE.Vector3[] = []
     for (let k = 0; k <= K; k++) {
       const f = Math.max(0, state.f - ((k / K) * trailKm) / plan.totalKm)
-      path.push(worldAt(pointAlong(plan.route.stops, f, plan.acc), altUnits * (1 - 0.35 * (k / K))))
+      path.push(sp.at(pointAlong(plan.route.stops, f, plan.acc), alt * (1 - 0.35 * (k / K))).sub(pos))
     }
-    const { up, north, east } = frameAt(state.pos)
+    this.sparkles.position.copy(pos)
+    const { up, north, east } = sp.frame(state.pos)
     const h = rad(state.heading)
     const side = north.multiplyScalar(-Math.sin(h)).add(east.multiplyScalar(Math.cos(h)))
-    const spread = (modelPx * 0.16) / ppu
     const tmp = new THREE.Vector3()
     for (let i = 0; i < n; i++) {
       const s0 = this.seeds[i * 4], s1 = this.seeds[i * 4 + 1], s2 = this.seeds[i * 4 + 2], s3 = this.seeds[i * 4 + 3]
-      const age = inp.reducedMotion ? (i / n) : (i / n + time * (0.22 + 0.1 * s3)) % 1
+      const age = inp.reducedMotion ? i / n : (i / n + time * (0.22 + 0.1 * s3)) % 1
       const fk = age * K
       const k0 = Math.min(K - 1, Math.floor(fk))
       tmp.copy(path[k0]).lerp(path[k0 + 1], fk - k0)
@@ -561,46 +709,48 @@ export class SleighLayer implements CustomLayerInterface {
   }
 
   private updateDrops(
+    sp: Space,
     inp: SleighInputs,
     state: FlightState,
     alt: number,
     S: number,
     zoom: number,
     time: number,
-    faces: (p: THREE.Vector3) => boolean,
-    pxAt: (p: THREE.Vector3) => number,
+    pxMesh: (p: THREE.Vector3) => number,
+    ride: boolean,
   ) {
     for (const d of this.drops) {
       d.gift.root.visible = false
       d.ring.visible = false
     }
     const ringK = RING_MS / DROP_MS
+    const pxK = interp([[2, 0.35], [3, 0.6], [4, 1], [6, 1.3]], zoom)
     let others = 1
     for (const drop of state.drops) {
-      // zlatý dárek: zastávka příjemce (/d/:key) a Elfí vesnička
+      // zvýrazněný dárek: zastávka příjemce (/d/:key) a Elfí vesnička
       const mine = drop.pass.id === inp.highlightStopId || drop.pass.id === VILLAGE_ID
-      const vis = mine ? this.drops[0] : this.drops[others++]
+      const vis = this.drops[mine ? 0 : others++]
       if (!vis) continue
       const at: LngLat = [drop.pass.lon, drop.pass.lat]
-      const ground = worldAt(at, 0)
-      if (!faces(ground)) continue
-      const ppu = pxAt(ground)
+      const ground = sp.at(at, 0)
+      if (!sp.faces(ground)) continue
+      const ppw = pxMesh(ground)
+      const upm = sp.upm(at)
       if (drop.k < 1) {
         const k = inp.reducedMotion ? 1 : drop.k
-        const height = Math.max(alt, (60 / ppu)) * (1 - k * k) + 0.3 * S
-        const giftPx = Math.max(10, interp([[2, 10], [3, 18], [4, 30], [5, 44]], zoom)) * (mine ? 1.7 : 1)
+        const height = Math.max(alt, ride ? 0 : 60 / ppw) * (1 - k * k) + 0.3 * S
         const g = vis.gift.root
         g.visible = true
-        g.position.copy(worldAt(at, height))
-        orient(g, at, (time * 140 + drop.pass.f * 1000) % 360, Math.sin(time * 3) * 0.3)
-        g.scale.setScalar(giftPx / ppu)
+        g.position.copy(sp.at(at, height))
+        orient(sp, g, at, (time * 140 + drop.pass.f * 1000) % 360, Math.sin(time * 3) * 0.3)
+        g.scale.setScalar(ride ? (mine ? 2.4 : 1.6) * upm : (Math.max(10, interp([[2, 8], [3, 12], [4, 26], [5, 40], [8, 48]], zoom)) * (mine ? 1.7 : 1)) / ppw)
       } else {
         const r = (drop.k - 1) / ringK
-        const ringPx = (mine ? 26 : 10) + r * (mine ? 120 : 46)
+        const ringPx = ((mine ? 26 : 10) + r * (mine ? 120 : 46)) * pxK
         vis.ring.visible = true
-        vis.ring.position.copy(worldAt(at, 0.5 / ppu))
-        orient(vis.ring, at, 0)
-        vis.ring.scale.setScalar(ringPx / ppu)
+        vis.ring.position.copy(sp.at(at, ride ? 0.5 * upm : 0.5 / ppw))
+        orient(sp, vis.ring, at, 0)
+        vis.ring.scale.setScalar(ride ? (mine ? 40 : 16) * (1 + r * 3) * upm : ringPx / ppw)
         ;(vis.ring.material as THREE.MeshBasicMaterial).opacity = Math.pow(1 - Math.min(1, r), 2) * (mine ? 1 : 0.8)
       }
     }

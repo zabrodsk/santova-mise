@@ -5,7 +5,7 @@ import { t } from '../i18n'
 import type { Flake, Phase, Route, Seg } from '../types'
 import { addCityLights, addFlakeImages, addRelief, applySky } from './basemap'
 import { VILLAGE, VILLAGE_ID, WORKSHOP, makePlan, readClock, readScrub, type FlightState } from './flight'
-import { CameraFollow, type FollowMode } from './follow'
+import { CameraFollow, MAX_ZOOM, type FollowMode } from './follow'
 import { densifyRoute, distanceKm, type LngLat } from './geo'
 import type { SleighInputs, SleighLayer } from './sleigh/layer'
 import { startSnow, type Snow } from './snow'
@@ -16,9 +16,6 @@ const Workshop = lazy(() => import('./workshop/Workshop'))
 const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
 /** Mapbox nevykreslí GeoJSON severněji než ~85,05°. Polární čepičku trasy kreslíme sami. */
 const MAPBOX_MAX_LAT = 85
-/** Nad zoomem 5 přechází Mapbox z glóbu do Mercatoru; 3D vrstva počítá jen s glóbem. */
-const MAX_ZOOM = 5
-const KM_PER_UNIT = 6371 / (8192 / (2 * Math.PI))
 const SCRUB_ALLOWED = import.meta.env.DEV || import.meta.env.VITE_MOCK === '1'
 
 /** Úseky zahuštěné trasy, které leží za hranicí Mapboxu (včetně bodu těsně pod ní pro napojení). */
@@ -162,12 +159,15 @@ export default function Globe(props: GlobeProps) {
       zoom: view.zoom,
       maxZoom: MAX_ZOOM,
       minZoom: 0.5,
+      maxPitch: 85,
       antialias: true,
       attributionControl: false,
       logoPosition: 'bottom-left',
     })
     mapRef.current = map
     map.addControl(new mapboxgl.AttributionControl({ compact: true }), 'bottom-right')
+    // na desktopu kompas a náklon (tažením kompasu se mapa natáčí i naklání)
+    if (!compact()) map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true, showZoom: true }), 'top-right')
 
     let labelKey = ''
     let deliveredKey = ''
@@ -236,6 +236,7 @@ export default function Globe(props: GlobeProps) {
         clock: () => readClock(p.phase, p.departureAt, p.clockOffsetMs ?? 0, scrub),
         highlightStopId: p.highlightStopId ?? null,
         mode: modeRef.current,
+        seated: followRef.current?.seated ?? false,
         reducedMotion,
         compact: compact(),
         sky: skyRef.current,
@@ -256,10 +257,10 @@ export default function Globe(props: GlobeProps) {
       addRelief(map, sk)
       addFlakeImages(map)
       const p = latest.current
-      lineRef.current = densifyRoute(p.route.stops, 50)
+      lineRef.current = densifyRoute(planRef.current.route.stops, 50)
       map.addSource('route', { type: 'geojson', data: routeGeoJSON(lineRef.current) })
       map.addSource('route-done', { type: 'geojson', data: routeGeoJSON([]) })
-      map.addSource('stops', { type: 'geojson', data: stopsGeoJSON(p.route) })
+      map.addSource('stops', { type: 'geojson', data: stopsGeoJSON(planRef.current.route) })
       addCityLights(map, sk, map.getStyle().layers?.find((l) => l.type === 'symbol')?.id)
       const lineLayout = { 'line-cap': 'round', 'line-join': 'round' } as const
       map.addLayer({ id: 'route-glow', type: 'line', source: 'route', layout: lineLayout, paint: { 'line-color': S.route.glow, 'line-width': 7, 'line-opacity': S.route.glowOpacity, 'line-blur': 5 } })
@@ -369,17 +370,16 @@ export default function Globe(props: GlobeProps) {
     })
     let shopMarker = makeMarker(shop, compact() ? 'top' : 'left', WORKSHOP)
 
-    // přiblížení až na doraz u pólu = vstup do dílny
+    // přiblížení až na doraz u dílny = vstup do dílny
     map.on('zoomend', (e) => {
-      if (!e.originalEvent || map.getZoom() < MAX_ZOOM - 0.1) return
-      const p = map.project([WORKSHOP[0], 85])
+      if (!e.originalEvent || map.getZoom() < MAX_ZOOM - 0.1 || modeRef.current !== 'free') return
+      const p = map.project(WORKSHOP)
       const c = map.getContainer()
       if (Math.hypot(p.x - c.clientWidth / 2, p.y - c.clientHeight / 2) < 0.4 * Math.min(c.clientWidth, c.clientHeight)) enterRef.current()
     })
 
     followRef.current = new CameraFollow(map, {
-      state: () => layer?.state ?? null,
-      pxPerKm: () => (layer?.pxPerUnit ?? 1) / KM_PER_UNIT,
+      state: () => layer?.sample() ?? null,
       compact,
       reducedMotion,
       onChange: setMode,
@@ -411,11 +411,11 @@ export default function Globe(props: GlobeProps) {
   useEffect(() => {
     const map = mapRef.current
     if (!map || !readyRef.current) return
-    lineRef.current = densifyRoute(route.stops, 50)
+    lineRef.current = densifyRoute(plan.route.stops, 50)
     ;(map.getSource('route') as GeoJSONSource | undefined)?.setData(routeGeoJSON(lineRef.current))
     drawPolarRef.current()
-    ;(map.getSource('stops') as GeoJSONSource | undefined)?.setData(stopsGeoJSON(route))
-  }, [route])
+    ;(map.getSource('stops') as GeoJSONSource | undefined)?.setData(stopsGeoJSON(plan.route))
+  }, [plan])
 
   // den ↔ noc: jedna výměna sady barev (mapa, 3D vrstva, sníh, panely)
   useLayoutEffect(() => {
@@ -451,7 +451,7 @@ export default function Globe(props: GlobeProps) {
     if (!map || inWorkshop) return
     followRef.current?.set('free')
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    map.flyTo({ center: [WORKSHOP[0], 84.6], zoom: MAX_ZOOM - 0.2, pitch: 62, bearing: 0, duration: reduced ? 0 : 2200, essential: true })
+    map.flyTo({ center: WORKSHOP, zoom: MAX_ZOOM - 0.4, pitch: 62, bearing: -20, duration: reduced ? 0 : 2600, essential: true })
     window.setTimeout(() => setInWorkshop(true), reduced ? 0 : 1500)
   }, [inWorkshop])
   useLayoutEffect(() => {
@@ -479,6 +479,7 @@ export default function Globe(props: GlobeProps) {
       </div>
     )
   }
+  const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
   const toggle = (m: FollowMode) => followRef.current?.set(mode === m ? 'free' : m)
   return (
     <div className={`globe ${className ?? ''}`} data-sky={sky}>
@@ -505,6 +506,11 @@ export default function Globe(props: GlobeProps) {
           {t.rideAboard}
         </button>
       </div>
+      {mode !== 'free' && !inWorkshop && (
+        <p className="globe-hint" role="status">
+          {mode === 'ride' ? (touch ? t.rideHintTouch : t.rideHint) : touch ? t.followHintTouch : t.followHint}
+        </p>
+      )}
       {scrubPct != null && <div className="globe-demo">{t.demoScrub(scrubPct)}</div>}
     </div>
   )

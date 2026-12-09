@@ -395,6 +395,8 @@ export interface SleighModel {
   length: number
   /** pozice luceren v souřadnicích modelu (pro záři) */
   lanterns: THREE.Vector3[]
+  /** Santa zvlášť, aby se dal schovat, když na jeho místě sedí kamera („Na palubě“) */
+  santa: THREE.Object3D
   /** krok animace; t v sekundách, gallop = jestli soby animovat */
   update(t: number, gallop: boolean): void
   dispose(): void
@@ -405,9 +407,10 @@ export function buildSleigh(pairs = 4): SleighModel {
   const M = makeMaterials()
   const root = new THREE.Group()
   const sleigh = new THREE.Group()
-  sleigh.add(buildSleighBody(M), buildSanta(M))
-  const sleighMerged = mergeStatic(sleigh)
-  root.add(sleighMerged)
+  sleigh.add(buildSleighBody(M))
+  root.add(mergeStatic(sleigh))
+  const santa = mergeStatic(buildSanta(M))
+  root.add(santa)
 
   const T = reindeerTemplate(M)
   const deer: Reindeer[] = []
@@ -502,7 +505,7 @@ export function buildSleigh(pairs = 4): SleighModel {
     }
   }
 
-  return { root, length, lanterns, update, dispose }
+  return { root, length, lanterns, santa, update, dispose }
 }
 
 /** Dárek, který padá ze saní: bílá krabice s červenou mašlí (vlastní je větší a jemně svítí). */

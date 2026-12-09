@@ -7,17 +7,22 @@ import { cumulativeKm, pointAlong, SANTA_TRIP_MS, type LngLat } from './geo'
 export const DROP_MS = 2600
 /** Jak dlouho se po dopadu rozbíhá kruh. */
 export const RING_MS = 1800
-/** Elfí vesnička: na pólu, kde trasa začíná i končí. Dostane poslední dárek, než Santa přistane. */
-export const VILLAGE: LngLat = [0, 90]
-/** Santova dílna: druhé, oddělené místo u pólu. Tady se dárky vyrábějí a odsud Santa vyjíždí. */
-export const WORKSHOP: LngLat = [30, 88.2]
-/** Kde Santa čeká před odjezdem a po návratu: u dílny. */
-export const PARKED: LngLat = [36, 88.0]
+/**
+ * Santův domov je v Laponsku u polárního kruhu, ne přímo na pólu: tam Mapbox nedovolí kameru ani přiblížení.
+ * Santova dílna: tady se dárky vyrábějí a odsud Santa vyjíždí i se sem vrací.
+ */
+export const WORKSHOP: LngLat = [25.847, 66.543]
+/** Elfí vesnička kousek od dílny (~4 km). Dostane poslední dárek, než Santa přistane. */
+export const VILLAGE: LngLat = [25.935, 66.566]
+/** Kde Santa čeká před odjezdem a po návratu: na dvoře před dílnou (3D vrstva ho staví přímo před vrata). */
+export const PARKED: LngLat = [25.84657, 66.54273]
+/** id zastávky, kterou server dává na začátek a konec trasy (původně severní pól) */
+const HOME_ID = 'pole'
 /** id zastávky Elfí vesničky mezi průjezdy */
 export const VILLAGE_ID = 'elves'
 /** Kurz a náklon se vyhlazují přes ±tolik km trasy. */
 const SMOOTH_KM = 140
-/** Vzlet a přistání na pólu trvají tolik km. */
+/** Vzlet a přistání u dílny trvají tolik km. */
 const CLIMB_KM = 160
 
 export interface Scrub {
@@ -73,16 +78,23 @@ export interface FlightPlan {
   passes: Pass[]
 }
 
-export function makePlan(route: Route): FlightPlan {
+/** Trasa ze serveru začíná a končí na pólu; Santa ale startuje a přistává u dílny. */
+export function withHome(route: Route): Route {
+  if (!route.stops.some(([id]) => id === HOME_ID)) return route
+  return { ...route, stops: route.stops.map((s) => (s[0] === HOME_ID ? ([s[0], PARKED[1], PARKED[0]] as typeof s) : s)) }
+}
+
+export function makePlan(serverRoute: Route): FlightPlan {
+  const route = withHome(serverRoute)
   const acc = cumulativeKm(route.stops)
   const totalKm = acc[acc.length - 1] ?? 0
   const passes: Pass[] = []
   route.stops.forEach(([id, lat, lon], i) => {
-    if (id === 'pole') return
+    if (id === HOME_ID) return
     passes.push({ id, lat, lon, f: totalKm > 0 ? acc[i] / totalKm : 0 })
   })
-  // poslední dárek patří sirotkům z Elfí vesničky: shodí ho těsně před přistáním na pólu
-  if (totalKm > 0) passes.push({ id: VILLAGE_ID, lat: VILLAGE[1], lon: VILLAGE[0], f: Math.max(passes.at(-1)?.f ?? 0, 1 - 25 / totalKm) })
+  // poslední dárek patří sirotkům z Elfí vesničky: shodí ho těsně před přistáním u dílny
+  if (totalKm > 0) passes.push({ id: VILLAGE_ID, lat: VILLAGE[1], lon: VILLAGE[0], f: Math.max(passes.at(-1)?.f ?? 0, 1 - 12 / totalKm) })
   return { route, acc, totalKm, passes }
 }
 
@@ -133,7 +145,7 @@ export function flightAt(plan: FlightPlan, clock: Clock): FlightState {
       departed: clock.departed,
       f,
       pos: PARKED,
-      heading: 200,
+      heading: 90,
       turn: 0,
       airborne: 0,
       deliveredCount: clock.departed && f >= 1 ? passes.length : 0,
