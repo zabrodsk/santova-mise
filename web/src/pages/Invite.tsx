@@ -77,7 +77,7 @@ export default function Invite() {
                 return (
                   <div className="invite__gift">
                     <GiftPeek flake={flake.data} friends={friends} growId={growId} />
-                    <p className="gift-page__count">{t.giftWorkers(friends)}</p>
+                    <p className="gift-page__count">{flakeId === 'f_elves' ? t.elvesWorkers(friends) : t.giftWorkers(friends)}</p>
                     <p className="t-small">{t.giftNext(friends, friendsToNext(friends))}</p>
                   </div>
                 )

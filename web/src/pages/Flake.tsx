@@ -28,7 +28,8 @@ export default function Flake() {
   const { toasts, push } = useToasts()
   const { ready, revealed } = useReveal(id)
   // kód pozvánky vlastníka (?invite=…), aby šlo dárek sdílet dál; veřejná vločka ho neobsahuje
-  const inviteCode = new URLSearchParams(location.search).get('invite')
+  // Elfí vesnička se sdílí kořenovou pozvánkou /i/santa
+  const inviteCode = new URLSearchParams(location.search).get('invite') ?? (id === 'f_elves' ? 'santa' : null)
 
   useEvents((events) => {
     const mine = events.filter((e) => e.type === 'branch_added' && e.flakeId === id)
@@ -74,7 +75,7 @@ export default function Flake() {
                 {t.giftSeeMore} {t.giftReveal}
               </p>
               <div className="gift-page__copy">
-                <p className="gift-page__count">{t.giftWorkers(authored.length, !!inviteCode)}</p>
+                <p className="gift-page__count">{id === 'f_elves' ? t.elvesWorkers(authored.length) : t.giftWorkers(authored.length, !!inviteCode)}</p>
                 <p className="t-lead gift-page__next">{t.giftNext(authored.length, friendsToNext(authored.length))}</p>
               </div>
               {inviteCode ? (
