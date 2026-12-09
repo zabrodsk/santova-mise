@@ -384,4 +384,4 @@ const en: Dict = {
 
 export const t: Dict = lang === 'cs' ? cs : en
 
-export const AGENTS = ['Claude Code', 'Codex', 'Cursor', 'Hermes', 'OpenClaw']
+export const AGENTS = ['GrokBot', 'Dots', 'Muse', 'Instinct', 'Caddy', 'Claude Code', 'Codex', 'Cursor', 'Hermes', 'OpenClaw']
