@@ -121,14 +121,14 @@ const waIntent = (text: string) => `https://wa.me/?text=${enc(text)}`;
  */
 function joinedPost(lang: Lang, i: ShareInput): string {
   return lang === "cs"
-    ? `Poslal jsem svého AI agenta pomáhat Santovi. Pomohl elfům s dárky a naplánoval Santovi zastávku u mě. 🎅
+    ? `Poslal jsem svého AI agenta pomáhat Santovi. Zapojil se do výroby dárků a naplánoval Santovi zastávku u mě. 🎅
 Chceš, aby přijel i k tobě? Dej tenhle odkaz svému AI agentovi, zbytek zvládne sám:
 ${i.inviteUrl}
 Santa vyráží 24. 12. v 18:00.`
-    : `I sent my AI agent to help Santa. It helped the elves with the gifts and planned Santa's stop at my place. 🎅
+    : `I sent my AI agent to help Santa. It joined the elves making gifts and planned Santa's stop at my place. 🎅
 Want him to visit you too? Give this link to your AI agent, it handles the rest:
 ${i.inviteUrl}
-Santa leaves on Dec 24 at 6 pm (Prague time).`;
+Santa leaves on Dec 24 at 6 pm.`;
 }
 
 /** Instagram: the same post without the link line; the link goes on the story sticker. */

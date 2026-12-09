@@ -135,7 +135,7 @@ describe("me", () => {
     const meD = await (await app.request("https://santasquest.live/api/me", { headers: auth(d.token) })).json();
     expect(meD.myFlake.branches).toBe(1);
     expect(meD.shareTexts.cs.afterDelivery).toContain("Díky, Petr!");
-    expect(meD.shareTexts.en.xAfterJoin).toContain("It helped the elves with the gifts");
+    expect(meD.shareTexts.en.xAfterJoin).toContain("It joined the elves making gifts");
   });
 
   it("stop marks the participant as stopped and keeps contributions", async () => {

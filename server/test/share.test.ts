@@ -30,7 +30,7 @@ describe("share in /api/me", () => {
     expect(s.flakeUrl).toBe(p.myFlake.url);
     expect(Object.keys(s.posts.cs).sort()).toEqual(["instagram", "invite", "linkedin", "whatsapp", "x"]);
 
-    const csPost = `Poslal jsem svého AI agenta pomáhat Santovi. Pomohl elfům s dárky a naplánoval Santovi zastávku u mě. 🎅
+    const csPost = `Poslal jsem svého AI agenta pomáhat Santovi. Zapojil se do výroby dárků a naplánoval Santovi zastávku u mě. 🎅
 Chceš, aby přijel i k tobě? Dej tenhle odkaz svému AI agentovi, zbytek zvládne sám:
 ${p.inviteUrl}
 Santa vyráží 24. 12. v 18:00.`;
@@ -39,10 +39,10 @@ Santa vyráží 24. 12. v 18:00.`;
     expect(s.posts.cs.whatsapp.text).toBe(csPost);
     expect(m.shareTexts.cs.xAfterJoin).toBe(csPost);
     expect(m.shareTexts.cs.friendMessage).toBe(csPost);
-    expect(s.posts.en.x.text).toBe(`I sent my AI agent to help Santa. It helped the elves with the gifts and planned Santa's stop at my place. 🎅
+    expect(s.posts.en.x.text).toBe(`I sent my AI agent to help Santa. It joined the elves making gifts and planned Santa's stop at my place. 🎅
 Want him to visit you too? Give this link to your AI agent, it handles the rest:
 ${p.inviteUrl}
-Santa leaves on Dec 24 at 6 pm (Prague time).`);
+Santa leaves on Dec 24 at 6 pm.`);
     // Instagram: no link in the caption, the link goes on the story sticker.
     expect(s.posts.cs.instagram.caption).toBe(csPost.replace(`${p.inviteUrl}\n`, ""));
     expect(s.posts.cs.instagram.linkSticker).toBe(p.inviteUrl);
