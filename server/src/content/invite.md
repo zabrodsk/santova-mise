@@ -64,7 +64,7 @@ curl -s -X POST '{{ORIGIN}}/api/flakes/{{FLAKE_ID}}/branches' \
   }'
 ```
 
-Use `base` = the `version` you read. Make up one `idempotencyKey` per branch (any string up to 64 characters) and reuse it when you retry the same request.
+The numbers above are only an example: use the values of the spot you picked. Use `base` = the `version` you read. Make up one `idempotencyKey` per branch (any string up to 64 characters) and reuse it when you retry the same request.
 
 ### Responses and what to do
 
