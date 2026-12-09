@@ -33,35 +33,52 @@ a { color: var(--ice); }
   padding: 4px 10px; font-size: 0.9rem;
 }
 
-/* Glóbus */
-.globe { position: absolute; inset: 0; background: #04070f; }
+/* Glóbus, mise, doručení a dílna: vizuál „Červená stuha“. Barvy jsou proměnné --sky-*,
+   které Globe nastavuje z theme.ts (SKY.day / SKY.night); fallbacky níže jsou denní sada. */
+.mission, .delivery, .workshop {
+  --serif: 'DM Serif Display', Georgia, serif;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--sky-text, #23262B);
+  background: var(--sky-bg, #FFFFFF);
+  transition: background-color 1.8s ease, color 1.8s ease;
+}
+.mission .muted, .delivery .muted, .workshop .muted { color: var(--sky-muted, #5F6670); }
+.globe { position: absolute; inset: 0; background: var(--sky-bg, #FFFFFF); transition: background-color 1.8s ease; }
 .globe-placeholder { display: grid; place-items: center; align-content: center; gap: 16px; text-align: center; padding: 16px; }
 .globe-placeholder-orb {
   width: min(70vw, 420px); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #1c2d57, #0b1430 60%, #060b1a);
-  box-shadow: 0 0 60px rgba(120, 170, 255, 0.25);
+  background: radial-gradient(circle at 40% 35%, #FFFFFF, #F3F4F6 55%, #DCE0E5);
+  box-shadow: 0 20px 60px rgba(35, 38, 43, 0.12);
 }
 .globe-elves {
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
-  background: none; border: 0; padding: 0; color: var(--text); cursor: pointer; font: inherit;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  background: none; border: 0; padding: 0; color: var(--sky-text, #23262B); cursor: pointer; font: inherit;
 }
+.globe-place { flex-direction: row; gap: 6px; }
 .globe-elves-label {
-  font-size: 0.75rem; white-space: nowrap; padding: 1px 8px; border-radius: 999px;
-  background: rgba(6, 11, 26, 0.75); border: 1px solid rgba(255, 207, 90, 0.5);
+  font-size: 0.75rem; font-weight: 500; white-space: nowrap; padding: 2px 9px; border-radius: 999px;
+  background: var(--sky-surface, rgba(255, 255, 255, 0.9)); border: 1px solid var(--sky-rule, #DCE0E5);
+  box-shadow: 0 1px 4px rgba(35, 38, 43, 0.08);
 }
+.globe-elves.is-delivered .globe-elves-label { border-color: var(--sky-accent, #BD1834); color: var(--sky-accent, #BD1834); }
+[data-sky='night'] .globe-elves.is-delivered .globe-elves-label { color: #FF6B7E; }
+.globe-elves:focus-visible { outline: 2px solid var(--sky-accent, #BD1834); outline-offset: 4px; border-radius: 8px; }
 .mapboxgl-ctrl-attrib { opacity: 0.6; }
 
 .mission { position: fixed; inset: 0; overflow: hidden; }
-.mission-panel {
-  position: absolute; left: 16px; right: 16px; top: 16px; max-width: 420px;
-  padding: 12px 16px; border-radius: 14px; pointer-events: auto;
-  background: rgba(6, 11, 26, 0.7); border: 1px solid rgba(169, 214, 255, 0.18); backdrop-filter: blur(8px);
+.mission-panel, .delivery-panel, .workshop-head {
+  position: absolute; left: 16px; right: 16px; top: 16px; max-width: 420px; z-index: 2;
+  padding: 14px 18px; border-radius: 14px;
+  background: var(--sky-surface, rgba(255, 255, 255, 0.9)); border: 1px solid var(--sky-rule, #DCE0E5);
+  box-shadow: 0 8px 28px rgba(35, 38, 43, 0.08); backdrop-filter: blur(10px);
+  transition: background-color 1.8s ease, border-color 1.8s ease;
 }
-.mission-panel h1 { margin: 0; font-size: 1.3rem; }
-.mission-panel p { margin: 4px 0 0; }
+.mission-panel h1, .delivery-panel h1, .workshop-head h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 1.6rem; line-height: 1.15; }
+.mission-panel p, .delivery-panel p, .workshop-head p { margin: 6px 0 0; font-size: 0.95rem; }
 .globe-polar { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.globe-polar path { fill: none; stroke: #a9d6ff; stroke-width: 1.4; stroke-opacity: 0.75; stroke-linecap: round; stroke-linejoin: round; }
-.globe-polar path.glow { stroke-width: 5; stroke-opacity: 0.15; filter: blur(1.5px); }
+.globe-polar path { fill: none; stroke: var(--sky-route, #BD1834); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.globe-polar path.glow { stroke: var(--sky-route-glow, transparent); stroke-width: 7; stroke-opacity: 0.32; filter: blur(2px); }
 
 .globe-map { position: absolute; inset: 0; }
 .globe-snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -69,55 +86,54 @@ a { color: var(--ice); }
   position: absolute; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   display: flex; gap: 8px; z-index: 2;
 }
+/* Sledovat Santu = hlavní (červené) tlačítko, Na palubě = vedlejší (obrys). Aktivní režim: hlavní dostane prstenec, vedlejší se vyplní červeně. */
 .globe-btn {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; border-radius: 999px;
-  font: inherit; font-size: 0.95rem; white-space: nowrap; cursor: pointer; color: var(--text);
-  background: rgba(6, 11, 26, 0.72); border: 1px solid rgba(169, 214, 255, 0.28); backdrop-filter: blur(8px);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px; border-radius: 999px;
+  font: inherit; font-size: 0.9375rem; font-weight: 500; white-space: nowrap; cursor: pointer;
+  color: var(--sky-text, #23262B); background: var(--sky-surface, rgba(255, 255, 255, 0.9));
+  border: 1px solid var(--sky-rule, #DCE0E5); backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(35, 38, 43, 0.08);
   transition: background 160ms, color 160ms, box-shadow 160ms, border-color 160ms;
 }
-.globe-btn:hover { border-color: rgba(169, 214, 255, 0.55); }
-.globe-btn:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+.globe-btn:hover { border-color: var(--sky-text, #23262B); }
+.globe-btn:focus-visible { outline: 2px solid var(--sky-accent, #BD1834); outline-offset: 3px; }
 .globe-btn svg { width: 18px; height: 18px; flex: none; stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .globe-btn svg circle:first-child { fill: currentColor; stroke: none; }
-.globe-btn[aria-pressed='true'] { color: #1b1404; background: var(--gold); border-color: var(--gold); box-shadow: 0 0 20px rgba(255, 207, 90, 0.45); }
+.globe-btn--primary { color: var(--sky-on-accent, #FFFFFF); background: var(--sky-accent, #BD1834); border-color: var(--sky-accent, #BD1834); }
+.globe-btn--primary:hover { border-color: var(--sky-accent, #BD1834); filter: brightness(1.08); }
+.globe-btn[aria-pressed='true'] {
+  color: var(--sky-on-accent, #FFFFFF); background: var(--sky-accent, #BD1834); border-color: var(--sky-accent, #BD1834);
+  box-shadow: 0 0 0 3px var(--sky-bg, #FFFFFF), 0 0 0 5px var(--sky-accent, #BD1834);
+}
+[data-sky='night'] .globe-btn[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--sky-bg), 0 0 0 5px var(--sky-accent), var(--sky-glow); }
+.globe-mine { pointer-events: none; }
+.globe-mine .globe-elves-label { font-weight: 600; }
 .globe-demo {
   position: absolute; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 2;
-  font-size: 0.75rem; letter-spacing: 0.02em; color: var(--muted); padding: 2px 8px; border-radius: 6px;
-  background: rgba(6, 11, 26, 0.6); border: 1px dashed rgba(142, 163, 196, 0.4); font-variant-numeric: tabular-nums;
+  font-size: 0.75rem; letter-spacing: 0.02em; color: var(--sky-muted, #5F6670); padding: 2px 8px; border-radius: 6px;
+  background: var(--sky-surface, rgba(255, 255, 255, 0.9)); border: 1px dashed var(--sky-rule, #DCE0E5); font-variant-numeric: tabular-nums;
 }
-@media (max-width: 420px) {
-  .globe-controls { gap: 6px; }
-  .globe-btn { padding: 10px 12px; font-size: 0.875rem; gap: 6px; }
+@media (max-width: 480px) {
+  .globe-controls { left: 16px; right: 16px; transform: none; flex-direction: column; gap: 10px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .globe-controls .globe-btn { width: 100%; min-height: 50px; font-size: 1rem; border-radius: 12px; }
+  .globe-demo { bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Doručení */
 .delivery { position: fixed; inset: 0; overflow: hidden; }
-.delivery-panel {
-  position: absolute; left: 16px; right: 16px; top: 16px; max-width: 420px; z-index: 2;
-  padding: 12px 16px; border-radius: 14px;
-  background: rgba(6, 11, 26, 0.72); border: 1px solid rgba(169, 214, 255, 0.18); backdrop-filter: blur(8px);
-}
-.delivery-panel h1 { margin: 0; font-size: 1.3rem; }
-.delivery-panel p { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
-.delivery-panel.is-delivered { border-color: rgba(255, 207, 90, 0.6); box-shadow: 0 0 28px rgba(255, 207, 90, 0.18); }
-.delivery-panel.is-delivered h1 { color: var(--gold); }
-
-.globe-elves.is-delivered svg { filter: drop-shadow(0 0 10px rgba(255, 207, 90, 0.85)); }
-.globe-elves.is-delivered .globe-elves-label { border-color: var(--gold); color: var(--gold); }
-.globe-workshop .globe-elves-label { border-color: rgba(169, 214, 255, 0.5); }
-.globe-elves:focus-visible { outline: 2px solid var(--ice); outline-offset: 4px; border-radius: 8px; }
+.delivery-panel p { font-variant-numeric: tabular-nums; }
+.delivery-panel.is-delivered { border-color: var(--sky-accent, #BD1834); }
+.delivery-panel.is-delivered h1 { color: var(--sky-accent, #BD1834); }
+[data-sky='night'] .delivery-panel.is-delivered { box-shadow: var(--sky-glow); }
+[data-sky='night'] .delivery-panel.is-delivered h1 { color: #FF6B7E; }
 
 /* Santova dílna */
-.workshop { position: fixed; inset: 0; z-index: 20; background: #050a1a; animation: workshop-in 900ms ease-out both; }
+.workshop { position: fixed; inset: 0; z-index: 20; animation: workshop-in 900ms ease-out both; }
+.workshop[data-sky='night'] { background: #0B0C0F; }
 .workshop.is-leaving { animation: workshop-out 600ms ease-in 1000ms both; }
 @keyframes workshop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes workshop-out { from { opacity: 1; } to { opacity: 0; } }
 .workshop-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .workshop-canvas:active { cursor: grabbing; }
-.workshop-head {
-  position: absolute; left: 16px; top: 16px; right: 16px; max-width: 420px; pointer-events: none;
-  padding: 12px 16px; border-radius: 14px; background: rgba(6, 11, 26, 0.6); border: 1px solid rgba(169, 214, 255, 0.18); backdrop-filter: blur(8px);
-}
-.workshop-head h2 { margin: 0; font-size: 1.3rem; }
-.workshop-head p { margin: 4px 0 0; }
+.workshop-head { pointer-events: none; }
 .workshop-exit { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }

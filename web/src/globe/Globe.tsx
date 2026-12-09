@@ -3,14 +3,13 @@ import type { FeatureCollection } from 'geojson'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { t } from '../i18n'
 import type { Flake, Phase, Route, Seg } from '../types'
-import { addFlakeImages, restyleBasemap } from './basemap'
+import { addCityLights, addFlakeImages, addRelief, applySky } from './basemap'
 import { VILLAGE, VILLAGE_ID, WORKSHOP, makePlan, readClock, readScrub, type FlightState } from './flight'
 import { CameraFollow, type FollowMode } from './follow'
 import { densifyRoute, distanceKm, type LngLat } from './geo'
-import { elvesSvg, workshopSvg } from './markers'
 import type { SleighInputs, SleighLayer } from './sleigh/layer'
-import { startSnow } from './snow'
-import { ROUTE } from './theme'
+import { startSnow, type Snow } from './snow'
+import { SKY, type Sky } from './theme'
 
 const Workshop = lazy(() => import('./workshop/Workshop'))
 
@@ -88,7 +87,22 @@ function initialView(width: number, focus?: LngLat | null) {
   return { center: [12, 60] as [number, number], zoom: width < 500 ? 0.85 : width < 1000 ? 1.25 : 1.6 }
 }
 
-const stopColor = (id: string | null | undefined) => ['case', ['==', ['get', 'id'], id ?? ''], ROUTE.mine, ROUTE.stop]
+const isMine = (id: string | null | undefined) => ['==', ['get', 'id'], id ?? '']
+const stopColor = (id: string | null | undefined, sky: Sky) => ['case', isMine(id), SKY[sky].stop.mine, SKY[sky].stop.fill]
+const stopRadius = (id: string | null | undefined) => ['interpolate', ['linear'], ['zoom'], 0, ['case', isMine(id), 4, 2.2], 5, ['case', isMine(id), 8, 4.5]]
+const flakeSize = (id: string | null | undefined) => ['interpolate', ['linear'], ['zoom'], 0, ['case', isMine(id), 0.8, 0.5], 3, ['case', isMine(id), 1.1, 0.72], 5, ['case', isMine(id), 1.4, 1]]
+
+/** Den do Santova odjezdu, potom noc (včetně demo hodin a ?t=). */
+const skyAt = (departed: boolean): Sky => (departed ? 'night' : 'day')
+
+/** Proměnné --sky-* na kořeni dokumentu, aby se přebarvily i panely stránky nad glóbem. */
+function applyUiVars(sky: Sky) {
+  const root = document.documentElement
+  root.dataset.sky = sky
+  // stejný přepínač jako web/design/cervena-stuha/tokens.css
+  root.dataset.phase = sky
+  for (const [k, v] of Object.entries(SKY[sky].ui)) root.style.setProperty(k, v)
+}
 
 /** Filtry zastávek podle toho, kolik jich už má dárek. */
 function applyDelivered(map: mapboxgl.Map, ids: string[]) {
@@ -118,6 +132,11 @@ export default function Globe(props: GlobeProps) {
   const [scrubPct, setScrubPct] = useState<number | null>(null)
   const [inWorkshop, setInWorkshop] = useState(false)
   const enterRef = useRef<() => void>(() => {})
+  const [sky, setSky] = useState<Sky>(() => skyAt(readClock(props.phase, props.departureAt, props.clockOffsetMs ?? 0, scrub).departed))
+  const skyRef = useRef(sky)
+  const appliedSkyRef = useRef<Sky | null>(null)
+  const snowRef = useRef<Snow | null>(null)
+  const mineRef = useRef<mapboxgl.Marker | null>(null)
 
   // nejnovější props pro mapu a 3D vrstvu, které žijí mimo React
   useLayoutEffect(() => {
@@ -150,10 +169,23 @@ export default function Globe(props: GlobeProps) {
     mapRef.current = map
     map.addControl(new mapboxgl.AttributionControl({ compact: true }), 'bottom-right')
 
+    let labelOffset = -1
     let deliveredKey = ''
     let villageDone = false
     let lastDone = 0
     const onFrame = (s: FlightState) => {
+      // popisky vesničky a dílny drží krok s odsunutými 3D ikonami
+      const off = Math.round(layer?.placeOffsetPx ?? 0)
+      if (off !== labelOffset) {
+        labelOffset = off
+        elvesMarker.setOffset([-(off + 6), 0])
+        shopMarker.setOffset([off + 6, 0])
+      }
+      const next = skyAt(s.departed)
+      if (next !== skyRef.current) {
+        skyRef.current = next
+        setSky(next)
+      }
       const passes = planRef.current.passes
       const key = `${planRef.current.route.version}:${s.deliveredCount}`
       if (key !== deliveredKey && readyRef.current) {
@@ -191,6 +223,7 @@ export default function Globe(props: GlobeProps) {
         mode: modeRef.current,
         reducedMotion,
         compact: compact(),
+        sky: skyRef.current,
       }
     }
     // three.js a model saní se načtou až po glóbu, aby mapa naběhla rychle
@@ -203,28 +236,36 @@ export default function Globe(props: GlobeProps) {
     })
 
     map.on('style.load', () => {
-      restyleBasemap(map)
+      const sk = skyRef.current
+      const S = SKY[sk]
+      addRelief(map, sk)
       addFlakeImages(map)
       const p = latest.current
       lineRef.current = densifyRoute(p.route.stops, 50)
       map.addSource('route', { type: 'geojson', data: routeGeoJSON(lineRef.current) })
       map.addSource('route-done', { type: 'geojson', data: routeGeoJSON([]) })
       map.addSource('stops', { type: 'geojson', data: stopsGeoJSON(p.route) })
+      addCityLights(map, sk, map.getStyle().layers?.find((l) => l.type === 'symbol')?.id)
       const lineLayout = { 'line-cap': 'round', 'line-join': 'round' } as const
-      map.addLayer({ id: 'route-glow', type: 'line', source: 'route', layout: lineLayout, paint: { 'line-color': ROUTE.line, 'line-width': 6, 'line-opacity': ROUTE.glowOpacity, 'line-blur': 4 } })
-      map.addLayer({ id: 'route', type: 'line', source: 'route', layout: lineLayout, paint: { 'line-color': ROUTE.line, 'line-width': 1.4, 'line-opacity': ROUTE.lineOpacity } })
-      map.addLayer({ id: 'route-done', type: 'line', source: 'route-done', layout: lineLayout, paint: { 'line-color': ROUTE.done, 'line-width': 2.2, 'line-opacity': ROUTE.doneOpacity } })
+      map.addLayer({ id: 'route-glow', type: 'line', source: 'route', layout: lineLayout, paint: { 'line-color': S.route.glow, 'line-width': 7, 'line-opacity': S.route.glowOpacity, 'line-blur': 5 } })
+      map.addLayer({ id: 'route', type: 'line', source: 'route', layout: lineLayout, paint: { 'line-color': S.route.line, 'line-width': S.route.width, 'line-opacity': S.route.opacity } })
+      map.addLayer({ id: 'route-done', type: 'line', source: 'route-done', layout: lineLayout, paint: { 'line-color': S.route.done, 'line-width': 2.6, 'line-opacity': 1 } })
       map.addLayer({
         id: 'stops-halo',
         type: 'circle',
         source: 'stops',
-        paint: { 'circle-color': ROUTE.stopHalo, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 5, 5, 11], 'circle-opacity': 0.2, 'circle-blur': 1 },
+        paint: { 'circle-color': S.stop.halo, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 5, 5, 11], 'circle-opacity': S.stop.haloOpacity, 'circle-blur': 1 },
       })
       map.addLayer({
         id: 'stops',
         type: 'circle',
         source: 'stops',
-        paint: { 'circle-color': stopColor(p.highlightStopId) as never, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 2, 5, 4.5] },
+        paint: {
+          'circle-color': stopColor(p.highlightStopId, sk) as never,
+          'circle-radius': stopRadius(p.highlightStopId) as never,
+          'circle-stroke-color': S.stop.stroke,
+          'circle-stroke-width': ['case', isMine(p.highlightStopId), 2, 0.8] as never,
+        },
       })
       map.addLayer({
         id: 'stops-delivered',
@@ -232,12 +273,14 @@ export default function Globe(props: GlobeProps) {
         source: 'stops',
         filter: ['in', ['get', 'id'], ['literal', []]],
         layout: {
-          'icon-image': ['case', ['==', ['get', 'id'], p.highlightStopId ?? ''], 'flake-gold', 'flake-ice'],
-          'icon-size': ['interpolate', ['linear'], ['zoom'], 0, 0.55, 3, 0.8, 5, 1.1],
+          'icon-image': `flake-${sk}`,
+          'icon-size': flakeSize(p.highlightStopId) as never,
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
         },
       })
+      applySky(map, sk, null)
+      appliedSkyRef.current = sk
       readyRef.current = true
       void layerReady.then(() => {
         if (alive && layer && !map.getLayer(layer.id)) map.addLayer(layer)
@@ -272,31 +315,40 @@ export default function Globe(props: GlobeProps) {
     }
     map.on('render', () => drawPolarRef.current())
 
-    const stopSnow = startSnow(map.getCanvasContainer())
+    const snow = startSnow(map.getCanvasContainer(), { color: SKY[skyRef.current].snow })
+    snow.color(SKY[skyRef.current].snow, SKY[skyRef.current].snowDensity)
+    snowRef.current = snow
+
+    // tvoje zastávka (stránka doručení): popisek vedle červené tečky
+    const mineEl = document.createElement('div')
+    mineEl.className = 'globe-mine'
+    mineEl.innerHTML = `<span class="globe-elves-label">${t.yourStop}</span>`
+    const mine = new mapboxgl.Marker({ element: mineEl, anchor: 'left', offset: [30, 0] })
+    mineRef.current = mine
 
     // Elfí vesnička na pólu (sirotci bez pozvánky, dostane poslední dárek) a Santova dílna vedle ní.
-    // Při oddálení by splynuly, proto je od sebe drží i posun v pixelech.
+    // Ikony kreslí 3D vrstva (sleigh/places.ts); tady jsou jen popisky: vesnička vlevo, dílna vpravo.
     const elves = document.createElement('button')
     elves.type = 'button'
-    elves.className = 'globe-elves'
-    elves.innerHTML = `<span class="globe-elves-label"></span>${elvesSvg()}`
+    elves.className = 'globe-elves globe-place is-left'
+    elves.innerHTML = `<span class="globe-elves-label"></span>`
     elvesLabelRef.current = elves.querySelector('.globe-elves-label')
     elves.addEventListener('click', (e) => {
       e.stopPropagation()
       onElvesRef.current?.()
     })
-    new mapboxgl.Marker({ element: elves, anchor: 'bottom', offset: [-46, 0] }).setLngLat(VILLAGE).addTo(map)
+    const elvesMarker = new mapboxgl.Marker({ element: elves, anchor: 'right', offset: [-40, 0] }).setLngLat(VILLAGE).addTo(map)
 
     const shop = document.createElement('button')
     shop.type = 'button'
-    shop.className = 'globe-elves globe-workshop'
-    shop.innerHTML = `<span class="globe-elves-label">${t.workshop}</span>${workshopSvg()}`
+    shop.className = 'globe-elves globe-place globe-workshop'
+    shop.innerHTML = `<span class="globe-elves-label">${t.workshop}</span>`
     shop.setAttribute('aria-label', t.workshopEnter)
     shop.addEventListener('click', (e) => {
       e.stopPropagation()
       enterRef.current()
     })
-    new mapboxgl.Marker({ element: shop, anchor: 'bottom', offset: [46, 0] }).setLngLat(WORKSHOP).addTo(map)
+    const shopMarker = new mapboxgl.Marker({ element: shop, anchor: 'left', offset: [40, 0] }).setLngLat(WORKSHOP).addTo(map)
 
     // přiblížení až na doraz u pólu = vstup do dílny
     map.on('zoomend', (e) => {
@@ -318,7 +370,12 @@ export default function Globe(props: GlobeProps) {
       readyRef.current = false
       followRef.current?.destroy()
       followRef.current = null
-      stopSnow()
+      snow.stop()
+      snowRef.current = null
+      mineRef.current = null
+      delete document.documentElement.dataset.sky
+      delete document.documentElement.dataset.phase
+      for (const k of Object.keys(SKY.day.ui)) document.documentElement.style.removeProperty(k)
       try {
         alive = false
         if (layer && map.getLayer(layer.id)) map.removeLayer(layer.id)
@@ -341,12 +398,33 @@ export default function Globe(props: GlobeProps) {
     ;(map.getSource('stops') as GeoJSONSource | undefined)?.setData(stopsGeoJSON(route))
   }, [route])
 
+  // den ↔ noc: jedna výměna sady barev (mapa, 3D vrstva, sníh, panely)
+  useLayoutEffect(() => {
+    applyUiVars(sky)
+    snowRef.current?.color(SKY[sky].snow, SKY[sky].snowDensity)
+    const map = mapRef.current
+    if (!map || !readyRef.current || appliedSkyRef.current === sky) return
+    applySky(map, sky, appliedSkyRef.current)
+    appliedSkyRef.current = sky
+  }, [sky])
+
   useEffect(() => {
     const map = mapRef.current
     if (!map || !readyRef.current) return
-    map.setPaintProperty('stops', 'circle-color', stopColor(highlightStopId) as never)
-    map.setLayoutProperty('stops-delivered', 'icon-image', ['case', ['==', ['get', 'id'], highlightStopId ?? ''], 'flake-gold', 'flake-ice'])
-  }, [highlightStopId])
+    map.setPaintProperty('stops', 'circle-color', stopColor(highlightStopId, sky) as never)
+    map.setPaintProperty('stops', 'circle-radius', stopRadius(highlightStopId) as never)
+    map.setPaintProperty('stops', 'circle-stroke-width', ['case', isMine(highlightStopId), 2, 0.8] as never)
+    map.setLayoutProperty('stops-delivered', 'icon-image', `flake-${sky}`)
+    map.setLayoutProperty('stops-delivered', 'icon-size', flakeSize(highlightStopId) as never)
+  }, [highlightStopId, sky])
+
+  useEffect(() => {
+    const map = mapRef.current, mine = mineRef.current
+    if (!map || !mine) return
+    const stop = route.stops.find(([id]) => id === highlightStopId)
+    if (stop) mine.setLngLat([stop[2], stop[1]]).addTo(map)
+    else mine.remove()
+  }, [highlightStopId, route])
 
   // průlet z glóbu do dílny a zpět
   const enterWorkshop = useCallback(() => {
@@ -384,15 +462,15 @@ export default function Globe(props: GlobeProps) {
   }
   const toggle = (m: FollowMode) => followRef.current?.set(mode === m ? 'free' : m)
   return (
-    <div className={`globe ${className ?? ''}`}>
+    <div className={`globe ${className ?? ''}`} data-sky={sky}>
       <div ref={box} className="globe-map" />
       {inWorkshop && (
         <Suspense fallback={null}>
-          <Workshop flakeSegs={flakeSegs} santaAway={plan.passes.length > 0 && readClock(props.phase, props.departureAt, props.clockOffsetMs ?? 0, scrub).departed} onExit={exitWorkshop} />
+          <Workshop flakeSegs={flakeSegs} santaAway={sky === 'night'} sky={sky} onExit={exitWorkshop} />
         </Suspense>
       )}
       <div className="globe-controls" role="group" aria-label={t.cameraControls} hidden={inWorkshop}>
-        <button type="button" className="globe-btn" aria-pressed={mode === 'follow'} onClick={() => toggle('follow')}>
+        <button type="button" className="globe-btn globe-btn--primary" aria-pressed={mode === 'follow'} onClick={() => toggle('follow')}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <circle cx="10" cy="10" r="3.2" />
             <path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3" />

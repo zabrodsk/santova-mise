@@ -14,11 +14,21 @@ interface Flake {
 export interface SnowOptions {
   /** počet vloček; výchozí podle šířky obrazovky */
   count?: number
+  /** barva vloček (#rrggbb); ve dne světle šedá, v noci bílá */
+  color?: string
 }
 
-/** Spustí sněžení v kontejneru. Vrací funkci pro úklid. Při prefers-reduced-motion nedělá nic. */
-export function startSnow(container: HTMLElement, opts: SnowOptions = {}): () => void {
-  if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {}
+export interface Snow {
+  /** přebarví vločky (den/noc); density 0–1 = podíl vykreslených vloček */
+  color(hex: string, density?: number): void
+  stop(): void
+}
+
+const NOOP: Snow = { color: () => {}, stop: () => {} }
+
+/** Spustí sněžení v kontejneru. Při prefers-reduced-motion nedělá nic. */
+export function startSnow(container: HTMLElement, opts: SnowOptions = {}): Snow {
+  if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return NOOP
   const canvas = document.createElement('canvas')
   canvas.className = 'globe-snow'
   canvas.setAttribute('aria-hidden', 'true')
@@ -26,7 +36,7 @@ export function startSnow(container: HTMLElement, opts: SnowOptions = {}): () =>
   const ctx = canvas.getContext('2d')
   if (!ctx) {
     canvas.remove()
-    return () => {}
+    return NOOP
   }
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
 
@@ -34,12 +44,19 @@ export function startSnow(container: HTMLElement, opts: SnowOptions = {}): () =>
   const sprite = document.createElement('canvas')
   sprite.width = sprite.height = 32
   const sg = sprite.getContext('2d')!
-  const grad = sg.createRadialGradient(16, 16, 0, 16, 16, 16)
-  grad.addColorStop(0, 'rgba(240,247,255,1)')
-  grad.addColorStop(0.35, 'rgba(214,232,255,0.55)')
-  grad.addColorStop(1, 'rgba(169,214,255,0)')
-  sg.fillStyle = grad
-  sg.fillRect(0, 0, 32, 32)
+  const paint = (hex: string) => {
+    const n = parseInt(hex.replace('#', ''), 16)
+    const rgb = `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`
+    const grad = sg.createRadialGradient(16, 16, 0, 16, 16, 16)
+    grad.addColorStop(0, `rgba(${rgb},1)`)
+    grad.addColorStop(0.35, `rgba(${rgb},0.55)`)
+    grad.addColorStop(1, `rgba(${rgb},0)`)
+    sg.clearRect(0, 0, 32, 32)
+    sg.fillStyle = grad
+    sg.fillRect(0, 0, 32, 32)
+  }
+  paint(opts.color ?? '#FFFFFF')
+  let density = 1
 
   let w = 0, h = 0
   let flakes: Flake[] = []
@@ -75,7 +92,9 @@ export function startSnow(container: HTMLElement, opts: SnowOptions = {}): () =>
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, w, h)
     const t = now / 1000
-    for (const f of flakes) {
+    const shown = Math.round(flakes.length * density)
+    for (let i = 0; i < shown; i++) {
+      const f = flakes[i]
       f.y += f.vy * dt
       if (f.y > h + 8) Object.assign(f, make(-8))
       const x = f.x + Math.sin(t * 0.6 + f.phase) * f.sway
@@ -95,10 +114,16 @@ export function startSnow(container: HTMLElement, opts: SnowOptions = {}): () =>
   document.addEventListener('visibilitychange', onVis)
   raf = requestAnimationFrame(frame)
 
-  return () => {
-    cancelAnimationFrame(raf)
-    document.removeEventListener('visibilitychange', onVis)
-    ro.disconnect()
-    canvas.remove()
+  return {
+    color: (hex, d = 1) => {
+      paint(hex)
+      density = Math.max(0, Math.min(1, d))
+    },
+    stop: () => {
+      cancelAnimationFrame(raf)
+      document.removeEventListener('visibilitychange', onVis)
+      ro.disconnect()
+      canvas.remove()
+    },
   }
 }

@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../../i18n'
 import type { Seg } from '../../types'
+import type { Sky } from '../theme'
 import { createWorkshop, type WorkshopHandle } from './scene'
 
 export interface WorkshopProps {
   flakeSegs?: Seg[] | null
   santaAway: boolean
+  sky: Sky
   onExit: () => void
 }
 
 /** Celoobrazovková dílna nad glóbem: průlet dovnitř, rozhlížení, průlet ven. */
-export default function Workshop({ flakeSegs, santaAway, onExit }: WorkshopProps) {
+export default function Workshop({ flakeSegs, santaAway, sky, onExit }: WorkshopProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const handle = useRef<WorkshopHandle | null>(null)
   const [stage, setStage] = useState<'entering' | 'inside' | 'leaving'>('entering')
@@ -24,6 +26,7 @@ export default function Workshop({ flakeSegs, santaAway, onExit }: WorkshopProps
     const h = createWorkshop(canvas.current, {
       flakeSegs,
       santaAway,
+      sky,
       reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       compact: window.innerWidth < 600,
     })
@@ -55,7 +58,7 @@ export default function Workshop({ flakeSegs, santaAway, onExit }: WorkshopProps
   })
 
   return (
-    <div className={`workshop is-${stage}`} role="dialog" aria-modal="true" aria-label={t.workshop}>
+    <div className={`workshop is-${stage}`} data-sky={sky} role="dialog" aria-modal="true" aria-label={t.workshop}>
       <canvas ref={canvas} className="workshop-canvas" />
       <div className="workshop-head">
         <h2>{t.workshop}</h2>

@@ -3,10 +3,12 @@
 // koule o poloměru 8192 / 2π, x = cos φ sin λ, y = −sin φ, z = cos φ cos λ).
 import type { CustomLayerInterface, Map as MapboxMap } from 'mapbox-gl'
 import * as THREE from 'three'
-import { DROP_MS, RING_MS, VILLAGE_ID, flightAt, type Clock, type FlightPlan, type FlightState } from '../flight'
+import { DROP_MS, RING_MS, VILLAGE, VILLAGE_ID, WORKSHOP, flightAt, type Clock, type FlightPlan, type FlightState } from '../flight'
 import { pointAlong, type LngLat } from '../geo'
-import { PALETTE } from '../theme'
+import { PALETTE, SKY, type Sky } from '../theme'
+import { badgeTexture } from './badge'
 import { buildGift, buildSleigh, type SleighModel } from './model'
+import { buildPlaces, type Place, type Places } from './places'
 
 const R = 8192 / (2 * Math.PI)
 const KM_PER_UNIT = 6371 / R
@@ -19,6 +21,7 @@ export interface SleighInputs {
   clock: () => Clock
   highlightStopId: string | null
   mode: FollowMode
+  sky: Sky
   reducedMotion: boolean
   compact: boolean
 }
@@ -73,56 +76,6 @@ function radialTexture(stops: [number, string][], size = 128): THREE.CanvasTextu
   return t
 }
 
-/** Ikona saní pro oddálený pohled: zlatá silueta v záři, míří doprava. */
-function markerTexture(): THREE.CanvasTexture {
-  const s = 128
-  const c = document.createElement('canvas')
-  c.width = c.height = s
-  const g = c.getContext('2d')!
-  const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2)
-  grad.addColorStop(0, 'rgba(255,207,90,0.55)')
-  grad.addColorStop(0.35, 'rgba(255,207,90,0.18)')
-  grad.addColorStop(1, 'rgba(255,207,90,0)')
-  g.fillStyle = grad
-  g.fillRect(0, 0, s, s)
-  g.translate(s / 2, s / 2)
-  g.scale(0.62, 0.62)
-  g.fillStyle = PALETTE.gold
-  g.strokeStyle = PALETTE.gold
-  g.lineCap = 'round'
-  g.lineWidth = 5
-  // korba
-  g.beginPath()
-  g.moveTo(-44, -2)
-  g.quadraticCurveTo(-46, -26, -30, -28)
-  g.quadraticCurveTo(-26, -10, -6, -8)
-  g.quadraticCurveTo(16, -8, 22, -20)
-  g.quadraticCurveTo(30, -2, 18, 10)
-  g.lineTo(-40, 10)
-  g.closePath()
-  g.fill()
-  // ližina
-  g.beginPath()
-  g.moveTo(-50, 22)
-  g.lineTo(26, 22)
-  g.quadraticCurveTo(40, 22, 40, 10)
-  g.stroke()
-  g.beginPath()
-  g.moveTo(-30, 10)
-  g.lineTo(-30, 22)
-  g.moveTo(8, 10)
-  g.lineTo(8, 22)
-  g.stroke()
-  // Santa
-  g.fillStyle = PALETTE.text
-  g.beginPath()
-  g.arc(-18, -22, 9, 0, Math.PI * 2)
-  g.fill()
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
-}
-
 const SPARKLE_VS = /* glsl */ `
   attribute float aSize;
   attribute float aAlpha;
@@ -150,37 +103,6 @@ const SPARKLE_FS = /* glsl */ `
   }
 `
 
-const AURORA_VS = /* glsl */ `
-  attribute vec3 aBase;
-  attribute vec2 aUV;
-  uniform vec4 uClip;
-  varying vec2 vUV;
-  varying float vFacing;
-  void main() {
-    vUV = aUV;
-    vFacing = dot(uClip.xyz, aBase) + uClip.w;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`
-const AURORA_FS = /* glsl */ `
-  uniform float uTime;
-  uniform float uIntensity;
-  uniform vec3 uColor;
-  uniform vec3 uTop;
-  varying vec2 vUV;
-  varying float vFacing;
-  void main() {
-    if (vFacing < 0.0) discard;
-    float u = vUV.x, h = vUV.y;
-    float rays = 0.55 + 0.45 * sin(u * 420.0 + uTime * 0.9 + sin(u * 37.0 - uTime * 0.35) * 4.0);
-    float folds = 0.5 + 0.5 * sin(u * 31.0 - uTime * 0.22 + sin(u * 9.0 + uTime * 0.13) * 2.0);
-    float vert = smoothstep(0.0, 0.12, h) * pow(1.0 - h, 1.8);
-    float a = vert * mix(0.35, 1.0, rays) * mix(0.25, 1.0, folds) * uIntensity;
-    vec3 col = mix(uColor, uTop, smoothstep(0.35, 1.0, h));
-    gl_FragColor = vec4(col * a, a);
-  }
-`
-
 interface DropVis {
   gift: { root: THREE.Group; dispose(): void }
   ring: THREE.Mesh
@@ -205,11 +127,11 @@ export class SleighLayer implements CustomLayerInterface {
   private sparkleN = 0
   private seeds!: Float32Array
   private drops: DropVis[] = []
-  private aurora!: THREE.Mesh
-  private auroraMat!: THREE.ShaderMaterial
-  private hemi = new THREE.HemisphereLight('#b9d7ff', '#0d1630', 1.3)
-  private moon = new THREE.DirectionalLight('#dfeaff', 2.2)
-  private warm = new THREE.PointLight(PALETTE.gold, 3, 1, 0)
+  private hemi = new THREE.HemisphereLight('#ffffff', '#c9ced6', 1.5)
+  private moon = new THREE.DirectionalLight('#ffffff', 2.2)
+  private warm = new THREE.PointLight(PALETTE.warm, 3, 1, 0)
+  private markerGlow!: THREE.Sprite
+  private badges!: Record<Sky, THREE.CanvasTexture>
   private envReady = false
   private disposables: { dispose(): void }[] = []
   private t0 = performance.now()
@@ -218,6 +140,9 @@ export class SleighLayer implements CustomLayerInterface {
   state: FlightState | null = null
   /** pixely na jednotku glóbu v místě saní (pro kameru) */
   pxPerUnit = 1
+  /** o kolik pixelů jsou ikony vesničky a dílny odsunuté od svého místa, aby se nepřekrývaly (pro popisky) */
+  placeOffsetPx = 0
+  private places!: Places
 
   private inputs: () => SleighInputs
   private onFrame?: (s: FlightState) => void
@@ -245,7 +170,7 @@ export class SleighLayer implements CustomLayerInterface {
     this.sleighRoot.add(this.model.root)
     this.sleighRoot.add(this.warm)
     this.warm.position.set(1.3, 1.5, 0)
-    const lanternTex = radialTexture([[0, 'rgba(255,224,150,1)'], [0.25, 'rgba(255,207,90,0.45)'], [1, 'rgba(255,207,90,0)']])
+    const lanternTex = radialTexture([[0, 'rgba(255,248,232,1)'], [0.25, 'rgba(255,241,214,0.45)'], [1, 'rgba(255,241,214,0)']])
     this.disposables.push(lanternTex)
     for (const p of this.model.lanterns) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: lanternTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }))
@@ -257,15 +182,20 @@ export class SleighLayer implements CustomLayerInterface {
     }
     this.scene.add(this.sleighRoot)
 
-    // záře/ikona pro oddálený pohled
-    const markerTex = markerTexture()
-    const markerMat = new THREE.SpriteMaterial({ map: markerTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })
+    // odznak Santy pro oddálený pohled (v noci s červenou září)
+    const glowTex = radialTexture([[0, 'rgba(255,241,214,0.4)'], [0.45, 'rgba(255,241,214,0.12)'], [1, 'rgba(255,241,214,0)']])
+    const glowMat = new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })
+    this.markerGlow = new THREE.Sprite(glowMat)
+    this.markerGlow.renderOrder = 9
+    this.badges = { day: badgeTexture('day'), night: badgeTexture('night') }
+    const markerMat = new THREE.SpriteMaterial({ map: this.badges.day, depthWrite: false, depthTest: false, transparent: true })
     this.marker = new THREE.Sprite(markerMat)
-    this.scene.add(this.marker)
-    this.disposables.push(markerTex, markerMat)
+    this.marker.renderOrder = 10
+    this.scene.add(this.markerGlow, this.marker)
+    this.disposables.push(this.badges.day, this.badges.night, markerMat, glowTex, glowMat)
 
     // teplé světlo luceren na sněhu pod saněmi
-    const poolTex = radialTexture([[0, 'rgba(255,207,90,0.55)'], [0.4, 'rgba(255,207,90,0.16)'], [1, 'rgba(255,207,90,0)']])
+    const poolTex = radialTexture([[0, 'rgba(255,241,214,0.5)'], [0.4, 'rgba(255,241,214,0.14)'], [1, 'rgba(255,241,214,0)']])
     const poolMat = new THREE.MeshBasicMaterial({ map: poolTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })
     this.pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), poolMat)
     this.scene.add(this.pool)
@@ -280,10 +210,10 @@ export class SleighLayer implements CustomLayerInterface {
     geo.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage))
     const colors = new Float32Array(n * 3)
     this.seeds = new Float32Array(n * 4)
-    const gold = new THREE.Color(PALETTE.gold), ice = new THREE.Color(PALETTE.ice), white = new THREE.Color('#fff6dc')
+    const warm = new THREE.Color(PALETTE.warm), silver = new THREE.Color('#DCE0E5'), red = new THREE.Color('#FF4D63')
     for (let i = 0; i < n; i++) {
       for (let k = 0; k < 4; k++) this.seeds[i * 4 + k] = Math.random()
-      const c = this.seeds[i * 4] < 0.55 ? gold : this.seeds[i * 4] < 0.8 ? white : ice
+      const c = this.seeds[i * 4] < 0.6 ? warm : this.seeds[i * 4] < 0.88 ? silver : red
       colors.set([c.r, c.g, c.b], i * 3)
     }
     geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3))
@@ -294,7 +224,7 @@ export class SleighLayer implements CustomLayerInterface {
     this.disposables.push(geo, sparkMat)
 
     // padající dárky (zásobník)
-    const ringMatProto = new THREE.MeshBasicMaterial({ color: PALETTE.ice, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide })
+    const ringMatProto = new THREE.MeshBasicMaterial({ color: PALETTE.red, depthWrite: false, transparent: true, side: THREE.DoubleSide })
     const ringGeo = new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2)
     this.disposables.push(ringGeo, ringMatProto)
     for (let i = 0; i < 8; i++) {
@@ -302,7 +232,7 @@ export class SleighLayer implements CustomLayerInterface {
       const gift = buildGift(gold)
       gift.root.visible = false
       const ringMat = ringMatProto.clone()
-      ringMat.color.set(gold ? PALETTE.gold : PALETTE.ice)
+      ringMat.color.set(gold ? PALETTE.red : PALETTE.silver)
       const ring = new THREE.Mesh(ringGeo, ringMat)
       ring.visible = false
       this.scene.add(gift.root, ring)
@@ -310,58 +240,9 @@ export class SleighLayer implements CustomLayerInterface {
       this.disposables.push(gift, ringMat)
     }
 
-    // polární záře: závoj kolem pólu ve výšce 90–650 km
-    this.auroraMat = new THREE.ShaderMaterial({
-      vertexShader: AURORA_VS,
-      fragmentShader: AURORA_FS,
-      uniforms: {
-        uTime: { value: 0 },
-        uIntensity: { value: 0.32 },
-        uColor: { value: new THREE.Color(PALETTE.aurora) },
-        uTop: { value: new THREE.Color('#7fb8ff') },
-        uClip: { value: new THREE.Vector4(0, 0, 0, 1) },
-      },
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      transparent: true,
-      side: THREE.DoubleSide,
-    })
-    this.aurora = new THREE.Mesh(this.auroraGeometry(), this.auroraMat)
-    this.aurora.frustumCulled = false
-    this.scene.add(this.aurora)
-    this.disposables.push(this.aurora.geometry, this.auroraMat)
-
     this.scene.add(this.hemi, this.moon, this.moon.target)
-  }
-
-  private auroraGeometry(): THREE.BufferGeometry {
-    const N = 360
-    const pos: number[] = [], base: number[] = [], uv: number[] = [], idx: number[] = []
-    const lo = 90 / KM_PER_UNIT, hi = 650 / KM_PER_UNIT
-    const v = new THREE.Vector3()
-    for (let i = 0; i <= N; i++) {
-      const u = i / N
-      const lng = u * 360 - 180
-      // ovál posunutý k Severní Americe, s vlnkami
-      const lat = 70 + 3.5 * Math.cos(rad(lng + 80)) + 1.2 * Math.sin(rad(lng * 5))
-      for (const [h, alt] of [[0, lo], [1, hi]] as const) {
-        worldAt([lng, lat], alt, v)
-        pos.push(v.x, v.y, v.z)
-        worldAt([lng, lat], 0, v)
-        base.push(v.x, v.y, v.z)
-        uv.push(u, h)
-      }
-      if (i < N) {
-        const a = i * 2
-        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
-      }
-    }
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-    g.setAttribute('aBase', new THREE.Float32BufferAttribute(base, 3))
-    g.setAttribute('aUV', new THREE.Float32BufferAttribute(uv, 2))
-    g.setIndex(idx)
-    return g
+    this.places = buildPlaces()
+    this.scene.add(this.places.workshop.root, this.places.village.root, this.places.stop.root)
   }
 
   /** Malé noční prostředí pro odlesky na zlatě a laku. */
@@ -437,28 +318,36 @@ export class SleighLayer implements CustomLayerInterface {
       return (cssH / 2) * (cam.projectionMatrix.elements[5] / Math.max(1e-6, depth))
     }
 
+    const L = SKY[inp.sky].light
+    this.hemi.color.set(L.hemiSky)
+    this.hemi.groundColor.set(L.hemiGround)
+    this.hemi.intensity = L.hemi
+    this.moon.intensity = L.moon
+    this.renderer.toneMappingExposure = L.exposure
+
     const state = flightAt(inp.plan, inp.clock())
     this.state = state
     const zoom = this.map.getZoom()
     const ride = inp.mode === 'ride'
-    const modelPx = interp([[1.7, 14], [2.6, 46], [3.4, 100], [4.2, 190], [5, 300]], zoom) * (inp.compact ? 0.72 : 1) * (ride ? 1.35 : 1)
+    const modelPx = interp([[2.2, 44], [2.8, 72], [3.4, 110], [4.2, 190], [5, 300]], zoom) * (inp.compact ? 0.72 : 1) * (ride ? 1.35 : 1)
 
     // saně
     const ground = worldAt(state.pos, 0)
     const ppu = pxAt(ground)
     this.pxPerUnit = ppu
     const S = modelPx / ppu / this.model.length
-    const alt = (state.departed ? state.airborne : 0) * this.model.length * S * 0.55
-    const pos = worldAt(state.pos, alt + 0.6 * S)
+    // nízko nad zemí: model se jen škáluje, výška je zlomek jeho délky
+    const alt = (state.departed ? state.airborne : 0) * this.model.length * S * 0.12
+    const pos = worldAt(state.pos, alt + 0.5 * S)
     const visible = faces(ground)
-    this.sleighRoot.visible = visible && zoom > 1.7
+    this.sleighRoot.visible = visible && zoom > 2.2
     this.sleighRoot.position.copy(pos)
     this.sleighRoot.scale.setScalar(S)
     orient(this.sleighRoot, state.pos, state.heading, state.turn * 0.32 * state.airborne)
     const flying = state.departed && state.airborne > 0
     this.model.update(inp.reducedMotion ? 0 : time, flying && !inp.reducedMotion)
     const lanternA = interp([[2.4, 0], [3.2, 1]], zoom)
-    for (const s of this.lanternGlows) s.material.opacity = lanternA
+    for (const s of this.lanternGlows) s.material.opacity = lanternA * L.lanternGlow
     this.warm.distance = this.model.length * 0.8 * S
     this.warm.intensity = 2.5
 
@@ -473,23 +362,28 @@ export class SleighLayer implements CustomLayerInterface {
     this.moon.target.updateMatrixWorld()
     this.hemi.position.copy(up)
 
-    // ikona v oddáleném pohledu, natočená podle kurzu na obrazovce
-    const markerPx = interp([[0, 44], [2.5, 50], [3.5, 70], [5, 90]], zoom) * (inp.compact ? 0.85 : 1)
-    const markerA = interp([[1.8, 1], [2.8, 0.55], [3.6, 0.22]], zoom)
-    this.marker.visible = visible
+    // velký odznak Santy v oddáleném pohledu; při přiblížení ho vystřídá 3D model
+    const markerPx = interp([[0, 68], [2.4, 64], [3.1, 52]], zoom) * (inp.compact ? 0.85 : 1)
+    const markerA = interp([[2.4, 1], [3.1, 0]], zoom)
+    this.marker.visible = visible && markerA > 0
     this.marker.position.copy(pos)
     this.marker.scale.setScalar(markerPx / ppu)
     const mm = this.marker.material
+    if (mm.map !== this.badges[inp.sky]) {
+      mm.map = this.badges[inp.sky]
+      mm.needsUpdate = true
+    }
     mm.opacity = markerA
+    this.markerGlow.visible = this.marker.visible && inp.sky === 'night'
+    this.markerGlow.position.copy(pos)
+    this.markerGlow.scale.setScalar((markerPx * 1.9) / ppu)
+    this.markerGlow.material.opacity = markerA
     const { north, east } = frameAt(state.pos)
     const h = rad(state.heading)
     const ahead = pos.clone().addScaledVector(north.multiplyScalar(Math.cos(h)).add(east.multiplyScalar(Math.sin(h))), 10 / ppu)
     const a = pos.clone().project(cam), b = ahead.project(cam)
-    // ikona míří doprava; při letu doleva se zrcadlí, aby Santa nebyl vzhůru nohama
-    const screenAngle = flying ? Math.atan2(b.y - a.y, b.x - a.x) : 0
-    const left = Math.cos(screenAngle) < 0
-    mm.rotation = left ? screenAngle + Math.PI : screenAngle
-    if (left) this.marker.scale.x = -this.marker.scale.x
+    // odznak se netočí, jen se zrcadlí podle toho, jestli Santa letí na obrazovce doleva
+    if (flying && b.x < a.x) this.marker.scale.x = -this.marker.scale.x
 
     // světelná skvrna pod saněmi
     this.pool.visible = visible && zoom > 2.2
@@ -498,13 +392,9 @@ export class SleighLayer implements CustomLayerInterface {
     this.pool.scale.setScalar(this.model.length * S * 1.1)
     ;(this.pool.material as THREE.MeshBasicMaterial).opacity = interp([[2.2, 0], [3, 0.6], [4, 0.9]], zoom) * (0.5 + 0.5 * (1 - state.airborne * 0.5))
 
+    this.updatePlaces(inp, state, zoom, time, cam, camRight, faces, pxAt)
     this.updateSparkles(inp, state, pos, ppu, modelPx, time, dpr, visible)
     this.updateDrops(inp, state, alt, S, zoom, time, faces, pxAt)
-
-    // polární záře: slabší zblízka, aby nepřekryla saně
-    this.auroraMat.uniforms.uTime.value = inp.reducedMotion ? 0 : time
-    this.auroraMat.uniforms.uIntensity.value = interp([[0, 0.34], [3, 0.3], [5, 0.2]], zoom)
-    if (clip) (this.auroraMat.uniforms.uClip.value as THREE.Vector4).set(clip[0], clip[1], clip[2], clip[3])
 
     const w = gl.drawingBufferWidth, hgt = gl.drawingBufferHeight
     this.renderer.resetState()
@@ -524,6 +414,66 @@ export class SleighLayer implements CustomLayerInterface {
     } else {
       this.map.triggerRepaint()
     }
+  }
+
+  /** 3D ikony míst: stálá velikost v pixelech, čelem ke kameře; vesnička a dílna se při oddálení rozestoupí. */
+  private updatePlaces(
+    inp: SleighInputs,
+    state: FlightState,
+    zoom: number,
+    time: number,
+    cam: THREE.Camera,
+    camRight: THREE.Vector3,
+    faces: (p: THREE.Vector3) => boolean,
+    pxAt: (p: THREE.Vector3) => number,
+  ) {
+    const px = interp([[0, 66], [2, 76], [3.5, 104], [5, 150]], zoom) * (inp.compact ? 0.8 : 1)
+    const t = inp.reducedMotion ? 0 : time
+    const camPos = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld)
+    const vg = worldAt(VILLAGE, 0), wg = worldAt(WORKSHOP, 0)
+    const ppu = pxAt(vg)
+    // rozestup: polovina chybějící vzdálenosti mezi nimi, aby obě ikony a Santa uprostřed měly místo
+    const sepPx = vg.distanceTo(wg) * ppu
+    const k = Math.max(0, 0.5 * (px * 2.1 - sepPx))
+    this.placeOffsetPx = k + px * 0.5
+    const side = camRight.clone().normalize()
+    // Mapbox má v pohledové matici osu Y dolů (pixely), proto je „nahoru na obrazovce“ záporný druhý sloupec
+    const screenUp = new THREE.Vector3(cam.matrixWorld.elements[4], cam.matrixWorld.elements[5], cam.matrixWorld.elements[6]).normalize().negate()
+    // oddáleno: ikona se ukazuje z pevného pohledu ¾ (kamera 30° nad dioramatem); přiblíženo: stojí na zemi
+    const iconMode = interp([[3.2, 1], [4.4, 0]], zoom)
+    const EL = rad(22)
+    const qIcon = new THREE.Quaternion(), qGround = new THREE.Quaternion(), m = new THREE.Matrix4()
+    const vi = this.places.village
+    const vIdx = inp.plan.passes.findIndex((p) => p.id === VILLAGE_ID)
+    vi.setDelivered(vIdx >= 0 && vIdx < state.deliveredCount)
+    const put = (place: Place, at: LngLat, offsetPx: number, show: boolean) => {
+      const g = worldAt(at, 0)
+      const root = place.root
+      root.visible = show && faces(g)
+      if (!root.visible) return
+      const S = px / pxAt(g)
+      root.position.copy(g).addScaledVector(side, offsetPx / pxAt(g))
+      root.scale.setScalar(S)
+      // na zemi: osa +Z do směru ke kameře v tečné rovině
+      const up = g.clone().normalize()
+      const c = camPos.clone().sub(g)
+      const front = c.clone().addScaledVector(up, -c.dot(up))
+      if (front.lengthSq() < 1e-10) front.copy(screenUp).negate().addScaledVector(up, screenUp.dot(up))
+      front.normalize()
+      qGround.setFromRotationMatrix(m.makeBasis(up.clone().cross(front), up, front))
+      // ikona: kamera vidí model vždy z výšky EL nad jeho obzorem
+      c.normalize()
+      const u = screenUp.clone().addScaledVector(c, -screenUp.dot(c)).normalize()
+      const Z = c.clone().multiplyScalar(Math.cos(EL)).addScaledVector(u, -Math.sin(EL))
+      const Y = c.clone().multiplyScalar(Math.sin(EL)).addScaledVector(u, Math.cos(EL))
+      qIcon.setFromRotationMatrix(m.makeBasis(Y.clone().cross(Z), Y, Z))
+      root.quaternion.copy(qGround).slerp(qIcon, iconMode)
+      place.update(t)
+    }
+    put(vi, VILLAGE, -k, true)
+    put(this.places.workshop, WORKSHOP, k, true)
+    const mine = inp.highlightStopId ? inp.plan.route.stops.find(([id]) => id === inp.highlightStopId) : undefined
+    put(this.places.stop, mine ? [mine[2], mine[1]] : [0, 0], 0, !!mine)
   }
 
   private updateSparkles(inp: SleighInputs, state: FlightState, pos: THREE.Vector3, ppu: number, modelPx: number, time: number, dpr: number, visible: boolean) {
@@ -622,6 +572,7 @@ export class SleighLayer implements CustomLayerInterface {
 
   onRemove() {
     this.model?.dispose()
+    this.places?.dispose()
     for (const d of this.disposables) d.dispose()
     this.disposables = []
     this.scene.environment = null

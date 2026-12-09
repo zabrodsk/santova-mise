@@ -505,10 +505,10 @@ export function buildSleigh(pairs = 4): SleighModel {
   return { root, length, lanterns, update, dispose }
 }
 
-/** Dárek, který padá ze saní na zastávku. */
-export function buildGift(gold: boolean): { root: THREE.Group; dispose(): void } {
-  const box = new THREE.MeshStandardMaterial({ color: gold ? '#ffcf5a' : '#a9d6ff', roughness: 0.4, metalness: gold ? 0.6 : 0.05, emissive: gold ? '#7a5a10' : '#1d3a66', emissiveIntensity: 0.5 })
-  const ribbon = new THREE.MeshStandardMaterial({ color: gold ? '#e8f1ff' : '#ffcf5a', roughness: 0.3, metalness: 0.4 })
+/** Dárek, který padá ze saní: bílá krabice s červenou mašlí (vlastní je větší a jemně svítí). */
+export function buildGift(mine: boolean): { root: THREE.Group; dispose(): void } {
+  const box = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.45, emissive: '#ffffff', emissiveIntensity: mine ? 0.35 : 0.15 })
+  const ribbon = new THREE.MeshStandardMaterial({ color: '#BD1834', roughness: 0.35, metalness: 0.2, emissive: '#BD1834', emissiveIntensity: mine ? 0.4 : 0.15 })
   const root = gift(1, box, ribbon, [0, 0, 0], 0)
   return {
     root,

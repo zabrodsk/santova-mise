@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { Seg } from '../../types'
 import { buildSleigh } from '../sleigh/model'
-import { PALETTE, SLEIGH } from '../theme'
+import { PALETTE, SKY, SLEIGH, type Sky } from '../theme'
 
 type V3 = [number, number, number]
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
@@ -17,6 +17,7 @@ export interface WorkshopOptions {
   flakeSegs?: Seg[] | null
   /** Santa je na cestě: saně v dílně chybí */
   santaAway: boolean
+  sky: Sky
   reducedMotion: boolean
   compact: boolean
 }
@@ -97,11 +98,12 @@ export function createWorkshop(canvas: HTMLCanvasElement, opts: WorkshopOptions)
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.compact ? 1.5 : 1.75))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.05
+  const W0 = SKY[opts.sky].workshop
+  renderer.toneMappingExposure = W0.exposure
 
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color('#050a1a')
-  scene.fog = new THREE.Fog('#071026', 22, 70)
+  scene.background = new THREE.Color(W0.bg)
+  scene.fog = new THREE.Fog(W0.fog, 22, 70)
   const camera = new THREE.PerspectiveCamera(opts.compact ? 62 : 50, 1, 0.1, 200)
 
   const disposables: { dispose(): void }[] = []
@@ -113,18 +115,19 @@ export function createWorkshop(canvas: HTMLCanvasElement, opts: WorkshopOptions)
     log: std('#4a3122', 0.85),
     logDark: std('#2e1f17', 0.9),
     beam: std('#3a271c', 0.8),
-    stone: std('#2d3854', 0.95),
-    snow: std('#dfeaff', 0.9, 0, { emissive: '#1b2d55', emissiveIntensity: 0.25 }),
-    windowIn: std('#0b1a40', 0.15, 0, { emissive: '#132a63', emissiveIntensity: 0.9 }),
-    windowOut: std(PALETTE.gold, 0.3, 0, { emissive: '#ffb84a', emissiveIntensity: 1.6 }),
+    stone: std('#4A4F57', 0.95),
+    snow: std('#F3F4F6', 0.9, 0, { emissive: '#DCE0E5', emissiveIntensity: opts.sky === 'day' ? 0.25 : 0.06 }),
+    windowIn: std(W0.window, 0.15, 0, { emissive: W0.windowGlow, emissiveIntensity: 0.9 }),
+    windowOut: std(PALETTE.warm, 0.3, 0, { emissive: PALETTE.warm, emissiveIntensity: 1.4 }),
     gold: std(SLEIGH.gold, 0.3, 1),
-    navy: std('#16295a', 0.5, 0.1),
-    belt: std('#141a2c', 0.6, 0.2),
+    navy: std(PALETTE.charcoal, 0.5, 0.1),
+    belt: std('#1D1F23', 0.6, 0.2),
     pine: std('#173a33', 0.85),
     fire: std('#ffb347', 0.5, 0, { emissive: '#ff9a2e', emissiveIntensity: 3 }),
     fireCore: std('#fff1c2', 0.5, 0, { emissive: '#ffe08a', emissiveIntensity: 4 }),
-    lantern: std(PALETTE.gold, 0.3, 0, { emissive: PALETTE.gold, emissiveIntensity: 3 }),
-    ice: track(new THREE.MeshPhysicalMaterial({ color: '#cfe8ff', roughness: 0.08, metalness: 0, emissive: '#5d9be0', emissiveIntensity: 0.9, clearcoat: 1 })),
+    lantern: std(PALETTE.warm, 0.3, 0, { emissive: PALETTE.warm, emissiveIntensity: 3 }),
+    // vločka Elfí vesničky: bílý led s jemným červeným odleskem
+    ice: track(new THREE.MeshPhysicalMaterial({ color: '#FFFFFF', roughness: 0.08, metalness: 0, emissive: PALETTE.red, emissiveIntensity: 0.35, clearcoat: 1 })),
     skin: std(SLEIGH.skin, 0.6),
     cheek: std(SLEIGH.cheek, 0.6),
     eye: std('#120d0c', 0.15, 0.2),
@@ -134,7 +137,7 @@ export function createWorkshop(canvas: HTMLCanvasElement, opts: WorkshopOptions)
     cocoa: std('#5a3320', 0.3),
     paper: std('#efe6d2', 0.9),
   }
-  const tunics = [std('#3d63a8', 0.8), std('#2f7f6a', 0.8), std('#7fa8d9', 0.8), std('#9a2a36', 0.8), std('#24365f', 0.8)]
+  const tunics = [std(PALETTE.red, 0.8), std(PALETTE.charcoal, 0.8), std('#F3F4F6', 0.85), std('#8E1428', 0.8), std('#4A4F57', 0.8)]
   const giftMats = SLEIGH.gifts.map((c) => std(c, 0.45, 0.05))
   const ribbonMats = SLEIGH.ribbons.map((c) => std(c, 0.3, 0.35))
 
@@ -223,7 +226,7 @@ export function createWorkshop(canvas: HTMLCanvasElement, opts: WorkshopOptions)
     starPos.push(Math.cos(th) * Math.sin(ph) * 90, Math.cos(ph) * 90, Math.sin(th) * Math.sin(ph) * 90)
   }
   sky.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3))
-  scene.add(new THREE.Points(track(sky), track(new THREE.PointsMaterial({ color: '#cfe2ff', size: 1.4, sizeAttenuation: false, fog: false }))))
+  scene.add(new THREE.Points(track(sky), track(new THREE.PointsMaterial({ color: '#FFFFFF', size: 1.4, sizeAttenuation: false, fog: false, transparent: true, opacity: W0.stars, visible: W0.stars > 0 }))))
 
   const flakesN = opts.compact ? 500 : 1200
   const snowGeo = new THREE.BufferGeometry()
@@ -234,25 +237,25 @@ export function createWorkshop(canvas: HTMLCanvasElement, opts: WorkshopOptions)
     snowPos[i * 3 + 2] = (Math.random() - 0.5) * 60
   }
   snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3).setUsage(THREE.DynamicDrawUsage))
-  const snowTex = track(glowTexture('#ffffff'))
+  const snowTex = track(glowTexture(SKY[opts.sky].snow))
   const snowPts = new THREE.Points(track(snowGeo), track(new THREE.PointsMaterial({ map: snowTex, size: 0.16, transparent: true, depthWrite: false, opacity: 0.9 })))
   snowPts.frustumCulled = false
   scene.add(snowPts)
 
   // ------------------------------------------------------------ světla
-  scene.add(new THREE.HemisphereLight('#ffe3b8', '#1a2550', 0.55))
-  const moon = new THREE.DirectionalLight('#9fc2ff', 0.9)
+  scene.add(new THREE.HemisphereLight(W0.hemiSky, W0.hemiGround, W0.hemi))
+  const moon = new THREE.DirectionalLight(W0.sun, W0.sunI)
   moon.position.set(-10, 18, 14)
   scene.add(moon)
   const fireLight = new THREE.PointLight('#ff9d3c', 26, 14, 1.6)
   fireLight.position.set(-W + 1.2, 1.1, -2)
   scene.add(fireLight)
-  const lampA = new THREE.PointLight(PALETTE.gold, 18, 11, 1.4)
+  const lampA = new THREE.PointLight(PALETTE.warm, 18, 11, 1.4)
   const lampB = lampA.clone()
   lampA.position.set(-3, 3.1, 0)
   lampB.position.set(3, 3.1, 0)
   scene.add(lampA, lampB)
-  const doorLight = new THREE.PointLight('#ffcf8a', 14, 10, 1.6)
+  const doorLight = new THREE.PointLight(PALETTE.warm, 14, 10, 1.6)
   doorLight.position.set(0, 2.8, D + 1.5)
   scene.add(doorLight)
 
@@ -357,7 +360,7 @@ export function createWorkshop(canvas: HTMLCanvasElement, opts: WorkshopOptions)
   })
   flakeMesh.count = 0
   flake.add(flakeMesh)
-  const flakeGlow = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: track(glowTexture('#a9d6ff')), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7 })))
+  const flakeGlow = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: track(glowTexture('#FF4D63')), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7 })))
   flakeGlow.scale.setScalar(2.8)
   flake.add(flakeGlow)
 
@@ -417,7 +420,7 @@ export function createWorkshop(canvas: HTMLCanvasElement, opts: WorkshopOptions)
 
   // lucerny na trámech
   const lanterns: THREE.Group[] = []
-  const lanternGlowTex = track(glowTexture('#ffcf5a'))
+  const lanternGlowTex = track(glowTexture(PALETTE.warm))
   for (const [x, z] of [[-3, 0], [3, 0], [0, -3.5], [0, 3.5]]) {
     const pivot = new THREE.Group()
     pivot.position.set(x, H - 0.1, z)
@@ -691,7 +694,7 @@ export function createWorkshop(canvas: HTMLCanvasElement, opts: WorkshopOptions)
     const c = new THREE.Color()
     for (let i = 0; i < bulbN; i++) {
       const k = 0.55 + 0.45 * Math.sin(t * 2.2 + bulbPhase[i])
-      c.set(i % 3 === 0 ? PALETTE.ice : PALETTE.gold).multiplyScalar(0.4 + k * 1.1)
+      c.set(i % 3 === 0 ? '#FF4D63' : PALETTE.warm).multiplyScalar(0.4 + k * 1.1)
       bulbs.setColorAt(i, c)
     }
     if (bulbs.instanceColor) bulbs.instanceColor.needsUpdate = true
