@@ -10,7 +10,6 @@ import { ToastStack, useToasts } from '../components/Toasts'
 import bow from '../design/assets/bow.svg'
 import logoDay from '../design/assets/logo-mark.svg'
 import logoNight from '../design/assets/logo-mark-night.svg'
-import FlakeSvg from '../flake/FlakeSvg'
 import type { TrackInfo } from '../globe/Globe'
 import { TrackerCard } from '../globe/TrackerCard'
 import Anchor from '../home/Anchor'
@@ -99,8 +98,8 @@ export default function Mission() {
             {t.appName}
           </Link>
           <nav className="hq-nav" aria-label={t.navLabel}>
-            {!closed && <a href="#how">{t.navHow}</a>}
-            <a href="#route">{t.navRoute}</a>
+            <Link to="/track">{t.liveTracker}</Link>
+            <a href="#gift">{t.giftNav}</a>
             <a href="#faq">{t.navFaq}</a>
             <a className="hq-nav__agents" href="/llms.txt">
               {t.navAgents}
@@ -148,6 +147,34 @@ export default function Mission() {
               )}
               {error && <ErrorBox error={error} />}
             </div>
+            {data && (
+              <div className="hq-hero__facts" data-intro>
+                {departed ? (
+                  <TrackerCard track={track} departureAt={data.departureAt} clockOffsetMs={clockOffsetMs} />
+                ) : (
+                  <ul className="hq-nums">
+                    <li>
+                      <b>
+                        <Countdown to={data.departureAt} clockOffsetMs={clockOffsetMs} />
+                      </b>
+                      <span>{t.factLeft}</span>
+                    </li>
+                    <li>
+                      <b>{t.numFmt(data.counts.stops)}</b>
+                      <span>{t.statStops(data.counts.stops)}</span>
+                    </li>
+                    <li>
+                      <b>{t.numFmt(data.route.lengthKm)}</b>
+                      <span>{t.statKm}</span>
+                    </li>
+                    <li>
+                      <b>{t.numFmt(data.counts.branches)}</b>
+                      <span>{t.statBranches(data.counts.branches)}</span>
+                    </li>
+                  </ul>
+                )}
+              </div>
+            )}
             {!closed && (
               <div className="tag-wrap">
                 <i className="rb-a rb-a--m1" data-rb="1.1" aria-hidden="true" />
@@ -182,42 +209,12 @@ export default function Mission() {
                   />
                 </Suspense>
               )}
+              <Link className="btn btn--secondary hq-hero__track" to="/track">
+                {t.liveTracker}
+              </Link>
             </div>
           </div>
         </section>
-
-        {!closed && (
-          <section className="hq-how wrap" id="how" aria-labelledby="how-title">
-            <h2 className="hq-h2 hq-how__title" id="how-title" data-reveal>
-              {t.howTitle}
-            </h2>
-            <ol className="chat">
-              <li className="chat__turn chat__turn--you" data-reveal>
-                <span className="chat__who">{t.chatYou}</span>
-                <p className="chat__mono">{message}</p>
-              </li>
-              <li className="chat__turn chat__turn--agent" data-reveal>
-                <span className="chat__who">{t.chatAgent}</span>
-                <p>{t.chatAsk}</p>
-              </li>
-              <li className="chat__turn chat__turn--you" data-reveal>
-                <span className="chat__who">{t.chatYou}</span>
-                <p>{t.chatOk}</p>
-              </li>
-              <li className="chat__turn chat__turn--agent" data-reveal>
-                <span className="chat__who">{t.chatAgent}</span>
-                <p>{t.chatDone}</p>
-              </li>
-              <li className="chat__day" data-reveal>
-                <span>{t.chatDay}</span>
-              </li>
-              <li className="chat__turn chat__turn--agent" data-reveal>
-                <span className="chat__who">{t.chatAgent}</span>
-                <p>{t.chatGift}</p>
-              </li>
-            </ol>
-          </section>
-        )}
 
         <div className="hq-band hq-band--a" aria-hidden="true">
           <Anchor at="2.1" />
@@ -227,53 +224,15 @@ export default function Mission() {
           <Anchor at="2.5" />
         </div>
 
-        <section className="hq-route wrap" id="route" aria-labelledby="route-title">
-          <div className="hq-route__copy">
-            <h2 className="hq-h2" id="route-title" data-reveal>
-              {t.routeTitle}
-            </h2>
-            <p data-reveal>
-              <Link className="btn btn--secondary" to="/track">
-                {t.liveTracker}
-              </Link>
-            </p>
-          </div>
-          <div className="hq-route__facts">
-            {data && (
-              <ul className="hq-nums" data-reveal>
-                {!departed && (
-                  <li>
-                    <b>
-                      <Countdown to={data.departureAt} clockOffsetMs={clockOffsetMs} />
-                    </b>
-                    <span>{t.factLeft}</span>
-                  </li>
-                )}
-                <li>
-                  <b>{t.numFmt(data.counts.stops)}</b>
-                  <span>{t.statStops(data.counts.stops)}</span>
-                </li>
-                <li>
-                  <b>{t.numFmt(data.route.lengthKm)}</b>
-                  <span>{t.statKm}</span>
-                </li>
-                <li>
-                  <b>{t.numFmt(data.counts.branches)}</b>
-                  <span>{t.statBranches(data.counts.branches)}</span>
-                </li>
-              </ul>
-            )}
-            {data && departed && <TrackerCard track={track} departureAt={data.departureAt} clockOffsetMs={clockOffsetMs} />}
-          </div>
-        </section>
-
-        <section className="hq-gift wrap" aria-labelledby="gift-title">
-          <figure className="hq-gift__flake" data-reveal>
-            {elves.data && <FlakeSvg flake={elves.data} interactive={false} title={t.elvesVillage} />}
-            <figcaption>
-              {elvesBranches != null && elvesBranches > 0 ? t.giftCaption(elvesBranches) : t.elvesVillage}
-              <Link to="/f/f_elves">{t.viewFlake}</Link>
-            </figcaption>
+        <section className="hq-gift wrap" id="gift" aria-labelledby="gift-title">
+          <figure className="present" data-reveal aria-hidden="true">
+            <span className="present__lid" />
+            <span className="present__box" />
+            <img className="present__bow" src={bow} alt="" width={120} height={120} />
+            <span className="present__tag">
+              <span>{t.giftTo}</span>
+              <span>{t.giftFrom}</span>
+            </span>
           </figure>
           <div className="hq-gift__copy">
             <h2 className="hq-h2" id="gift-title" data-reveal>
@@ -281,6 +240,12 @@ export default function Mission() {
             </h2>
             <p className="hq-lead" data-reveal>
               {t.giftLead}
+            </p>
+            <p className="hq-gift__actions" data-reveal>
+              {!closed && <CopyButton text={message} label={t.copyForAgent} className="btn btn--primary" />}
+              <Link className="btn btn--secondary" to="/track">
+                {t.liveTracker}
+              </Link>
             </p>
           </div>
         </section>
@@ -322,16 +287,33 @@ export default function Mission() {
               <CopyButton text={message} label={t.copyForAgent} className="btn btn--primary hq-end__cta" />
             </p>
           )}
-          <div className="hq-foot">
-            <p className="hq-foot__agents">
-              {t.footAgents} <a href="/llms.txt">{origin.replace(/^https?:\/\//, '')}/llms.txt</a>
-            </p>
-            <nav className="hq-foot__links" aria-label={t.appName}>
-              <Link to="/track">{t.liveTracker}</Link>
-              <a href="/i/santa?format=md">{t.footBrief}</a>
-            </nav>
-          </div>
         </div>
+        <div className="wrap hq-foot">
+          <div className="hq-foot__about">
+            <Link to="/" className="hq-logo">
+              <img src={phase === 'night' ? logoNight : logoDay} alt="" width={26} height={26} />
+              {t.appName}
+            </Link>
+            <p>{t.footAbout}</p>
+            <p className="hq-foot__when">{t.footDeparture}</p>
+          </div>
+          <nav className="hq-foot__col" aria-label={t.footSanta}>
+            <p className="hq-foot__head">{t.footSanta}</p>
+            <Link to="/track">{t.liveTracker}</Link>
+            <Link to="/f/f_elves">{t.elvesVillageLink}</Link>
+            <a href="#faq">{t.navFaq}</a>
+          </nav>
+          <nav className="hq-foot__col" aria-label={t.footForAgents}>
+            <p className="hq-foot__head">{t.footForAgents}</p>
+            <a className="hq-foot__mono" href="/llms.txt">
+              /llms.txt
+            </a>
+            <a href="/i/santa?format=md">{t.footBrief}</a>
+          </nav>
+        </div>
+        <p className="hq-wordmark" aria-hidden="true">
+          {t.appName}
+        </p>
       </footer>
       <ToastStack toasts={toasts} />
     </div>
