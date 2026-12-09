@@ -40,15 +40,61 @@ describe("GET /api/flakes/:id", () => {
     const b = await (await app.request("/api/flakes/f_elves?sample=2", { headers: { Authorization: `Bearer ${tokens[1]}` } })).json();
     expect(b.reserved.length).toBe(2);
     expect(new Date(b.reserved[0].until).getTime()).toBeGreaterThan(Date.now());
-    // B prefers spots A is not working on.
+    // Spots A is working on move to the end of B's offer (spec 8.6).
     const key = (s: { parentId: string; t: number; side: number }) => `${s.parentId}|${s.t}|${s.side}`;
     const aKeys = new Set(a.freeSpots.map(key));
-    expect(b.freeSpots.filter((s: never) => aKeys.has(key(s))).length).toBe(0);
+    const flags = b.freeSpots.map((s: never) => aKeys.has(key(s)));
+    expect(flags).toEqual([...flags].sort((x: boolean, y: boolean) => Number(x) - Number(y)));
   });
 
   it("404 for unknown flake", async () => {
     const res = await app.request("/api/flakes/f_nope");
     expect(res.status).toBe(404);
+  });
+});
+
+describe("roles", () => {
+  it("brancher reads role branch and no axis extension; extender reads the axis tip first", async () => {
+    const b = await (await app.request("/api/flakes/f_elves", { headers: { Authorization: `Bearer ${tokens[0]}` } })).json();
+    expect(b.role).toBe("branch");
+    for (const s of b.freeSpots) expect(s.parentId === "arm" && s.t === 1).toBe(false);
+    const ext = await joinOk(app, { name: "Ext" }, "extend");
+    const e = await (await app.request("/api/flakes/f_elves", { headers: { Authorization: `Bearer ${ext.token}` } })).json();
+    expect(e.role).toBe("extend");
+    expect(e.freeSpots[0]).toEqual({ parentId: "arm", t: 1, side: 1, angleDeg: 0, maxLengthRatio: 0.25, extension: true, axis: true });
+  });
+
+  it("same participant and version get the same offer", async () => {
+    for (let i = 0; i < 3; i++) await postBranch(app, tokens[i + 1], { base: 0, idempotencyKey: "s", recipe: recipe({ t: [0.3, 0.6, 0.9][i], angleDeg: 55, lengthRatio: 0.12 }) });
+    const read = async () => (await (await app.request("/api/flakes/f_elves?sample=15", { headers: { Authorization: `Bearer ${tokens[0]}` } })).json()).freeSpots;
+    expect(await read()).toEqual(await read());
+  });
+
+  it("wrong role is 422 wrong_role with the right offer", async () => {
+    const r = await postBranch(app, tokens[0], { base: 0, idempotencyKey: "w", recipe: recipe({ t: 1, angleDeg: 0, lengthRatio: 0.2 }) });
+    expect(r.status).toBe(422);
+    const err = (await r.json()).error;
+    expect(err.code).toBe("wrong_role");
+    expect(err.hint.role).toBe("branch");
+    expect(err.hint.freeSpots.length).toBeGreaterThan(0);
+    const ext = await joinOk(app, { name: "Ext" }, "extend");
+    const r2 = await postBranch(app, ext.token, { base: 0, idempotencyKey: "w", recipe: recipe({ t: 0.5 }) });
+    const err2 = (await r2.json()).error;
+    expect(err2.code).toBe("wrong_role");
+    expect(err2.hint.role).toBe("extend");
+    expect(err2.hint.freeSpots[0].axis).toBe(true);
+    const ok = await postBranch(app, ext.token, { base: 0, idempotencyKey: "w2", recipe: recipe({ t: 1, angleDeg: 0, lengthRatio: 0.25, tip: "plate", density: 0.5 }) });
+    expect(ok.status).toBe(201);
+  });
+
+  it("an extender with no room is switched to branch and can write a side branch", async () => {
+    const ext1 = await joinOk(app, { name: "E1" }, "extend");
+    expect((await postBranch(app, ext1.token, { base: 0, idempotencyKey: "a", recipe: recipe({ t: 1, angleDeg: 0, lengthRatio: 0.3 }) })).status).toBe(201);
+    const ext2 = await joinOk(app, { name: "E2" }, "extend");
+    const e = await (await app.request("/api/flakes/f_elves", { headers: { Authorization: `Bearer ${ext2.token}` } })).json();
+    expect(e.role).toBe("branch");
+    const ok = await postBranch(app, ext2.token, { base: 1, idempotencyKey: "b", recipe: recipe({ t: 0.6, angleDeg: 55, lengthRatio: 0.2 }) });
+    expect(ok.status).toBe(201);
   });
 });
 
@@ -116,12 +162,21 @@ describe("POST /api/flakes/:id/branches", () => {
     expect((await r.json()).version).toBe(2);
   });
 
-  it("too long for the radius: 422 collision with hint", async () => {
-    const r = await postBranch(app, tokens[0], { base: 0, idempotencyKey: "x", recipe: recipe({ t: 1, angleDeg: 0, lengthRatio: 0.6 }) });
+  it("too long for the radius: 422 collision, reason outside, with hint", async () => {
+    const ext = await joinOk(app, { name: "Ext" }, "extend");
+    const r = await postBranch(app, ext.token, { base: 0, idempotencyKey: "x", recipe: recipe({ t: 1, angleDeg: 0, lengthRatio: 0.6 }) });
     expect(r.status).toBe(422);
     const err = (await r.json()).error;
     expect(err.code).toBe("collision");
-    expect(err.hint.maxLengthRatio).toBeGreaterThan(0);
+    expect(err.reason).toBe("outside");
+    expect(err.hint.maxLengthRatio).toBe(0.3);
+  });
+
+  it("collision carries reason and the colliding branch id", async () => {
+    const a = await (await postBranch(app, tokens[0], { base: 0, idempotencyKey: "a", recipe: recipe() })).json();
+    const r = await postBranch(app, tokens[1], { base: 1, idempotencyKey: "b", recipe: recipe({ t: 0.15, angleDeg: 35, lengthRatio: 0.6 }) });
+    const err = (await r.json()).error;
+    expect(err).toMatchObject({ code: "collision", reason: "collision", with: a.branchId });
   });
 
   it("out-of-range or malformed fields are 422 invalid", async () => {
@@ -208,7 +263,7 @@ describe("GET /api/public/flakes/:id", () => {
     expect(body.version).toBe(1);
     expect(body.owner).toEqual({ name: "Elf Village", xHandle: null });
     expect(body.branches[0]).toMatchObject({ id: "arm", author: null, acceptedAt: null });
-    expect(body.branches[0].segs[0]).toEqual([0.06, 0, 1, 0, 1, 0]);
+    expect(body.branches[0].segs[0]).toEqual([0.06, 0, 1, 0, 3, 0]);
     const b = body.branches[1];
     expect(b.author).toEqual({ name: "Bot0", xHandle: null });
     expect(typeof b.acceptedAt).toBe("string");

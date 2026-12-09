@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
 export interface ApiErrorBody {
-  error: { code: string; message: string; hint?: unknown; current?: unknown };
+  error: { code: string; message: string; reason?: string; with?: string; hint?: unknown; current?: unknown };
 }
 
 export function apiError(
@@ -10,7 +10,7 @@ export function apiError(
   status: ContentfulStatusCode,
   code: string,
   message: string,
-  extra: { hint?: unknown; current?: unknown } = {},
+  extra: { reason?: string; with?: string; hint?: unknown; current?: unknown } = {},
 ) {
   const body: ApiErrorBody = { error: { code, message, ...extra } };
   return c.json(body, status);

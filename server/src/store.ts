@@ -37,6 +37,8 @@ export interface Participant {
   status: "active" | "stopped";
   routeTasksLeft: number;
   createdAt: string;
+  /** Extender switched to brancher because the axis had no room. */
+  roleSwitched: boolean;
 }
 
 export interface FlakeRecord {
@@ -85,6 +87,7 @@ function rowToParticipant(r: Record<string, unknown>): Participant {
     status: r.status as "active" | "stopped",
     routeTasksLeft: r.route_tasks_left as number,
     createdAt: r.created_at as string,
+    roleSwitched: !!r.role_switched,
   };
 }
 
@@ -182,6 +185,7 @@ export class Store {
       status: "active",
       routeTasksLeft: 3,
       createdAt: at,
+      roleSwitched: false,
     };
     const db = this.db;
     db.transaction(() => {
@@ -205,6 +209,12 @@ export class Store {
     this.db.prepare("UPDATE participants SET status = ? WHERE id = ?").run(status, id);
     const p = this.people.get(id);
     if (p) p.status = status;
+  }
+
+  switchRole(id: string): void {
+    this.db.prepare("UPDATE participants SET role_switched = 1 WHERE id = ?").run(id);
+    const p = this.people.get(id);
+    if (p) p.roleSwitched = true;
   }
 
   counts(): { participants: number; branches: number; stops: number } {

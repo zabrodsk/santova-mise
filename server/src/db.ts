@@ -96,6 +96,8 @@ const MIGRATIONS: string[] = [
     offset_ms INTEGER NOT NULL
   );
   `,
+  // 2: extender switched to brancher when the axis has no room (docs/plan/vlocka.md, section 7)
+  `ALTER TABLE participants ADD COLUMN role_switched INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 export function openDb(path = process.env.DB_PATH ?? "data/santa.db"): DB {

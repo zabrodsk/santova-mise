@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { LIMITS, round3, type FreeSpot, type Recipe } from "../core/flake.js";
+import { fnv1a32, LIMITS, rng, roleFor, round3, type Flake, type FreeSpot, type Recipe, type Role } from "../core/flake.js";
 import type { LandIndex } from "../core/land.js";
 import { clock } from "../clock.js";
 import { config } from "../config.js";
@@ -18,7 +18,7 @@ const recipeSchema = z.object({
   lengthRatio: z.number(),
   density: z.number(),
   tip: z.enum(["needle", "plate", "fern"]),
-  seed: z.number().int().default(0),
+  seed: z.number().int().min(0).max(4294967295).default(0),
 });
 
 const branchBody = z.object({
@@ -178,23 +178,37 @@ export function botApi({ store, land }: BotDeps): Hono {
     );
   });
 
+  /** Role of a participant on a flake (spec 7); anonymous readers get the brancher view. */
+  const roleOf = (me: Participant | null): Role => (me && !me.roleSwitched ? roleFor(me.id) : "branch");
+
+  /**
+   * Offer for a reader: per-bot deterministic sample (fnv1a32(participantId:version)), spots reserved
+   * by other bots moved to the end. Switches an extender with nowhere to extend to `branch`.
+   */
+  const offerFor = (flakeId: string, f: Flake, me: Participant | null, size = 15) => {
+    const rand = me ? rng(fnv1a32(`${me.id}:${f.version}`)) : Math.random;
+    const offer = f.offer(roleOf(me), rand, size);
+    if (offer.switched && me) store.switchRole(me.id);
+    const mine = me?.id ?? null;
+    const free = offer.spots.filter((s) => !reservations.isReservedByOther(flakeId, mine, s));
+    const taken = offer.spots.filter((s) => reservations.isReservedByOther(flakeId, mine, s));
+    return { role: offer.role, spots: [...free, ...taken] };
+  };
+
   api.get("/flakes/:id", (c) => {
     const rec = store.flake(c.req.param("id"));
     if (!rec) return apiError(c, 404, "flake_not_found", "Unknown flake id.");
     const me = bearer(c, store) ?? null;
     const sample = Math.max(1, Math.min(80, Number(c.req.query("sample") ?? 15) || 15));
     const f = rec.flake;
-    // Prefer spots nobody else is working on; fill up with reserved ones if needed.
-    const shuffled = f.shuffledSpots();
-    const free = shuffled.filter((s) => !reservations.isReservedByOther(rec.id, me?.id ?? null, s));
-    const taken = shuffled.filter((s) => reservations.isReservedByOther(rec.id, me?.id ?? null, s));
-    const offer = [...free, ...taken].slice(0, sample).sort((a, b) => b.maxLengthRatio - a.maxLengthRatio);
-    if (me) reservations.hold(rec.id, me.id, offer);
+    const offer = offerFor(rec.id, f, me, sample);
+    if (me) reservations.hold(rec.id, me.id, offer.spots);
     return c.json({
       flakeId: rec.id,
       ownerName: store.ownerName(rec),
       version: f.version,
       maxRadius: Math.round(f.radius() * 1000) / 1000,
+      role: offer.role,
       branches: f.branches.map((b) => ({
         id: b.id,
         parentId: b.parentId,
@@ -203,7 +217,7 @@ export function botApi({ store, land }: BotDeps): Hono {
         to: round3(b.stem[1]),
         depth: b.depth,
       })),
-      freeSpots: offer,
+      freeSpots: offer.spots,
       reserved: reservations.others(rec.id, me?.id ?? null).map((r) => ({
         parentId: r.spot.parentId,
         t: r.spot.t,
@@ -267,7 +281,8 @@ export function botApi({ store, land }: BotDeps): Hono {
       log(422, { code: "invalid_base" });
       return apiError(c, 422, "invalid", `base ${base} is newer than the current version ${f.version}.`, { current: { version: f.version } });
     }
-    const res = f.check(recipe);
+    const role = roleOf(me);
+    const res = f.check(recipe, role);
     if (!res.ok) {
       if (res.code === "unknown_parent" || res.code === "invalid") {
         const message =
@@ -278,25 +293,43 @@ export function botApi({ store, land }: BotDeps): Hono {
         log(422, { code: "invalid" });
         return apiError(c, 422, "invalid", message);
       }
-      if (res.code === "collision") {
-        // A clash with a branch accepted after `base` is a version conflict: re-read and propose again.
-        const newer = res.with.filter((id) => (f.get(id)?.version ?? 0) > base);
-        if (newer.length) {
-          reject(409, "conflict", `clash:${newer.join(",")}`);
-          log(409, { with: newer });
-          return apiError(c, 409, "version_conflict", "Your branch hits a branch added after your base version. Re-read the flake and propose again.", {
-            current: { version: f.version },
-          });
-        }
+      if (res.code === "wrong_role") {
+        // The offer may switch an extender with nowhere to extend to `branch`.
+        const offer = offerFor(flakeId, f, me);
+        reject(422, "rejected", "wrong_role");
+        log(422, { code: "wrong_role", role: offer.role });
+        const why =
+          role === "extend"
+            ? "Your role is extend: grow from a tip (t >= 0.95), ideally the axis tip (axis: true)."
+            : "Your role is branch: do not extend the main axis (parent on the axis, t >= 0.95, angleDeg < 15).";
+        return apiError(c, 422, "wrong_role", offer.role === role ? why : "Your role changed to branch: the axis has no more room. Pick a spot from hint.freeSpots.", {
+          hint: { role: offer.role, freeSpots: offer.spots },
+          current: { version: f.version },
+        });
       }
-      const hint = f.hint(recipe);
-      const message =
-        res.code === "outside"
-          ? `Branch reaches beyond the allowed radius ${res.maxRadius.toFixed(3)}.`
-          : "Branch hits existing geometry (including its 12 symmetric copies).";
-      reject(422, "rejected", res.code);
-      log(422, { code: res.code, hint });
-      return apiError(c, 422, "collision", message, { hint, current: { version: f.version } });
+      // A clash with a branch accepted after `base` is a version conflict: re-read and propose again.
+      const newer = res.reason === "collision" ? res.with.filter((id) => (f.get(id)?.version ?? 0) > base) : [];
+      if (newer.length) {
+        reject(409, "conflict", `clash:${newer.join(",")}`);
+        log(409, { with: newer });
+        return apiError(c, 409, "version_conflict", "Your branch hits a branch added after your base version. Re-read the flake and propose again.", {
+          current: { version: f.version },
+        });
+      }
+      const hint = f.hint(recipe, res.reason, role);
+      const message = {
+        outside: `Branch reaches beyond the allowed radius ${res.maxRadius.toFixed(3)}.`,
+        collision: "Branch hits existing geometry (including its 12 symmetric copies).",
+        self: "Branch hits its own symmetric copies.",
+      }[res.reason];
+      reject(422, "rejected", res.reason);
+      log(422, { code: "collision", reason: res.reason, hint });
+      return apiError(c, 422, "collision", message, {
+        reason: res.reason,
+        ...(res.reason === "collision" && res.with.length ? { with: res.with[0] } : {}),
+        hint,
+        current: { version: f.version },
+      });
     }
 
     const branchId = newBranchId();
@@ -307,7 +340,7 @@ export function botApi({ store, land }: BotDeps): Hono {
       response: (version) => ({ branchId, version, url: `${origin}/f/${flakeId}#${branchId}` }),
     });
     reservations.release(me.id);
-    log(201, { branch: branchId, version: f.version, rebase: base < f.version - 1 });
+    log(201, { branch: branchId, version: f.version, role, rebase: base < f.version - 1 });
     return c.json(response as object, 201);
   });
 
