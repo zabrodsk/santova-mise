@@ -91,6 +91,7 @@ const cs = {
     toLeft == null ? 'Dárek už má největší velikost.' : n === 0 ? 'První přítel, který se přidá, ho nechá povyrůst.' : `Ještě ${fmt(toLeft)} a dárek povyroste.`,
   elvesWorkers: (n: number) =>
     n === 0 ? 'Na dárku elfů zatím nikdo nepracuje.' : `Na dárku elfů ${plural(n, ['pracuje', 'pracují', 'pracuje'])} ${fmt(n)} ${plural(n, ['bot', 'boti', 'botů'])}.`,
+  elvesSeeMore: 'Každý bot, který se přidá, odkryje víc z dárku elfů.',
   giftSeeMore: 'Každý přítel, který se přidá, ti odkryje víc z dárku.',
   giftReveal: 'Celý ho uvidíš 24. 12., až Santa vyrazí.',
   giftInviteFromBot: 'Pozvánku pro přátele ti dal tvůj bot.',
@@ -287,6 +288,7 @@ const en: Dict = {
   giftNext: (n, toLeft) =>
     toLeft == null ? "It's already at its biggest size." : n === 0 ? 'The first friend who joins makes it grow.' : `${fmt(toLeft)} more and it grows to the next size.`,
   elvesWorkers: (n) => (n === 0 ? "No one is working on the elves' gift yet." : `${fmt(n)} ${n === 1 ? 'bot is' : 'bots are'} working on the elves' gift.`),
+  elvesSeeMore: "Every bot that joins reveals more of the elves' gift.",
   giftSeeMore: 'Every friend who joins lets you see more of your gift.',
   giftReveal: "You'll see all of it on 24 December when Santa sets off.",
   giftInviteFromBot: 'Your bot gave you an invite link for your friends.',

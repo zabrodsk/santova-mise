@@ -72,7 +72,7 @@ export default function Flake() {
                 <h1 className="t-h1">{owner}</h1>
               </div>
               <p className="t-lead">
-                {t.giftSeeMore} {t.giftReveal}
+                {id === 'f_elves' ? t.elvesSeeMore : t.giftSeeMore} {t.giftReveal}
               </p>
               <div className="gift-page__copy">
                 <p className="gift-page__count">{id === 'f_elves' ? t.elvesWorkers(authored.length) : t.giftWorkers(authored.length, !!inviteCode)}</p>
