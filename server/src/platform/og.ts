@@ -1,6 +1,7 @@
 /** Preview images for link cards: an artifact's SVG (from its rule module) rendered to PNG with resvg. */
 import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
+import { clock } from "./clock.js";
 import type { Platform } from "./platform.js";
 
 const MAX_CACHE = 200;
@@ -10,7 +11,10 @@ const cache = new Map<string, Buffer>();
 export function renderPng(pf: Platform, artifactId: string, query: Record<string, string>, origin: string): Buffer | null {
   const a = pf.artifact(artifactId);
   if (!a) return null;
-  const key = `${artifactId}@${a.version}?${new URLSearchParams(query).toString()}|${origin}`;
+  // The image may change at delivery (e.g. a wrapped gift is revealed): the phase is part of the key.
+  const at = pf.mission(a.mission).deliveryAt;
+  const delivered = at ? clock.now() >= at : false;
+  const key = `${artifactId}@${a.version}?${new URLSearchParams(query).toString()}|${origin}|${delivered}`;
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key);

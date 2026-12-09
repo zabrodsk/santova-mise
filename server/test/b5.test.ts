@@ -133,6 +133,21 @@ describe("preview images", () => {
     expect((await app.request("/og/route/route.png")).status).toBe(404);
   });
 
+  it("the gift is wrapped until departure: public flake fields and a different card after 24. 12. 17:00 UTC", async () => {
+    const pub = async () => (await app.request("/api/public/flakes/f_elves")).json();
+    const before = await pub();
+    expect(before).toMatchObject({ revealed: false, revealAt: "2026-12-24T17:00:00Z", contributors: 0 });
+    expect(Array.isArray(before.branches)).toBe(true);
+    const png = async () => Buffer.from(await (await app.request("/og/flake/f_elves.png")).arrayBuffer()).toString("base64");
+    const wrapped = await png();
+    clock.setOffset(new Date("2026-12-24T17:00:01Z").getTime() - Date.now());
+    expect((await pub()).revealed).toBe(true);
+    const full = await png();
+    expect(full).not.toBe(wrapped);
+    clock.setOffset(0);
+    expect(await png()).toBe(wrapped);
+  });
+
   it("flake and invite pages carry og:image", async () => {
     const dir = mkdtempSync(pjoin(tmpdir(), "webdist-"));
     writeFileSync(pjoin(dir, "index.html"), '<!doctype html><html><head><title>x</title></head><body><div id="root"></div></body></html>');

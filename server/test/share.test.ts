@@ -128,7 +128,9 @@ describe("the gift is a surprise until 24 December", () => {
     }
     const md = await (await app.request(`https://santasquest.live/i/${d.inviteUrl.split("/i/")[1]}?format=md`)).text();
     expect(md).toContain("I'd help make Dušan's Christmas gift");
-    expect(md).toContain("Done! I helped make Dušan's Christmas gift:");
+    expect(md).toContain("Done! I helped make Dušan's Christmas gift. See your part of the gift:");
+    expect(md).toContain("You now have your own gift:");
+    expect(md).toContain("peek inside with a magnifying glass on the page");
   });
 
   it("posts before delivery never say snowflake", () => {
