@@ -67,7 +67,7 @@ export default function Invite() {
                 <small>{t.agentsMore}</small>
               </p>
               <p className="t-small invite__fine">
-                <a href="/#faq">{t.faqLink}</a>
+                {t.faqAsk} <a href="/#faq">{t.faqLink}</a>
               </p>
             </section>
             <div className="invite__flake">

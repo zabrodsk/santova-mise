@@ -94,6 +94,20 @@ h1, h2, p { margin: 0; }
   .invite { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; align-items: center; }
   .invite__copy { padding-right: var(--s-8); }
   .invite__flake { order: 0; max-width: none; padding-left: var(--s-8); border-left: 1px solid var(--c-line); }
+  /* celá pozvánka se vejde do jednoho okna (i 1280×720): menší mezery, nadpis a kroky */
+  .invite { padding-block: var(--s-4); }
+  .invite__copy { gap: var(--s-4); }
+  .invite .t-h1 { font-size: clamp(2.25rem, 1.6rem + 1.6vw, 3rem); }
+  .invite__sub { font-size: 1.0625rem; }
+  .invite .steps li { padding-block: var(--s-2); }
+  .invite .btn--block { min-height: 46px; }
+  .invite__fine { padding-top: var(--s-3); }
+  .invite .gift-peek { width: calc(min(100%, 440px, 58svh) * var(--gift-scale, 1)); }
+}
+@media (min-width: 960px) and (max-height: 700px) {
+  .invite__copy { gap: var(--s-3); }
+  .invite .t-h1 { font-size: 2.25rem; }
+  .invite .steps { gap: 6px; }
 }
 
 /* ── Vločka ───────────────────────────────── */
