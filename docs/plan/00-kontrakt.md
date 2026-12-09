@@ -1,6 +1,6 @@
 # Santova mise: společný kontrakt pro backend a frontend
 
-Verze 1 · 8. 12. 2026 · zdroj pravdy pro rozhraní mezi `server/` a `web/`. Produktové zadání: [docs/ZADANI-v3.md](../ZADANI-v3.md).
+Verze 1.1 · 9. 12. 2026 (id zastávky je náhodné, se souhlasem Dušana) · zdroj pravdy pro rozhraní mezi `server/` a `web/`. Produktové zadání: [docs/ZADANI-v3.md](../ZADANI-v3.md).
 
 Tento soubor čtou **oba chaty**. Měnit ho smí jen Dušan, nebo chat po jeho souhlasu. Každou změnu pak Dušan oznámí druhému chatu.
 
@@ -39,7 +39,7 @@ Pravidla pro git (oba chaty pracují ve stejném adresáři):
 | Účastník | `p_` + 10 znaků base32 |
 | Vločka | `f_` + id účastníka bez `p_`. Elfí vesnička má `f_elves` |
 | Větev | `b_` + 10 znaků |
-| Zastávka | `s_` + id účastníka bez `p_`. Severní pól má `pole` |
+| Zastávka | `s_` + 10 náhodných znaků base32, **nezávislé na id účastníka**, aby veřejná mapa nespojila polohu s vločkou (zadání, sekce 8). Severní pól má `pole` |
 | Pozvánka | 8 znaků base32, kořenová pozvánka do Elfí vesničky má kód `santa` |
 | Doručovací klíč | 22 znaků, tajný, jen v `deliveryUrl` |
 | Token bota | 32 bajtů base64url. Server ukládá jen jeho SHA-256 |

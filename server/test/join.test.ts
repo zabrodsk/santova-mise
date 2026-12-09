@@ -14,7 +14,8 @@ describe("POST /api/join", () => {
     expect(r.target).toEqual({ flakeId: "f_elves", ownerName: "Elf Village" });
     expect(r.myFlake).toEqual({ id: `f_${suffix}`, url: `https://santasquest.live/f/f_${suffix}` });
     expect(r.inviteUrl).toMatch(/^https:\/\/santasquest\.live\/i\/[a-z2-7]{8}$/);
-    expect(r.stopId).toBe(`s_${suffix}`);
+    expect(r.stopId).toMatch(/^s_[a-z2-7]{10}$/);
+    expect(r.stopId).not.toBe(`s_${suffix}`);
     expect(r.deliveryUrl).toMatch(/^https:\/\/santasquest\.live\/d\/[A-Za-z0-9_-]{22}$/);
     expect(r.departureAt).toBe("2026-12-24T17:00:00.000Z");
     expect(store.participant(r.participant.id)?.xHandle).toBe("petr_cz");

@@ -8,7 +8,7 @@ import type { DB } from "./db.js";
 import { clock } from "./clock.js";
 import { config } from "./config.js";
 import { findEdge, insertionDeltaKm, POLE as POLE_POS, routeLengthKm, type LatLon } from "./core/route.js";
-import { hashToken, newDeliveryKey, newInviteCode, newParticipantSuffix, newToken } from "./ids.js";
+import { base32, hashToken, newDeliveryKey, newInviteCode, newParticipantSuffix, newToken } from "./ids.js";
 
 export const ELVES_FLAKE_ID = "f_elves";
 export const ELVES_NAME = "Elf Village";
@@ -91,6 +91,7 @@ function rowToParticipant(r: Record<string, unknown>): Participant {
 export class Store {
   private readonly flakes = new Map<string, FlakeRecord>();
   private readonly people = new Map<string, Participant>();
+  private readonly byStop = new Map<string, Participant>();
 
   constructor(readonly db: DB) {
     this.seed();
@@ -111,6 +112,7 @@ export class Store {
     for (const r of this.db.prepare("SELECT * FROM participants").all() as Record<string, unknown>[]) {
       const p = rowToParticipant(r);
       this.people.set(p.id, p);
+      this.byStop.set(p.stopId, p);
     }
     const flakes = this.db.prepare("SELECT id, owner_id FROM flakes").all() as { id: string; owner_id: string | null }[];
     for (const f of flakes) this.flakes.set(f.id, { id: f.id, ownerId: f.owner_id, flake: new Flake(), meta: new Map() });
@@ -172,7 +174,8 @@ export class Store {
       targetFlakeId: input.invite.flakeId,
       flakeId: `f_${suffix}`,
       ownInviteCode: newInviteCode(),
-      stopId: `s_${suffix}`,
+      // Random and unrelated to the participant id: public stops must not link to flakes (brief, section 8).
+      stopId: `s_${base32(10)}`,
       lat: input.lat,
       lon: input.lon,
       deliveryKey: newDeliveryKey(),
@@ -193,6 +196,7 @@ export class Store {
       this.event("joined", { name: p.name });
     })();
     this.people.set(p.id, p);
+    this.byStop.set(p.stopId, p);
     this.flakes.set(p.flakeId, { id: p.flakeId, ownerId: p.id, flake: new Flake(), meta: new Map() });
     return { participant: p, token };
   }
@@ -293,9 +297,9 @@ export class Store {
     return { version: r.version, stops: JSON.parse(r.stops), lengthKm: r.length_km };
   }
 
-  /** Participant owning a stop id (s_<suffix> -> p_<suffix>). */
+  /** Participant owning a stop id. */
   stopOwner(stopId: string): Participant | undefined {
-    return stopId.startsWith("s_") ? this.people.get(`p_${stopId.slice(2)}`) : undefined;
+    return this.byStop.get(stopId);
   }
 
   stopPos = (id: string): LatLon => {
