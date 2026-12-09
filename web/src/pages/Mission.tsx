@@ -48,7 +48,7 @@ export default function Mission() {
   const faq = t.faq.filter((_, i) => !(closed && t.faqHiddenAfterClose.includes(i + 1)))
   const cta = (
     <div className="home-cta">
-      <MessageCopy text={agentMessage(rootLink)} label={t.missionCta} />
+      <MessageCopy text={agentMessage(rootLink)} />
     </div>
   )
 
@@ -63,9 +63,6 @@ export default function Mission() {
           {!closed && (
             <>
               {cta}
-              <p className="t-small mission__hint">{t.ctaHint}</p>
-              {data && <p className="mission__live">{participants < 10 ? t.liveLineEarly : t.liveLine(participants)}</p>}
-              <p className="t-small mission__noagent">{t.noAgent}</p>
             </>
           )}
           {error && <ErrorBox error={error} />}
@@ -135,10 +132,6 @@ export default function Mission() {
                   <p>{text}</p>
                 </div>
               ))}
-            </div>
-            <div className="home-claim">
-              <p className="t-h2">{t.closingTitle}</p>
-              {cta}
             </div>
           </section>
         )}
