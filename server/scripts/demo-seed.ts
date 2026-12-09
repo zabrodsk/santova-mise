@@ -6,7 +6,7 @@
  *
  *   npx tsx scripts/demo-seed.ts seed   [--bots 420] [--seed 1] [--concurrency 12]   reset + seed
  *   npx tsx scripts/demo-seed.ts depart                     clock 30 s before Santa's departure
- *   npx tsx scripts/demo-seed.ts arrive                     clock 25 s before Santa reaches the showcase gift
+ *   npx tsx scripts/demo-seed.ts arrive [--lead 40]         clock 40 s before Santa reaches the showcase gift
  *   npx tsx scripts/demo-seed.ts now                        clock back to real time
  *   npx tsx scripts/demo-seed.ts urls                       links of the last seed
  *
@@ -179,10 +179,11 @@ function homeIn(city: City, r = rand): [number, number] {
 
 function nickname(region: Region, used: Map<string, number>, r = rand): string {
   const base = pick(NICKS[region], r);
-  const n = (used.get(base) ?? 0) + 1;
-  used.set(base, n);
-  // A second "Kuba" gets an initial, like people do in group chats.
-  return n === 1 ? base : `${base} ${String.fromCharCode(65 + Math.floor(r() * 26))}.`;
+  // A second "Kuba" gets an initial, like people do in group chats. Every name stays unique.
+  let name = base;
+  for (let k = 0; used.has(name); k++) name = `${base} ${String.fromCharCode(65 + Math.floor(r() * 26))}.${k > 30 ? k : ""}`;
+  used.set(name, 1);
+  return name;
 }
 
 /**
@@ -466,7 +467,9 @@ async function main() {
     case "arrive": {
       const key = last().showcase.deliveryUrl.split("/d/")[1];
       const d = (await call("GET", `/api/public/delivery/${key}`)).body;
-      return jump(new Date(Date.parse(d.arrivalAt) - 25_000), `25 s before Santa reaches ${SHOWCASE_NAME} (${d.arrivalAt})`);
+      // Open pages re-read the server clock every 10 s, so the lead leaves time for that.
+      const lead = Number(opt("lead", "40"));
+      return jump(new Date(Date.parse(d.arrivalAt) - lead * 1000), `${lead} s before Santa reaches ${SHOWCASE_NAME} (${d.arrivalAt})`);
     }
     case "now":
       await requireDemo();

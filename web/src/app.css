@@ -124,6 +124,8 @@ h1, h2, p { margin: 0; }
 .giftbox__bow { position: absolute; left: 50%; top: 50%; width: 34%; transform: translate(-50%, -58%); z-index: 1; }
 .delivery--arrived .gift { max-width: 520px; width: 100%; margin-inline: auto; }
 .delivery--arrived .gift .flake { max-width: none; }
+/* stovky autorů: seznam se posouvá uvnitř, dárek zůstane v prvním pohledu */
+.delivery--arrived .authors { max-height: 50vh; overflow: auto; }
 .delivery__date { color: var(--c-text-muted); font-size: var(--fs-h2); }
 @media (min-width: 960px) { .delivery--arrived { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; } .delivery--arrived .gift { order: 2; } }
 .enroute { display: grid; gap: var(--s-5); padding-block: var(--s-5) var(--s-7); text-align: center; }
