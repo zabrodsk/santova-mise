@@ -37,8 +37,8 @@ export default function Flake() {
     reload()
     const last = mine[mine.length - 1]
     setGrowId(last.branchId ?? null)
-    // zabalený dárek neukazuje jména, jen že přibyl další bot
-    mine.forEach((e) => push(revealed ? t.toastBranch(e.name ?? t.someone) : t.toastGift))
+    // žádná jména, jen že přibyl další bot přítele
+    mine.forEach(() => push(revealed ? t.toastBranch() : t.toastGift))
   })
   const svgRef = useRef<SVGSVGElement>(null)
 
@@ -50,8 +50,10 @@ export default function Flake() {
 
   const select = (branchId: string | null) => navigate({ hash: branchId ?? '' }, { replace: true })
   const authored = data?.branches.filter((b) => b.author) ?? []
-  // Elfí vesnička má jméno z i18n (server posílá anglické „Elf Village“)
-  const owner = id === 'f_elves' ? t.elvesVillage : (data?.owner?.name ?? '')
+  // Žádná jména ani přezdívky: vlastník (odkaz s ?invite=) vidí „Tvůj vánoční dárek“, ostatní „Vánoční dárek přítele“.
+  // Elfí vesnička není osoba, její název zůstává (z i18n, server posílá anglické „Elf Village“).
+  const isElves = id === 'f_elves'
+  const heading = isElves ? t.elvesVillage : new URLSearchParams(location.search).has('invite') ? t.giftYours : t.giftFriends
   const shareUrl = `${location.origin}/f/${id}${highlight ? `#${highlight}` : ''}`
 
   return (
@@ -68,11 +70,11 @@ export default function Flake() {
             </section>
             <aside>
               <div>
-                <p className="kicker">{t.giftKicker}</p>
-                <h1 className="t-h1">{owner}</h1>
+                {isElves && <p className="kicker">{t.giftKicker}</p>}
+                <h1 className="t-h1">{heading}</h1>
               </div>
               <p className="t-lead">
-                {id === 'f_elves' ? t.elvesSeeMore : t.giftSeeMore} {t.giftReveal}
+                {isElves ? t.elvesSeeMore : inviteCode ? t.giftSeeMore : t.giftSeeMoreOther} {t.giftReveal}
               </p>
               <div className="gift-page__copy">
                 <p className="gift-page__count">{id === 'f_elves' ? t.elvesWorkers(authored.length) : t.giftWorkers(authored.length, !!inviteCode)}</p>
@@ -102,13 +104,13 @@ export default function Flake() {
                   <Flake3D flake={data} highlightId={highlight} />
                 </Suspense>
               ) : (
-                <FlakeSvg ref={svgRef} flake={data} highlightId={highlight} growId={growId} onSelect={(b) => select(b?.id ?? null)} title={t.flakeOf(owner)} />
+                <FlakeSvg ref={svgRef} flake={data} highlightId={highlight} growId={growId} onSelect={(b) => select(b?.id ?? null)} title={heading} />
               )}
               {authored.length > 0 && <p className="flake-caption">{t.contributions(authored.length)}</p>}
             </section>
             <aside>
               <div>
-                <h1 className="t-h1">{owner}</h1>
+                <h1 className="t-h1">{heading}</h1>
                 {/* prázdnou vločku popisuje prázdný stav u autorů, ne „postavilo 0 botů“ */}
                 {authored.length > 0 && (
                   <p className="flake-page__meta">
@@ -117,29 +119,8 @@ export default function Flake() {
                   </p>
                 )}
               </div>
-              <div>
-                <h2 className="t-h2">{t.authors}</h2>
-                {authored.length === 0 ? (
-                  <p className="empty">{t.noBranches}</p>
-                ) : (
-                  <ul className="authors" role="listbox" aria-label={t.authors}>
-                    {authored.map((b) => (
-                      <li key={b.id}>
-                        <button
-                          type="button"
-                          role="option"
-                          className="author"
-                          aria-selected={b.id === highlight}
-                          onClick={() => select(b.id === highlight ? null : b.id)}
-                        >
-                          <span className="author__name">{b.author!.name}</span>
-                          <span className="author__meta">{b.author!.xHandle ? `@${b.author!.xHandle}` : ''}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              {/* bez seznamu autorů: jména se neukazují, jen počet botů výše */}
+              {authored.length === 0 && <p className="empty">{t.noBranches}</p>}
               <div className="actions--stack">
                 <button
                   type="button"
@@ -153,7 +134,7 @@ export default function Flake() {
                   className="btn btn--secondary btn--block"
                   target="_blank"
                   rel="noreferrer"
-                  href={`https://x.com/intent/post?text=${encodeURIComponent(t.shareText(owner, authored.length))}&url=${encodeURIComponent(shareUrl)}`}
+                  href={`https://x.com/intent/post?text=${encodeURIComponent(t.shareText(authored.length))}&url=${encodeURIComponent(shareUrl)}`}
                 >
                   {t.shareX}
                 </a>

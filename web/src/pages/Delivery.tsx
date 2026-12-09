@@ -91,7 +91,6 @@ export default function Delivery() {
     )
   } else {
     const authored = d.edition.branches.filter((b) => b.author)
-    const names = authored.map((b) => b.author!.name).join(', ')
     const url = `${location.origin}/f/${d.edition.flakeId}`
     content = (
       <div className="delivery delivery--arrived">
@@ -103,25 +102,12 @@ export default function Delivery() {
           <p className="delivery__date">{t.dateDec24}</p>
           <h1 className="t-h1">{t.delivered}</h1>
           <p className="t-lead">{t.deliveredLead(authored.length)}</p>
-          {authored.length > 0 && (
-            <div>
-              <h2 className="t-h2">{t.authors}</h2>
-              <ul className="authors">
-                {authored.map((b) => (
-                  <li key={b.id} className="author" style={{ cursor: 'default' }}>
-                    <span className="author__name">{b.author!.name}</span>
-                    <span className="author__meta">{b.author!.xHandle ? `@${b.author!.xHandle}` : ''}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
           <div className="actions--stack">
             <a
               className="btn btn--primary btn--block"
               target="_blank"
               rel="noreferrer"
-              href={`https://x.com/intent/post?text=${encodeURIComponent(t.deliveredShare(authored.length, names))}&url=${encodeURIComponent(url)}`}
+              href={`https://x.com/intent/post?text=${encodeURIComponent(t.deliveredShare(authored.length))}&url=${encodeURIComponent(url)}`}
             >
               {t.share}
             </a>

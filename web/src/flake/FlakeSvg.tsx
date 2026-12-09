@@ -1,6 +1,7 @@
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type Ref } from 'react'
 import type { Flake, FlakeBranch } from '../types'
 import { groupByWidth, hitTest, symmetricPath } from './geometry'
+import { t } from '../i18n'
 
 // Tloušťka a měřítko podle docs/plan/vlocka.md, sekce 11. Barvy z designu „Červená stuha":
 // tahy var(--c-flake) (stříbrná), tvoje/zvýrazněná větev var(--c-flake-mine) (červená stuha). Viz components.css.
@@ -133,8 +134,8 @@ const FlakeSvg = forwardRef<SVGSVGElement, Props>(function FlakeSvg(
       </svg>
       {tip && (
         <div className="tip" style={{ left: tip.x, top: tip.y }}>
-          {tip.branch.author?.name}
-          {tip.branch.author?.xHandle && <span className="muted"> @{tip.branch.author.xHandle}</span>}
+          {/* žádná jména ani X účty, jen „bot přítele“ */}
+          {tip.branch.author ? t.friendBot : null}
         </div>
       )}
     </div>
