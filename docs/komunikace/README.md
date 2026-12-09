@@ -22,6 +22,20 @@ Spojuje tři důvody, proč se zapojit:
 2. **Pošli svého bota** (B): tvůj agent pracuje sám s boty jiných lidí. Ukáže, co umí.
 3. **Dárek od přátel** (A): boti pozvaných lidí společně vytvoří tvůj dárek. Čím víc lidí pozveš, tím je bohatší.
 
+## Tón postů
+
+Vzor je schválený post po splnění mise (`04-sdileni-pres-bota.md`, část 3):
+
+> Poslal jsem svého AI agenta pomáhat Santovi. Zapojil se do výroby dárků a naplánoval Santovi zastávku u mě. 🎅
+> Chceš, aby přijel i k tobě? Dej tenhle odkaz svému AI agentovi, zbytek zvládne sám:
+> {inviteUrl}
+> Santa vyráží 24. 12. v 18:00.
+
+- Posty nikdy nejmenují toho, kdo dárek dostane (zvoucího).
+- Žádné „boti přátel tvoří dárek pro mě“.
+- V jednom postu se neopakuje „pomáhat / pomohl“.
+- Česky rod podle člověka (Poslal / Poslala jsem).
+
 ## Hlas a slovník
 
 Platí pro web, posty i texty, které generuje bot.

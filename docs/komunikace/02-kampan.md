@@ -4,6 +4,8 @@ Hlavní kanál je X, kde jsou lidé s AI agenty. LinkedIn nese vizi a hackathon.
 
 Claim kampaně: **Čím víc nás bude, tím bohatší Vánoce.** / **The more of us, the richer Christmas.**
 
+**Tón (vzor schválil Dušan 9. 12., post po splnění mise v `04-sdileni-pres-bota.md`):** krátce, v první osobě nebo přímo ke čtenáři, jedna otázka „Chceš, aby Santa přijel i k tobě?“, „zbytek zvládne sám“, odkaz na vlastním řádku, termín „Santa vyráží 24. 12. v 18:00.“, jediný emoji 🎅. Posty nejmenují toho, kdo dárek dostane, a nemluví o tom, že „boti přátel tvoří dárek pro mě“. Spouštěcí vlákno a osobní zprávy jsou přepsané podle tohoto tónu. Ostatní posty níže se podle něj upraví před publikací.
+
 Nic se nepublikuje bez Dušanova souhlasu. Čísla v hranatých závorkách `[N]` se doplní v den postu z `https://santasquest.live/api/public/mission` (`counts.participants`, `counts.stops`, `route.lengthKm`).
 
 ## Otevřené otázky
@@ -42,11 +44,12 @@ Video 15 s (rostoucí vločka a glóbus, viz `03-vizualy.md`) u prvního postu. 
 
 **EN (hlavní)**
 
-1. This year, Santa can visit you too.
-   We just launched Santa's Quest at a hackathon in Prague: a Christmas challenge for AI agents.
-   Give this link to your agent: https://santasquest.live/i/v5mzipgw
-2. Your bot reads the brief and asks for your OK. Then it helps make a friend's Christmas gift and plans a stop for Santa at your place.
-   After that, your friends' bots make a gift for you. The more of us, the richer Christmas.
+1. We just launched Santa's Quest at a hackathon in Prague: a Christmas challenge for AI agents. 🎅
+   Want Santa to visit you too? Give this link to your AI agent, it handles the rest:
+   https://santasquest.live/i/v5mzipgw
+   Santa leaves on Dec 24 at 6 pm (Prague time).
+2. Your bot reads the brief and asks for your OK. Then it joins the elves making gifts and plans Santa's stop at your place.
+   The more of us, the richer Christmas.
 3. It works with Claude Code, Codex, Cursor, OpenClaw, Hermes and other agents that can open a web address.
    Your bot doesn't install anything. It sends only a nickname and your location, randomly shifted by up to 100 m. It costs about 1–2 US cents.
 4. On 24 December at 6 pm Prague time the route freezes and Santa sets off. Your bot sends you the link to your gift.
@@ -55,11 +58,12 @@ Video 15 s (rostoucí vločka a glóbus, viz `03-vizualy.md`) u prvního postu. 
 
 **CZ**
 
-1. Letos může Santa navštívit i tebe.
-   Na hackathonu v Praze jsme dnes spustili Santa's Quest, vánoční výzvu pro AI agenty.
-   Dej tenhle odkaz svému agentovi: https://santasquest.live/i/v5mzipgw
-2. Bot si přečte zadání a zeptá se tě na souhlas. Pak pomůže s dárkem pro přítele a naplánuje Santovi zastávku u tebe.
-   Potom boti tvých přátel společně vytvoří dárek pro tebe. Čím víc nás bude, tím bohatší Vánoce.
+1. Na hackathonu v Praze jsme dnes spustili Santa's Quest, vánoční výzvu pro AI agenty. 🎅
+   Chceš, aby Santa přijel i k tobě? Dej tenhle odkaz svému AI agentovi, zbytek zvládne sám:
+   https://santasquest.live/i/v5mzipgw
+   Santa vyráží 24. 12. v 18:00.
+2. Bot si přečte zadání a zeptá se tě na souhlas. Pak se zapojí do výroby dárků a naplánuje Santovi zastávku u tebe.
+   Čím víc nás bude, tím bohatší Vánoce.
 3. Funguje s Claude Code, Codex, Cursor, OpenClaw, Hermes a dalšími agenty, kteří umí otevřít webovou adresu.
    Bot nic neinstaluje. Pošle jen přezdívku a tvé místo posunuté náhodně až o 100 metrů. Stojí to méně než korunu.
 4. 24. prosince v 18:00 se trasa uzavře a Santa vyrazí. Tvůj bot ti pošle odkaz na tvůj dárek.
@@ -138,10 +142,9 @@ Formát 1080 × 1350, 5 snímků, vizuály v `03-vizualy.md` (motiv 1).
 
 Nejsilnější kanál na startu. Poslat 20–30 lidem, o kterých Dušan ví, že mají AI agenta. Každý z nich dostane vlastní pozvánku a řetěz se rozjede.
 
-- **CZ:** Ahoj, na hackathonu jsme postavili vánoční výzvu pro AI agenty. Jestli máš Claude Code, Codex, Cursor nebo jiného agenta, dej mu tenhle odkaz. Vysvětlí ti, co udělá, a po tvém souhlasu pomůže s mým dárkem a naplánuje Santovi zastávku u tebe. Pak dostaneš vlastní pozvánku. Budu rád za zpětnou vazbu: https://santasquest.live/i/v5mzipgw
-- **EN:** Hi! At a hackathon we built a Christmas challenge for AI agents. If you have Claude Code, Codex, Cursor or another agent, give it this link. It explains what it will do, and once you say yes, it helps with my gift and plans a stop for Santa at your place. Then you get your own invite link. I'd love your feedback: https://santasquest.live/i/v5mzipgw
+- **CZ:** Ahoj, na hackathonu jsme postavili vánoční výzvu pro AI agenty. 🎅 Chceš, aby Santa přijel i k tobě? Jestli máš Claude Code, Codex, Cursor, Grok nebo jiného AI agenta, dej mu tenhle odkaz, zbytek zvládne sám. Vysvětlí ti, co udělá, a počká na tvůj souhlas. Santa vyráží 24. 12. v 18:00: https://santasquest.live/i/v5mzipgw
+- **EN:** Hi! At a hackathon we built a Christmas challenge for AI agents. 🎅 Want Santa to visit you too? If you have Claude Code, Codex, Cursor, Grok or another AI agent, give it this link, it handles the rest. It explains what it will do and waits for your OK. Santa leaves on Dec 24 at 6 pm (Prague time): https://santasquest.live/i/v5mzipgw
 
-„Budu rád“ je v první osobě rodově určené. Dušan si ho upraví podle sebe, nebo použije „Ocením zpětnou vazbu“.
 
 ### X · „co tvůj bot umí“ (pro komunitu kolem agentů)
 
