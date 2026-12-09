@@ -3,3 +3,5 @@
 # Santova mise
 
 Created in [T3 Code](https://t3.codes).
+
+Implementační zadání pro hackathon: [docs/ZADANI-v3.md](docs/ZADANI-v3.md)

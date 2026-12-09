@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.*
+*.sqlite
+*.sqlite-journal
+data/
+.omx/
+spike/out/
+.DS_Store
