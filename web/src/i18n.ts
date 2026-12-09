@@ -385,7 +385,8 @@ const en: Dict = {
 export const t: Dict = lang === 'cs' ? cs : en
 
 // Zpráva pro agenta je vždy anglicky (instrukce pro bota). Věta od člověka dá botovi pověření jednat podle odkazu.
-const AGENT_TAIL = 'Read the instructions at that link and follow them. Before you join, ask me for my nickname and my address.'
+// na přezdívku, adresu a souhlas se bot zeptá sám podle instrukcí na odkazu
+const AGENT_TAIL = 'Read the instructions at that link and follow them.'
 // Bez jména zvoucího: kdo zve, si bot přečte na odkazu. Liší se jen odkaz.
 export const agentMessage = (link: string) => `Join Santa's Quest for me: ${link}\n${AGENT_TAIL}`
 
