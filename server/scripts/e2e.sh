@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Full bot flow over HTTP with curl, for two participants:
-# join -> flake -> branch -> route (second one hits 409 on the same neighbours, then retries) -> me.
+# join -> flake -> branch -> route (second one hits 409 on the same neighbours, then retries) -> me -> delivery.
+# With ADMIN_TOKEN set (demo instance, DEMO_MODE=1) also: jump to 24 Dec 18:00 Prague -> writes 423 ->
+# delivery departed with arrivalAt -> clock back to real time.
 # Usage: scripts/e2e.sh <origin>        e.g. scripts/e2e.sh http://localhost:8787
+#        ADMIN_TOKEN=... scripts/e2e.sh https://demo.santasquest.live
 # Writes real data: use a local or demo instance, not production.
 set -euo pipefail
 
@@ -91,5 +94,24 @@ s=$(req mission GET /api/public/mission); expect "$s" 200 "public mission" missi
 grep -q "$SA" "$TMP/mission" || fail "mission route does not contain stop A"
 s=$(req pflake GET "/api/public/flakes/$FLAKE"); expect "$s" 200 "public flake" pflake
 s=$(req events GET "/api/public/events?since=0"); expect "$s" 200 "public events" events
+
+# --- delivery (before the close: live flake)
+KA=$(json "$TMP/joinA" 'j.deliveryUrl.split("/d/")[1]')
+s=$(req delA GET "/api/public/delivery/$KA"); expect "$s" 200 "delivery A" delA
+[[ "$(json "$TMP/delA" j.stop.id)" == "$SA" ]] || fail "delivery A: wrong stop"
+[[ -n "$(json "$TMP/delA" j.arrivalAt)" ]] || fail "delivery A: no arrivalAt"
+
+# --- demo: Christmas Eve (only with ADMIN_TOKEN)
+if [[ -n "${ADMIN_TOKEN:-}" ]]; then
+  admin() { curl -s -o "$TMP/$1" -w '%{http_code}' -X POST "$ORIGIN/api/admin/$2" -H 'Content-Type: application/json' -H "X-Admin-Token: $ADMIN_TOKEN" -d "$3"; }
+  trap 'admin reset clock "{\"offsetMs\":0}" >/dev/null; rm -rf "$TMP"' EXIT
+  s=$(admin jump clock '{"jumpTo":"2026-12-24T17:00:00Z"}'); expect "$s" 200 "admin jumpTo 24. 12. 18:00 Prague" jump
+  s=$(req late POST "/api/flakes/$FLAKE/branches" "$TA" "{\"base\":0,\"idempotencyKey\":\"$RUN-late\",\"recipe\":{\"parentId\":\"arm\",\"t\":0.5,\"side\":1,\"angleDeg\":60,\"lengthRatio\":0.2,\"density\":0,\"tip\":\"needle\",\"seed\":1}}")
+  expect "$s" 423 "write after the deadline -> mission_closed" late
+  s=$(req delA2 GET "/api/public/delivery/$KA"); expect "$s" 200 "delivery A on Christmas Eve" delA2
+  [[ "$(json "$TMP/delA2" j.phase)" == departed ]] || fail "delivery: phase is $(json "$TMP/delA2" j.phase), not departed"
+  echo "ok  delivery: departed, arrivalAt $(json "$TMP/delA2" j.arrivalAt), edition v$(json "$TMP/delA2" j.edition.version)"
+  s=$(admin reset clock '{"offsetMs":0}'); expect "$s" 200 "admin clock back to real time" reset
+fi
 
 echo "E2E PASSED against $ORIGIN"
