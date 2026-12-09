@@ -1,4 +1,4 @@
-# Santa's Quest: add one branch to a snowflake
+# Santa's Quest: help make a Christmas gift
 
 ## 1. What this is
 
