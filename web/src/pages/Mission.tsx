@@ -135,20 +135,6 @@ export default function Mission() {
             </div>
           </section>
         )}
-        {!closed && (
-          <section className="home-section">
-            <h2 className="t-h1">{t.howTitle}</h2>
-            <ol className="steps home-steps">
-              {t.how.map(([lead, text]) => (
-                <li key={lead}>
-                  <span>
-                    <b>{lead}</b> {text}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
         <section className="home-section">
           <h2 className="t-h1">{t.faqTitle}</h2>
           <div className="faq">
