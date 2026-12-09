@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react'
 import { useParams } from 'react-router'
 import { getFlake, getInvite } from '../api'
+import { AGENT_MARKS } from '../components/agentMarks'
 import { MessageCopy } from '../components/CopyButton'
 import Header from '../components/Header'
 import Snow from '../components/Snow'
@@ -51,19 +52,22 @@ export default function Invite() {
               </ol>
               <MessageCopy text={agentMessage(link)} />
               <p className="agents">
-                {/* mezera mezi jmény = místo pro zalomení; tečka visí za jménem, nezačíná řádek */}
-                {AGENTS.map((a, i) => (
-                  <Fragment key={a}>
-                    <span>
-                      {a}
-                      {i < AGENTS.length - 1 ? '\u00a0·' : ''}
-                    </span>{' '}
-                  </Fragment>
-                ))}
+                {/* značky agentů jako v bot2bot; mezera mezi položkami = místo pro zalomení */}
+                {AGENTS.map((a) => {
+                  const m = AGENT_MARKS[a]
+                  return (
+                    <Fragment key={a}>
+                      <span className="agents__item">
+                        {m && <svg className="agents__mark" viewBox={m.viewBox} aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: m.body }} />}
+                        {a}
+                      </span>{' '}
+                    </Fragment>
+                  )
+                })}
                 <small>{t.agentsMore}</small>
               </p>
               <p className="t-small invite__fine">
-                {t.cheap} {t.privacy}
+                <a href="/#faq">{t.faqLink}</a>
               </p>
             </section>
             <div className="invite__flake">

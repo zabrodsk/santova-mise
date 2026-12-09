@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router'
+import { useHashScroll } from './hashScroll'
 import Admin from './pages/Admin'
 import Delivery from './pages/Delivery'
 import Flake from './pages/Flake'
@@ -10,6 +11,7 @@ import { usePhaseSync } from './phase'
 
 export default function App() {
   usePhaseSync()
+  useHashScroll()
   return (
     <Routes>
       <Route path="/" element={<Mission />} />
