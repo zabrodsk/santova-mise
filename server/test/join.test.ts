@@ -13,7 +13,8 @@ describe("POST /api/join", () => {
     expect(r.participant.id).toMatch(/^p_[a-z2-7]{10}$/);
     const suffix = r.participant.id.slice(2);
     expect(r.target).toEqual({ flakeId: "f_elves", ownerName: "Elf Village" });
-    expect(r.myFlake).toEqual({ id: `f_${suffix}`, url: `https://santasquest.live/f/f_${suffix}` });
+    // The owner's link carries their own invite code (the page shows "your gift" and the invite button).
+    expect(r.myFlake).toEqual({ id: `f_${suffix}`, url: `https://santasquest.live/f/f_${suffix}?invite=${r.inviteUrl.split("/i/")[1]}` });
     expect(r.inviteUrl).toMatch(/^https:\/\/santasquest\.live\/i\/[a-z2-7]{8}$/);
     expect(r.stopId).toMatch(/^s_[a-z2-7]{10}$/);
     expect(r.stopId).not.toBe(`s_${suffix}`);

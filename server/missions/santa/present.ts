@@ -15,12 +15,18 @@ import missionJson from "./mission.json" with { type: "json" };
 const MISSION = "santa";
 const ROUTE_ID = "route";
 
+/**
+ * The owner's link to their own gift carries their invite code, so the page shows "your gift" and the
+ * copy-invite button. Public posts keep the plain URL (share.flakeUrl).
+ */
+export const ownerUrl = (url: string, p: ParticipantInfo) => `${url}?invite=${encodeURIComponent(p.ownInviteCode)}`;
+
 export function join(v: JoinView, p: ParticipantInfo) {
   return {
     token: v.token,
     participant: v.participant,
     target: v.targets.branch ? { flakeId: v.targets.branch.artifactId, ownerName: v.targets.branch.ownerName } : null,
-    myFlake: v.own.flake,
+    myFlake: { ...v.own.flake, url: ownerUrl(v.own.flake.url, p) },
     inviteUrl: v.inviteUrl,
     stopId: p.data.stopId,
     deliveryUrl: v.deliveryUrl,
@@ -52,7 +58,7 @@ export function me(v: MeView, p: ParticipantInfo) {
       routeTasks: 0,
     },
     target: v.targets.branch ? { flakeId: v.targets.branch.artifactId, ownerName: v.targets.branch.ownerName } : null,
-    myFlake: { id: v.own.flake.id, url: v.own.flake.url, branches: v.own.flake.contributions },
+    myFlake: { id: v.own.flake.id, url: ownerUrl(v.own.flake.url, p), branches: v.own.flake.contributions },
     gift: giftSize(v.own.flake.contributions),
     inviteUrl: v.inviteUrl,
     deliveryUrl: v.deliveryUrl,

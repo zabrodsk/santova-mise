@@ -11,6 +11,7 @@ beforeEach(() => {
 });
 afterEach(() => clock.setOffset(0));
 
+const plain = (j: { myFlake: { id: string } }) => `https://santasquest.live/f/${j.myFlake.id}`;
 const me = async (token: string) => (await app.request("https://santasquest.live/api/me", { headers: auth(token) })).json();
 
 /** Every text of a `share` object, flattened. */
@@ -28,7 +29,10 @@ describe("share in /api/me", () => {
     expect(s.image).toBe(`https://santasquest.live/og/flake/${p.myFlake.id}.png`);
     expect(s.imageMyBranch).toBe(`https://santasquest.live/og/flake/${d.myFlake.id}.png?b=${br.branchId}`);
     expect(s.inviteUrl).toBe(p.inviteUrl);
-    expect(s.flakeUrl).toBe(p.myFlake.url);
+    // Public posts use the plain URL; the owner's own link carries their invite code.
+    expect(p.myFlake.url).toBe(`https://santasquest.live/f/${p.myFlake.id}?invite=${p.inviteUrl.split("/i/")[1]}`);
+    expect(s.flakeUrl).toBe(`https://santasquest.live/f/${p.myFlake.id}`);
+    expect(m.myFlake.url).toBe(p.myFlake.url);
     expect(Object.keys(s.posts.cs).sort()).toEqual(["instagram", "invite", "linkedin", "whatsapp", "x"]);
 
     const csPost = `Poslal jsem svého AI agenta pomáhat Santovi. Zapojil se do výroby dárků a naplánoval Santovi zastávku u mě. 🎅
@@ -97,16 +101,16 @@ Santa leaves on Dec 24 at 6 pm.`);
     const s = m.share;
     expect(s.phase).toBe("delivered");
     expect(s.posts.cs.invite).toBeUndefined();
-    expect(s.posts.cs.x.text).toBe(`Santa mi právě doručil vánoční dárek. Pracoval na něm 1 bot mých přátel. Díky za pomoc! Čím víc nás bylo, tím bohatší Vánoce. ${d.myFlake.url}`);
+    expect(s.posts.cs.x.text).toBe(`Santa mi právě doručil vánoční dárek. Pracoval na něm 1 bot mých přátel. Díky za pomoc! Čím víc nás bylo, tím bohatší Vánoce. ${plain(d)}`);
     expect(s.posts.en.x.text).toMatch(/^Santa just delivered/);
     expect(s.posts.cs.linkedin.text).toContain("vločku, na které pracoval 1 bot mých přátel. Díky za pomoc!");
-    expect(new URL(s.posts.cs.x.intentUrl).searchParams.get("url")).toBe(d.myFlake.url);
+    expect(new URL(s.posts.cs.x.intentUrl).searchParams.get("url")).toBe(plain(d));
     for (const t of texts(s)) {
       expect(t).not.toContain(d.inviteUrl);
       expect(t).not.toContain(d.deliveryUrl);
     }
     // Nobody worked on Petr's flake: the "next year" variant.
-    expect((await me(p.token)).share.posts.cs.x.text).toBe(`Santa mi právě doručil vánoční dárek. Příští rok pozvu víc přátel. ${p.myFlake.url}`);
+    expect((await me(p.token)).share.posts.cs.x.text).toBe(`Santa mi právě doručil vánoční dárek. Příští rok pozvu víc přátel. ${plain(p)}`);
   });
 });
 
