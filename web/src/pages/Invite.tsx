@@ -42,8 +42,8 @@ export default function Invite() {
         {invite.data && (
           <div className="invite">
             <section className="invite__copy">
-              <h1 className="t-h1">{inviter ? t.invitedBy(inviter) : t.helpElves}</h1>
-              <p className="invite__sub">{inviter ? t.inviteSub(inviter) : t.inviteSubElves}</p>
+              <h1 className="t-h1">{inviter ? t.invitedBy : t.helpElves}</h1>
+              <p className="invite__sub">{inviter ? t.inviteSub : t.inviteSubElves}</p>
               <ol className="steps">
                 <li>{t.step1}</li>
                 <li>{t.step2}</li>
