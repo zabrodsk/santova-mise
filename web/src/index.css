@@ -160,3 +160,31 @@ html, body { overflow-x: hidden; }
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); animation: toast-in 250ms ease-out;
 }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Doručení */
+.delivery { text-align: center; }
+.delivery h1 { font-size: 1.9rem; line-height: 1.2; margin-top: 16px; }
+.departure.big { font-size: 1.25rem; }
+.gift { max-width: 300px; margin: 24px auto; filter: blur(7px) saturate(0.6); opacity: 0.7; }
+.edition-badge {
+  display: inline-block; margin: 8px 0 0; padding: 3px 12px; border-radius: 999px; font-size: 0.8rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--gold); border: 1px solid rgba(255, 207, 90, 0.5);
+}
+.edition {
+  max-width: 520px; margin: 16px auto; padding: 16px; border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 207, 90, 0.45), 0 0 60px rgba(255, 207, 90, 0.12) inset;
+}
+.actions.center, .tags.center { justify-content: center; }
+.delivery h2 { font-size: 1rem; margin-top: 24px; }
+
+/* Admin */
+.demo-badge { font-size: 0.8rem; vertical-align: middle; padding: 2px 8px; border-radius: 6px; background: #c8453b; color: #fff; letter-spacing: 0.06em; }
+.admin-card { max-width: 520px; }
+.admin-token { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 12px 0; }
+.admin-token label { display: grid; gap: 4px; flex: 1 1 220px; font-size: 0.875rem; color: var(--muted); }
+.admin-token input {
+  min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(169, 214, 255, 0.3);
+  background: rgba(0, 0, 0, 0.35); color: var(--text); font: inherit;
+}
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.btn:disabled { opacity: 0.5; cursor: default; }

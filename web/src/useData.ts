@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 export interface Loaded<T> {
   data: T | null
@@ -23,5 +23,6 @@ export function useData<T>(load: () => Promise<T>, key: string): Loaded<T> {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, tick])
 
-  return { data, error, reload: () => setTick((t) => t + 1) }
+  const reload = useCallback(() => setTick((t) => t + 1), [])
+  return { data, error, reload }
 }

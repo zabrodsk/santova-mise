@@ -92,6 +92,19 @@ export function pointAlong(stops: RouteStop[], f: number, acc = cumulativeKm(sto
 export const SANTA_TRIP_MS = 24 * 3600 * 1000
 
 /** Podíl ujeté trasy v čase now (0 před odjezdem, 1 po návratu). */
-export function santaProgress(departureAt: string, now: number, tripMs = SANTA_TRIP_MS): number {
+export function santaProgress(departureAt: string, now: number, tripMs: number = SANTA_TRIP_MS): number {
   return Math.max(0, Math.min(1, (now - Date.parse(departureAt)) / tripMs))
+}
+
+/**
+ * Délka celé cesty tak, aby Santa dorazil na zastávku stopId přesně v arrivalAt (konstantní rychlost).
+ * Když zastávka v trase není, vrátí undefined (použije se výchozí délka).
+ */
+export function tripMsForArrival(stops: RouteStop[], stopId: string, departureAt: string, arrivalAt: string): number | undefined {
+  const i = stops.findIndex(([id]) => id === stopId)
+  if (i <= 0) return undefined
+  const acc = cumulativeKm(stops)
+  const share = acc[i] / acc[acc.length - 1]
+  const ms = Date.parse(arrivalAt) - Date.parse(departureAt)
+  return share > 0 && ms > 0 ? ms / share : undefined
 }

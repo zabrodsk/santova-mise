@@ -49,6 +49,10 @@ export interface GlobeProps {
   /** zastávka, která má bliknout (nová); flashKey změnou spustí bliknutí znovu */
   flashStopId?: string | null
   flashKey?: number
+  /** jak dlouho Santa jede celou trasu (ms); výchozí SANTA_TRIP_MS */
+  tripMs?: number
+  /** výchozí střed kamery [lon, lat] (doručení: zastávka příjemce) */
+  focus?: [number, number] | null
   className?: string
 }
 
@@ -68,13 +72,14 @@ function stopsGeoJSON(route: Route): FeatureCollection {
   }
 }
 
-function initialView(width: number) {
-  // Evropa a severní pól musí být vidět i na telefonu.
-  return { center: [12, 60] as [number, number], zoom: width < 500 ? 0.85 : width < 1000 ? 1.25 : 1.6 }
+function initialView(width: number, focus?: [number, number] | null) {
+  // Evropa a severní pól musí být vidět i na telefonu. Se zastávkou se kamera posune k ní, pól zůstane nahoře.
+  const center: [number, number] = focus ? [focus[0], Math.max(35, Math.min(62, (focus[1] + 90) / 2))] : [12, 60]
+  return { center, zoom: width < 500 ? 0.85 : width < 1000 ? 1.25 : 1.6 }
 }
 
 export default function Globe(props: GlobeProps) {
-  const { route, phase, departureAt, clockOffsetMs = 0, elvesBranches, onElvesClick, highlightStopId, flashStopId, flashKey = 0, className } = props
+  const { route, phase, departureAt, clockOffsetMs = 0, elvesBranches, onElvesClick, highlightStopId, flashStopId, flashKey = 0, tripMs, className } = props
   const box = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const readyRef = useRef(false)
@@ -91,7 +96,7 @@ export default function Globe(props: GlobeProps) {
   useEffect(() => {
     if (!TOKEN || !box.current) return
     mapboxgl.accessToken = TOKEN
-    const view = initialView(box.current.clientWidth)
+    const view = initialView(box.current.clientWidth, latest.current.focus)
     const map = new mapboxgl.Map({
       container: box.current,
       style: 'mapbox://styles/mapbox/dark-v11',
@@ -267,14 +272,14 @@ export default function Globe(props: GlobeProps) {
     }
     const acc = cumulativeKm(route.stops)
     const tick = () => {
-      const f = santaProgress(departureAt, Date.now() + clockOffsetMs)
+      const f = santaProgress(departureAt, Date.now() + clockOffsetMs, tripMs)
       const atPole = f <= 0 || f >= 1
       santa.setLngLat(atPole ? POLE : pointAlong(route.stops, f, acc)).setOffset(atPole ? [26, -14] : [0, 0])
     }
     tick()
     const t = window.setInterval(tick, 1000)
     return () => window.clearInterval(t)
-  }, [phase, route, departureAt, clockOffsetMs])
+  }, [phase, route, departureAt, clockOffsetMs, tripMs])
 
   if (!TOKEN) {
     return (

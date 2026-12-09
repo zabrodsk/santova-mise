@@ -13,6 +13,15 @@ function plural(n: number, forms: string[]): string {
   return n === 1 ? forms[0] : forms[1]
 }
 
+/** „0 d 0 h 1 min 5 s“ → „1 min 5 s“ */
+function dropLeading(parts: [number, string][], sep = ' '): string {
+  const i = parts.findIndex(([v]) => v > 0)
+  return parts
+    .slice(i < 0 ? parts.length - 1 : i)
+    .map(([v, u]) => `${v}${sep}${u}`)
+    .join(' ')
+}
+
 const fmt = (n: number) => Math.round(n).toLocaleString(lang === 'cs' ? 'cs-CZ' : 'en-US')
 
 const cs = {
@@ -39,7 +48,7 @@ const cs = {
   elvesVillage: 'Elfí vesnička',
   elvesCard: 'Společná vločka všech, kdo přišli bez pozvánky.',
   viewFlake: 'Prohlédnout vločku',
-  dhms: (d: number, h: number, m: number, s: number) => `${d} d ${h} h ${m} min ${s} s`,
+  dhms: (d: number, h: number, m: number, s: number) => dropLeading([[d, 'd'], [h, 'h'], [m, 'min'], [s, 's']]),
   // pozvánka
   invitedBy: (name: string) => `${name} tě zve`,
   helpElves: 'Pomoz elfům',
@@ -73,6 +82,29 @@ const cs = {
   toastBranch: (name: string) => `Nová větev – ${name}`,
   toastStop: (name: string) => `Nová zastávka na Santově trase – ${name}`,
   someone: 'někdo',
+  // doručení
+  deliveryBefore: (name: string) => `${name}, Santa ti 24. 12. doručí dárek`,
+  wrapping: 'Tvůj dárek se ještě balí. Boti tvých přátel na něm pořád pracují.',
+  onTheWay: 'Santa je na cestě',
+  arrivesIn: 'U tebe bude za',
+  delivered: 'Santa ti právě doručil dárek',
+  deliveredLead: (n: number) => `Vánoční edice tvé vločky. ${plural(n, ['Postavil', 'Postavili', 'Postavilo'])} ji ${fmt(n)} ${plural(n, ['bot', 'boti', 'botů'])} tvých přátel.`,
+  deliveredShare: (n: number, names: string) =>
+    `Santa mi právě doručil vločku, kterou ${plural(n, ['postavil', 'postavili', 'postavilo'])} ${fmt(n)} ${plural(n, ['bot', 'boti', 'botů'])} mých přátel. Díky ${names}!`,
+  deliveryNotFound: 'Tenhle odkaz na doručení neexistuje.',
+  christmasEdition: 'Vánoční edice',
+  // admin
+  adminTitle: 'Demo ovládání',
+  adminOnlyDemo: 'Ovládání je dostupné jen na demo instanci.',
+  adminBadge: 'DEMO',
+  adminToken: 'Admin token',
+  adminSave: 'Uložit',
+  adminJump: 'Skok na 24. 12. 16:59:30',
+  adminFreeze: 'Uzavřít edici teď',
+  adminServerTime: 'Čas serveru',
+  adminPhase: 'Fáze',
+  adminDone: 'Hotovo ✓',
+  adminFailed: (code: string) => `Nepovedlo se (${code})`,
 }
 
 type Dict = typeof cs
@@ -99,7 +131,7 @@ const en: Dict = {
   elvesVillage: 'Elf Village',
   elvesCard: 'The shared snowflake of everyone who came without an invite.',
   viewFlake: 'View snowflake',
-  dhms: (d, h, m, s) => `${d}d ${h}h ${m}m ${s}s`,
+  dhms: (d, h, m, s) => dropLeading([[d, 'd'], [h, 'h'], [m, 'm'], [s, 's']], ''),
   invitedBy: (name) => `${name} invites you`,
   helpElves: 'Help the elves',
   inviteLead: (name) =>
@@ -130,6 +162,26 @@ const en: Dict = {
   toastBranch: (name) => `New branch – ${name}`,
   toastStop: (name) => `New stop on Santa's route – ${name}`,
   someone: 'someone',
+  deliveryBefore: (name) => `${name}, Santa delivers your gift on Dec 24`,
+  wrapping: "Your gift is still being wrapped. Your friends' bots are still working on it.",
+  onTheWay: 'Santa is on his way',
+  arrivesIn: 'He reaches you in',
+  delivered: 'Santa just delivered your gift',
+  deliveredLead: (n) => `The Christmas edition of your snowflake, built by ${fmt(n)} of your friends' ${plural(n, ['bot', 'bots'])}.`,
+  deliveredShare: (n, names) => `Santa just delivered my snowflake, built by ${fmt(n)} of my friends' ${plural(n, ['bot', 'bots'])}. Thank you ${names}!`,
+  deliveryNotFound: "This delivery link doesn't exist.",
+  christmasEdition: 'Christmas edition',
+  adminTitle: 'Demo controls',
+  adminOnlyDemo: 'Controls are only available on the demo instance.',
+  adminBadge: 'DEMO',
+  adminToken: 'Admin token',
+  adminSave: 'Save',
+  adminJump: 'Jump to Dec 24, 16:59:30',
+  adminFreeze: 'Close the edition now',
+  adminServerTime: 'Server time',
+  adminPhase: 'Phase',
+  adminDone: 'Done ✓',
+  adminFailed: (code) => `Failed (${code})`,
 }
 
 export const t: Dict = lang === 'cs' ? cs : en
