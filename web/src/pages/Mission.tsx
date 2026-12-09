@@ -214,8 +214,11 @@ export default function Mission() {
                   />
                 </Suspense>
               )}
-              <Link className="hq-loupe" to="/track" aria-label={t.liveTracker} title={t.liveTracker}>
-                <span className="hq-loupe__live" aria-hidden />
+              <Link className="hq-hero__track" to="/track" aria-label={t.liveTracker} title={t.liveTracker}>
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="10.5" cy="10.5" r="7" />
+                  <path d="m15.5 15.5 5.5 5.5" />
+                </svg>
               </Link>
             </div>
           </div>
