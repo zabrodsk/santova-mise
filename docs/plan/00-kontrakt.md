@@ -108,12 +108,16 @@ Odpověď `201`:
   "ownerName": "Dušan",
   "version": 12,
   "maxRadius": 1.46,
+  "role": "extend",
   "branches": [ { "id": "arm", "parentId": null, "author": "platform", "from": [0.06, 0], "to": [1, 0], "depth": 0 } ],
-  "freeSpots": [ { "parentId": "arm", "t": 0.45, "side": 1, "angleDeg": 55, "maxLengthRatio": 0.45 } ],
+  "freeSpots": [ { "parentId": "arm", "t": 1, "side": 1, "angleDeg": 0, "maxLengthRatio": 0.3, "extension": true, "axis": true } ],
   "reserved": [ { "parentId": "b_…", "t": 0.6, "side": -1, "until": "2026-12-09T11:02:00Z" } ],
   "limits": { "t": [0.1, 1], "angleDeg": [0, 75], "lengthRatio": [0.12, 0.6], "density": [0, 1], "tips": ["needle", "plate", "fern"] }
 }
 ```
+
+- `role` je `extend` (zhruba třetina účastníků, prodlužuje hlavní osu ramene ven) nebo `branch` (větví dovnitř). Přiděluje ji server, viz [vlocka.md](vlocka.md), sekce 7.
+- `freeSpots[].extension` označuje prodloužení (`t = 1`), `axis` špičku hlavní osy.
 
 ### `POST /api/flakes/:id/branches`
 
@@ -126,7 +130,8 @@ Odpověď `201`:
 | `201 { branchId, version, url }` | Přijato, případně automatickým rebase |
 | `200 { branchId, version, url }` | Stejný `idempotencyKey` znovu |
 | `409 version_conflict` + `current` | Střet s větví přidanou po `base` |
-| `422 collision` + `hint` | `hint.maxLengthRatio`, nebo `hint.nearbyFree` |
+| `422 collision` + `reason` + `hint` | `reason`: `collision` / `outside` / `self`. `hint.maxLengthRatio`, `hint.angleDeg`, nebo `hint.nearbyFree` |
+| `422 wrong_role` + `hint` | Recept neodpovídá roli bota. `hint: { role, freeSpots }` |
 | `422 invalid` | Pole mimo rozsah |
 | `403 not_allowed` | Účastník už svou větev má, nebo míří na cizí vločku |
 
@@ -196,7 +201,7 @@ Bez `near` vrátí celou trasu. S `near` vrátí souvislý úsek pořadí, kter�
 }
 ```
 
-- `segs` jsou **kanonické segmenty jednoho ramena**: `[x1, y1, x2, y2, w, kind]`. `w` je relativní tloušťka, `kind` je `0` kmen, `1` bodlinka, `2` zakončení.
+- `segs` jsou **kanonické segmenty jednoho ramena**: `[x1, y1, x2, y2, w, kind]`. `w` je finální tloušťka 0–3 (`min(3; 6 × délka kmene větve) × w segmentu`), web kreslí `max(0,35 px; 0,9 × w × px_na_jednotku / 48,5)`. `kind` je `0` kmen, `1` bodlinka, `2` zakončení. Podrobně v [vlocka.md](vlocka.md), sekce 11.
 - **Web dělá symetrii sám**: pro `k = 0…5` otočí o `k × 60°` a pro každé otočení vykreslí ještě zrcadlení `y → −y`, celkem 12 kopií.
 - Web nikdy nepočítá geometrii z receptu. Geometrie je jen na serveru.
 

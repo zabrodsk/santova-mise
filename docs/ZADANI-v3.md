@@ -451,4 +451,6 @@ Bot je nabídne člověku na konci průchodu v jeho jazyce, s vyplněným jméne
 - **Nabídka míst:** u každé větve vyzkoušet `t` = 0,15 / 0,3 / … / 0,9 na obou stranách s úhly 35° / 55° / 75° a k tomu prodloužení špičky s úhly 0° a 15°. Pro každé místo najít největší `lengthRatio` ze stupnice 0,12–0,6, který se vejde. Místa seřadit podle velikosti, vzít 80 nejlepších a každému botovi z nich náhodně dát 15.
 - **Rada při kolizi:** největší `lengthRatio`, který se na zvolené místo vejde, hledaný stejnou stupnicí.
 
+Úplné zadání algoritmu včetně rolí prodlužovač / větvič je v [docs/plan/vlocka.md](plan/vlocka.md). Při rozporu platí ono.
+
 Referenční kód ze spiku: `spike/flake.mjs` (2D), `spike/flake3d.mjs` (3D), `spike/sim.mjs` (souběh).

@@ -54,7 +54,7 @@ server/
 
 ### B1 · 10:45–11:30 · Ověřovač vločky a první bot
 
-- `core/flake.ts` podle přílohy B zadání:
+- `core/flake.ts` podle [vlocka.md](vlocka.md) (úplné zadání, přednost před přílohou B zadání):
   - `buildBranch`, symetrie D6, prostorová mřížka (buňka 0,04),
   - `validate(state, recipe) → ok | {code, hint}`,
   - `freeSpots(state, sample, seed)`: top 80 a náhodně 15,
