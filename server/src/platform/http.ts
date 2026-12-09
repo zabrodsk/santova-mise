@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
 export interface ApiErrorBody {
-  error: { code: string; message: string; reason?: string; with?: string; hint?: unknown; current?: unknown };
+  error: { code: string; message: string; hint?: unknown; current?: unknown; [field: string]: unknown };
 }
 
 export function apiError(
@@ -10,13 +10,13 @@ export function apiError(
   status: ContentfulStatusCode,
   code: string,
   message: string,
-  extra: { reason?: string; with?: string; hint?: unknown; current?: unknown } = {},
+  extra: Record<string, unknown> = {},
 ) {
   const body: ApiErrorBody = { error: { code, message, ...extra } };
   return c.json(body, status);
 }
 
-/** Public origin of this server, e.g. https://santasquest.live. */
+/** Public origin of this server, e.g. https://example.org. */
 export function originOf(c: Context): string {
   if (process.env.PUBLIC_ORIGIN) return process.env.PUBLIC_ORIGIN.replace(/\/$/, "");
   const url = new URL(c.req.url);

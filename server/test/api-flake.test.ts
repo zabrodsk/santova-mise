@@ -2,14 +2,15 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join as pjoin } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createApp } from "../src/app.js";
-import { openDb } from "../src/db.js";
-import { Store } from "../src/store.js";
+import { createApp, MISSIONS } from "../src/app.js";
+import { openDb } from "../src/platform/db.js";
+import { Platform } from "../src/platform/platform.js";
+import type { FlakeState } from "../missions/santa/rules/flake.js";
 import { type App, joinOk, postBranch, recipe } from "./helpers.js";
 import { makeApp } from "./helpers.js";
 
 let app: App;
-let store: Store;
+let store: Platform;
 let tokens: string[];
 
 beforeEach(async () => {
@@ -201,12 +202,12 @@ describe("POST /api/flakes/:id/branches", () => {
 
   it("20 parallel writes on one flake: no lost write, versions are sequential", async () => {
     // Grow the flake first so there is room for many bots (sequential, like the first visitors).
-    const rec = store.flake("f_elves")!;
+    const rec = store.state<FlakeState>("f_elves");
     for (let i = 0; rec.flake.version < 25 && i < 200; i++) {
       const s = rec.flake.sampleSpots(1)[0];
       const r = { parentId: s.parentId, t: s.t, side: s.side, angleDeg: s.angleDeg, lengthRatio: Math.max(0.12, s.maxLengthRatio * 0.7), density: 0.3, tip: "needle" as const, seed: i };
       const res = rec.flake.check(r);
-      if (res.ok) store.addBranch(rec, `b_seed${i}`, r, res.geom, null, { key: `seed${i}`, base: rec.flake.version, response: () => ({}) });
+      if (res.ok) store.contributeAsSystem("f_elves", "branch", r, `b_seed${i}`);
     }
     const v0 = rec.flake.version;
     const toks: string[] = [];
@@ -229,7 +230,7 @@ describe("POST /api/flakes/:id/branches", () => {
     const after = await (await app.request("/api/flakes/f_elves")).json();
     expect(after.version).toBe(v0 + accepted.length);
     expect(after.branches.length).toBe(v0 + accepted.length + 1);
-    const n = (store.db.prepare("SELECT COUNT(*) AS n FROM branches WHERE flake_id = 'f_elves'").get() as { n: number }).n;
+    const n = (store.db.prepare("SELECT COUNT(*) AS n FROM pf_contributions WHERE artifact_id = 'f_elves' AND result = 'accepted'").get() as { n: number }).n;
     expect(n).toBe(v0 + accepted.length);
   });
 });
@@ -295,7 +296,7 @@ describe("GET /i/:code", () => {
   it("browser gets the web app, ?format=md forces Markdown", async () => {
     const dir = mkdtempSync(pjoin(tmpdir(), "webdist-"));
     writeFileSync(pjoin(dir, "index.html"), "<!doctype html><title>SPA</title>");
-    const web = createApp({ webDist: dir, store: new Store(openDb(":memory:")) });
+    const web = createApp({ webDist: dir, platform: new Platform(openDb(":memory:"), MISSIONS) });
     const html = await web.request("/i/santa", { headers: { Accept: "text/html,application/xhtml+xml" } });
     expect(await html.text()).toContain("SPA");
     const md = await web.request("/i/santa?format=md", { headers: { Accept: "text/html" } });

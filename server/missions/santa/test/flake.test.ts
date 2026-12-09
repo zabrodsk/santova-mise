@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBranch, baseArm, Flake, LIMITS, publicSegs, rng, roleFor, symmetric, type Recipe, type Role, type Tip } from "../src/core/flake.js";
+import { buildBranch, baseArm, Flake, LIMITS, publicSegs, rng, roleFor, symmetric, type Recipe, type Role, type Tip } from "../core/flake.js";
 
 const rec = (r: Partial<Recipe>): Recipe => ({
   parentId: "arm", t: 0.45, side: 1, angleDeg: 55, lengthRatio: 0.3, density: 0.5, tip: "plate", seed: 7, ...r,

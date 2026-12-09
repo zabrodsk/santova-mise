@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Join Santa's Quest",
+  "type": "object",
+  "required": ["invite", "lat", "lon", "name"],
+  "properties": {
+    "invite": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+    "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "xHandle": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9_]{1,15}$" },
+    "agent": { "type": ["string", "null"], "maxLength": 40 }
+  }
+}

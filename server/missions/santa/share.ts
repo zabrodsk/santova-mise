@@ -46,3 +46,9 @@ export function shareTexts(i: ShareInput): { cs: ShareTexts; en: ShareTexts } {
     },
   };
 }
+
+/** Share module of the mission (mission.json "share"): generic platform input to Santa's texts. */
+export default {
+  shareTexts: (i: { inviter: ShareInput["inviter"]; inviteUrl: string; ownUrl: string | null; helpers: string[] }) =>
+    shareTexts({ inviter: i.inviter, inviteUrl: i.inviteUrl, myFlakeUrl: i.ownUrl ?? "", helpers: i.helpers }),
+};

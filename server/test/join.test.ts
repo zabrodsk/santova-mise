@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { clock } from "../src/clock.js";
+import { clock } from "../src/platform/clock.js";
+import type { RouteState } from "../missions/santa/rules/route.js";
 import { join, joinOk, makeApp, postBranch, recipe } from "./helpers.js";
 
 afterEach(() => clock.setOffset(0));
@@ -20,11 +21,11 @@ describe("POST /api/join", () => {
     expect(r.departureAt).toBe("2026-12-24T17:00:00.000Z");
     expect(store.participant(r.participant.id)?.xHandle).toBe("petr_cz");
     // Token is stored only as a hash.
-    const row = store.db.prepare("SELECT token_hash FROM participants").get() as { token_hash: string };
+    const row = store.db.prepare("SELECT token_hash FROM pf_participants").get() as { token_hash: string };
     expect(row.token_hash).not.toContain(r.token);
     // The stop is not in the route yet.
-    expect(store.route().stops).toEqual(["pole", "pole"]);
-    const ev = store.db.prepare("SELECT type, name FROM events").all();
+    expect(store.state<RouteState>("route").stops).toEqual(["pole", "pole"]);
+    const ev = store.db.prepare("SELECT type, json_extract(data, '$.name') AS name FROM pf_events").all();
     expect(ev).toEqual([{ type: "joined", name: "Petr" }]);
   });
 

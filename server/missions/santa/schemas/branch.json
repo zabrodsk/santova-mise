@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Branch recipe (docs/plan/vlocka.md, section 3)",
+  "type": "object",
+  "required": ["parentId", "t", "side", "angleDeg", "lengthRatio", "density", "tip"],
+  "properties": {
+    "parentId": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "t": { "type": "number", "minimum": 0.1, "maximum": 1 },
+    "side": { "enum": [1, -1] },
+    "angleDeg": { "type": "number", "minimum": 0, "maximum": 75 },
+    "lengthRatio": { "type": "number", "minimum": 0.12, "maximum": 0.6 },
+    "density": { "type": "number", "minimum": 0, "maximum": 1 },
+    "tip": { "enum": ["needle", "plate", "fern"] },
+    "seed": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 0 }
+  }
+}

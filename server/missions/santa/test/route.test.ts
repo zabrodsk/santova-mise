@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findEdge, haversineKm, insertionDeltaKm, nearWindow, POLE, routeLengthKm, toCsv, type LatLon } from "../src/core/route.js";
+import { findEdge, haversineKm, insertionDeltaKm, nearWindow, POLE, routeLengthKm, toCsv, type LatLon } from "../core/route.js";
 
 const P: Record<string, LatLon> = { pole: POLE, prg: [50.08, 14.42], ber: [52.52, 13.405], vie: [48.21, 16.37], par: [48.86, 2.35], lis: [38.72, -9.14] };
 const pos = (id: string) => P[id];

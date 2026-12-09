@@ -4,7 +4,7 @@
  * Usage: npx tsx scripts/grow-sim.ts [out.svg] [seed]
  */
 import { writeFileSync } from "node:fs";
-import { Flake, LIMITS, publicSegs, rng, symmetric, type Recipe, type Role, type Tip } from "../src/core/flake.js";
+import { Flake, LIMITS, publicSegs, rng, symmetric, type Recipe, type Role, type Tip } from "../missions/santa/core/flake.js";
 
 const out = process.argv[2] ?? "grow-sim.svg";
 const rand = rng(Number(process.argv[3] ?? 1));

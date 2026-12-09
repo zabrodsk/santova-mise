@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Insert my stop between two neighbours of the route",
+  "type": "object",
+  "required": ["op", "after", "before", "stop"],
+  "properties": {
+    "op": { "const": "insert" },
+    "after": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "before": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "stop": { "type": "string", "minLength": 1, "maxLength": 32 }
+  }
+}

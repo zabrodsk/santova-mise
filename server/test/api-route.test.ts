@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { clock } from "../src/clock.js";
+import { clock } from "../src/platform/clock.js";
 import { type App, auth, joinOk, makeApp, postBranch, recipe } from "./helpers.js";
 
 let app: App;

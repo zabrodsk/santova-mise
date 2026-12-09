@@ -1,18 +1,18 @@
-import { createApp } from "../src/app.js";
-import { openDb } from "../src/db.js";
-import { roleFor } from "../src/core/flake.js";
-import { Store } from "../src/store.js";
+import { createApp, MISSIONS } from "../src/app.js";
+import { openDb } from "../src/platform/db.js";
+import { Platform } from "../src/platform/platform.js";
+import { roleFor } from "../missions/santa/core/flake.js";
 
 export const JSONH = { "Content-Type": "application/json" };
 export const PRAGUE = { lat: 50.0812, lon: 14.4277 };
 
-/** Store of the most recent makeApp(), so helpers can pin roles. */
-let current: Store | null = null;
+/** Platform of the most recent makeApp(), so helpers can pin roles. */
+let current: Platform | null = null;
 
 export function makeApp(dbPath = ":memory:") {
-  const store = new Store(openDb(dbPath));
+  const store = new Platform(openDb(dbPath), MISSIONS);
   current = store;
-  const app = createApp({ webDist: "/nonexistent", store });
+  const app = createApp({ webDist: "/nonexistent", platform: store });
   return { app, store };
 }
 
@@ -37,7 +37,7 @@ export async function joinOk(app: App, body: Record<string, unknown> = {}, role:
     const r = await join(app, body);
     if (r.status !== 201) throw new Error(`join failed: ${r.status} ${JSON.stringify(r.body)}`);
     const id = r.body.participant.id as string;
-    if (role === "branch" && roleFor(id) === "extend") current!.switchRole(id);
+    if (role === "branch" && roleFor(id) === "extend") current!.setNotes(id, { switched: true });
     if (role === "extend" && roleFor(id) !== "extend") continue;
     return r.body as JoinBody;
   }

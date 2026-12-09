@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LandIndex } from "../src/core/land.js";
+import { LandIndex } from "../core/land.js";
 
 const land = LandIndex.fromFile(join(import.meta.dirname, "../data/ne_10m_land.geojson"));
 
