@@ -6,7 +6,9 @@ import { clock } from "../clock.js";
 import { config } from "../config.js";
 import { apiError, logWrite, originOf } from "../http.js";
 import { newBranchId } from "../ids.js";
-import type { Participant, Store } from "../store.js";
+import { findEdge, nearWindow, toCsv } from "../core/route.js";
+import { shareTexts } from "../content/share.js";
+import { POLE, type Participant, type Store } from "../store.js";
 
 const recipeSchema = z.object({
   parentId: z.string().min(1).max(32),
@@ -24,6 +26,18 @@ const branchBody = z.object({
   idempotencyKey: z.string().min(1).max(64),
   recipe: recipeSchema,
 });
+
+const routeEditBody = z.object({
+  base: z.number().int().min(0),
+  idempotencyKey: z.string().min(1).max(64),
+  op: z.literal("insert"),
+  after: z.string().min(1).max(32),
+  before: z.string().min(1).max(32),
+  stop: z.string().min(1).max(32),
+});
+
+/** Route improvement tasks (B6) are not offered yet. */
+const ROUTE_TASKS_ENABLED = false;
 
 const joinBody = z.object({
   invite: z.string().min(1).max(32),
@@ -295,6 +309,121 @@ export function botApi({ store, land }: BotDeps): Hono {
     reservations.release(me.id);
     log(201, { branch: branchId, version: f.version, rebase: base < f.version - 1 });
     return c.json(response as object, 201);
+  });
+
+  // ---------- route ----------
+
+  api.get("/route", (c) => {
+    const r = store.route();
+    let ids = r.stops;
+    const near = c.req.query("near");
+    if (near) {
+      const m = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(near);
+      const lat = m ? Number(m[1]) : NaN;
+      const lon = m ? Number(m[2]) : NaN;
+      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return apiError(c, 422, "invalid", "near must be lat,lon, e.g. near=50.08,14.42");
+      const k = Math.max(2, Math.min(500, Number(c.req.query("k") ?? 40) || 40));
+      const w = nearWindow(ids, store.stopPos, [lat, lon], k);
+      ids = ids.slice(w.from, w.to + 1);
+    }
+    return c.json({ version: r.version, lengthKm: Math.round(r.lengthKm * 10) / 10, csv: toCsv(ids, store.stopPos) });
+  });
+
+  api.post("/route/edits", async (c) => {
+    const t0 = performance.now();
+    const me = bearer(c, store);
+    if (!me) return unauthorized(c);
+    const body = await readJson(c);
+    if (!body.ok) return apiError(c, 422, "invalid", "Body must be JSON.");
+    const parsed = routeEditBody.safeParse(body.value);
+    if (!parsed.success) return apiError(c, 422, "invalid", zodMessage(parsed.error));
+    const { base, idempotencyKey, after, before, stop } = parsed.data;
+    const log = (result: string | number, extra: Record<string, unknown> = {}) =>
+      logWrite({ op: "insert", who: me.id, key: idempotencyKey, base, after, before, result, ...extra, ms: +(performance.now() - t0).toFixed(1) });
+    const reject = (status: number, result: "conflict" | "rejected", reason: string) =>
+      store.recordEdit({ participantId: me.id, key: idempotencyKey, work: "route", op: "insert", base, result, reason, status });
+    const invalid = (reason: string, message: string, extra: { current?: unknown } = {}) => {
+      reject(422, "rejected", reason);
+      log(422, { code: reason });
+      return apiError(c, 422, "invalid", message, extra);
+    };
+
+    const prior = store.acceptedEdit(me.id, idempotencyKey);
+    if (prior) {
+      log(200, { replay: true });
+      return c.json(prior.response as object, 200);
+    }
+    if (isClosed()) {
+      log(423);
+      return missionClosed(c);
+    }
+    const route = store.route();
+    if (stop !== me.stopId) return invalid("not_mine", `You can only insert your own stop (${me.stopId}).`);
+    if (route.stops.includes(stop)) return invalid("already_in_route", `Your stop ${stop} is already in the route.`);
+    if (base > route.version) return invalid("invalid_base", `base ${base} is newer than the current version ${route.version}.`, { current: { version: route.version } });
+    for (const id of [after, before]) {
+      if (id !== POLE && !route.stops.includes(id)) return invalid("unknown_stop", `"${id}" is not in the current route.`, { current: { version: route.version } });
+    }
+    const edge = findEdge(route.stops, after, before);
+    if (edge < 0) {
+      if (base < route.version) {
+        reject(409, "conflict", "neighbors_changed");
+        log(409);
+        return apiError(c, 409, "neighbors_changed", `${after} and ${before} are no longer neighbours. Read the route again and insert by the new version.`, {
+          current: { version: route.version },
+        });
+      }
+      return invalid("not_neighbors", `${after} and ${before} are not neighbours in version ${route.version}. Pick two consecutive lines of the CSV.`);
+    }
+    const res = store.insertStop(me, edge, { key: idempotencyKey, base });
+    log(201, { version: res.version, deltaKm: res.deltaKm, rebase: base < res.version - 1 });
+    return c.json(res, 201);
+  });
+
+  // ---------- me ----------
+
+  const meView = (c: Context, me: Participant) => {
+    const origin = originOf(c);
+    const branch = store.branchOf(me.id);
+    const inRoute = store.route().stops.includes(me.stopId);
+    const closed = isClosed();
+    const target = store.flake(me.targetFlakeId);
+    const inviter = store.person(me.invitedBy);
+    const myFlakeUrl = `${origin}/f/${me.flakeId}`;
+    const inviteUrl = `${origin}/i/${me.ownInviteCode}`;
+    return {
+      participant: { id: me.id, name: me.name, xHandle: me.xHandle, status: me.status },
+      contributions: {
+        branch: branch ? { flakeId: branch.flakeId, branchId: branch.branchId, url: `${origin}/f/${branch.flakeId}#${branch.branchId}` } : null,
+        stop: { stopId: me.stopId, inRoute },
+      },
+      remaining: {
+        branch: branch || closed ? 0 : 1,
+        stop: inRoute || closed ? 0 : 1,
+        routeTasks: ROUTE_TASKS_ENABLED && me.status === "active" && !closed ? me.routeTasksLeft : 0,
+      },
+      target: target ? { flakeId: target.id, ownerName: store.ownerName(target) } : null,
+      myFlake: { id: me.flakeId, url: myFlakeUrl, branches: store.flake(me.flakeId)?.flake.count ?? 0 },
+      inviteUrl,
+      deliveryUrl: `${origin}/d/${me.deliveryKey}`,
+      departureAt: config.departureAt.toISOString(),
+      shareTexts: shareTexts({ inviter, inviteUrl, myFlakeUrl, helpers: store.flakeAuthors(me.flakeId) }),
+    };
+  };
+
+  api.get("/me", (c) => {
+    const me = bearer(c, store);
+    if (!me) return unauthorized(c);
+    return c.json(meView(c, me));
+  });
+
+  api.post("/me/stop", (c) => {
+    const me = bearer(c, store);
+    if (!me) return unauthorized(c);
+    store.setStatus(me.id, "stopped");
+    reservations.release(me.id);
+    logWrite({ op: "stop", who: me.id, result: 200 });
+    return c.json(meView(c, me));
   });
 
   return api;

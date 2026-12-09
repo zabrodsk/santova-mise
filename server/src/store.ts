@@ -6,6 +6,8 @@
 import { Flake, type Branch, type Recipe, type Seg, type Vec } from "./core/flake.js";
 import type { DB } from "./db.js";
 import { clock } from "./clock.js";
+import { config } from "./config.js";
+import { findEdge, insertionDeltaKm, POLE as POLE_POS, routeLengthKm, type LatLon } from "./core/route.js";
 import { hashToken, newDeliveryKey, newInviteCode, newParticipantSuffix, newToken } from "./ids.js";
 
 export const ELVES_FLAKE_ID = "f_elves";
@@ -289,5 +291,67 @@ export class Store {
       length_km: number;
     };
     return { version: r.version, stops: JSON.parse(r.stops), lengthKm: r.length_km };
+  }
+
+  /** Participant owning a stop id (s_<suffix> -> p_<suffix>). */
+  stopOwner(stopId: string): Participant | undefined {
+    return stopId.startsWith("s_") ? this.people.get(`p_${stopId.slice(2)}`) : undefined;
+  }
+
+  stopPos = (id: string): LatLon => {
+    if (id === POLE) return POLE_POS;
+    const p = this.stopOwner(id);
+    if (!p) throw new Error(`unknown stop ${id}`);
+    return [p.lat, p.lon];
+  };
+
+  /** Insert `stop` between the neighbours at `edgeIndex` (already verified) in one transaction. */
+  insertStop(me: Participant, edgeIndex: number, edit: { key: string; base: number }): { version: number; lengthKm: number; deltaKm: number } {
+    const cur = this.route();
+    const stops = [...cur.stops.slice(0, edgeIndex + 1), me.stopId, ...cur.stops.slice(edgeIndex + 1)];
+    const deltaKm = insertionDeltaKm(this.stopPos(cur.stops[edgeIndex]), this.stopPos(cur.stops[edgeIndex + 1]), [me.lat, me.lon]);
+    const lengthKm = routeLengthKm(stops, this.stopPos);
+    const version = cur.version + 1;
+    const r1 = (x: number) => Math.round(x * 10) / 10;
+    const response = { version, lengthKm: r1(lengthKm), deltaKm: r1(deltaKm) };
+    const db = this.db;
+    db.transaction(() => {
+      db.prepare("UPDATE route SET version = ?, stops = ?, length_km = ? WHERE id = 1").run(version, JSON.stringify(stops), lengthKm);
+      this.recordEdit({ participantId: me.id, key: edit.key, work: "route", op: "insert", base: edit.base, result: "accepted", reason: `deltaKm=${r1(deltaKm)}`, status: 201, response });
+      this.event("stop_inserted", { stopId: me.stopId });
+    })();
+    return response;
+  }
+
+  // ---------- mission ----------
+
+  phase(now = clock.now()): "preparing" | "frozen" | "departed" {
+    if (now.getTime() >= config.departureAt.getTime()) return "departed";
+    if (now.getTime() >= config.freezeAt.getTime()) return "frozen";
+    return "preparing";
+  }
+
+  events(since: number, limit = 500): { seq: number; events: Record<string, unknown>[] } {
+    const rows = this.db
+      .prepare("SELECT seq, type, at, flake_id, branch_id, stop_id, name FROM events WHERE seq > ? ORDER BY seq LIMIT ?")
+      .all(since, limit) as { seq: number; type: string; at: string; flake_id: string | null; branch_id: string | null; stop_id: string | null; name: string | null }[];
+    const last = (this.db.prepare("SELECT COALESCE(MAX(seq), 0) AS s FROM events").get() as { s: number }).s;
+    const events = rows.map((r) => {
+      const e: Record<string, unknown> = { seq: r.seq, type: r.type, at: r.at };
+      if (r.flake_id) e.flakeId = r.flake_id;
+      if (r.branch_id) e.branchId = r.branch_id;
+      if (r.stop_id) e.stopId = r.stop_id;
+      if (r.name) e.name = r.name;
+      return e;
+    });
+    // No news: echo `since`, but never beyond the last event (e.g. after a database reset).
+    return { seq: rows.length ? rows[rows.length - 1].seq : Math.max(0, Math.min(since, last)), events };
+  }
+
+  /** Names of the authors of branches on a flake (for share texts). */
+  flakeAuthors(flakeId: string): string[] {
+    const rec = this.flakes.get(flakeId);
+    if (!rec) return [];
+    return [...rec.meta.values()].map((m) => this.person(m.authorId)?.name).filter((n): n is string => !!n);
   }
 }
