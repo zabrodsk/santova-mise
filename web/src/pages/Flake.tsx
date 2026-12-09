@@ -2,18 +2,31 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { getFlake } from '../api'
 import Header from '../components/Header'
+import { ToastStack, useToasts } from '../components/Toasts'
 import { ErrorBox, Loading } from '../components/Status'
 import { downloadFlakePng } from '../flake/download'
 import FlakeSvg from '../flake/FlakeSvg'
 import { t } from '../i18n'
+import { useEvents } from '../live'
 import { useData } from '../useData'
 
 export default function Flake() {
   const { id = '' } = useParams()
   const { hash } = useLocation()
   const navigate = useNavigate()
-  const { data, error } = useData(() => getFlake(id), id)
+  const { data, error, reload } = useData(() => getFlake(id), id)
   const [highlight, setHighlight] = useState<string | null>(null)
+  const [growId, setGrowId] = useState<string | null>(null)
+  const { toasts, push } = useToasts()
+
+  useEvents((events) => {
+    const mine = events.filter((e) => e.type === 'branch_added' && e.flakeId === id)
+    if (!mine.length) return
+    reload()
+    const last = mine[mine.length - 1]
+    setGrowId(last.branchId ?? null)
+    mine.forEach((e) => push(t.toastBranch(e.name ?? t.someone)))
+  })
   const svgRef = useRef<SVGSVGElement>(null)
 
   // #b_<id> zvýrazní větev
@@ -36,7 +49,7 @@ export default function Flake() {
         {data && (
           <div className="flake-layout">
             <section>
-              <FlakeSvg ref={svgRef} flake={data} highlightId={highlight} onSelect={(b) => select(b?.id ?? null)} title={t.flakeOf(owner)} />
+              <FlakeSvg ref={svgRef} flake={data} highlightId={highlight} growId={growId} onSelect={(b) => select(b?.id ?? null)} title={t.flakeOf(owner)} />
             </section>
             <aside>
               <h1>{t.flakeOf(owner)}</h1>
@@ -80,6 +93,7 @@ export default function Flake() {
           </div>
         )}
       </main>
+      <ToastStack toasts={toasts} />
     </>
   )
 }

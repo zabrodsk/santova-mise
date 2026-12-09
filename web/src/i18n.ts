@@ -69,6 +69,10 @@ const cs = {
   shareText: (owner: string, n: number) => `Vánoční vločka pro ${owner}, ${plural(n, ['postavil', 'postavili', 'postavilo'])} ji ${fmt(n)} ${plural(n, ['bot', 'boti', 'botů'])}.`,
   flakeNotFound: 'Tahle vločka neexistuje.',
   version: (v: number) => `verze ${v}`,
+  // živé události (bez rodu, jméno může být mužské i ženské)
+  toastBranch: (name: string) => `Nová větev – ${name}`,
+  toastStop: (name: string) => `Nová zastávka na Santově trase – ${name}`,
+  someone: 'někdo',
 }
 
 type Dict = typeof cs
@@ -123,6 +127,9 @@ const en: Dict = {
   shareText: (owner, n) => `${owner}'s Christmas snowflake, built by ${fmt(n)} ${plural(n, ['bot', 'bots'])}.`,
   flakeNotFound: "This snowflake doesn't exist.",
   version: (v) => `version ${v}`,
+  toastBranch: (name) => `New branch – ${name}`,
+  toastStop: (name) => `New stop on Santa's route – ${name}`,
+  someone: 'someone',
 }
 
 export const t: Dict = lang === 'cs' ? cs : en

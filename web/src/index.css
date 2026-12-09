@@ -151,3 +151,12 @@ a { color: var(--ice); }
 }
 html, body { overflow-x: hidden; }
 @media (max-width: 520px) { .hide-mobile { display: none; } }
+
+/* Toasty */
+.toasts { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: grid; gap: 8px; z-index: 50; width: min(92vw, 420px); pointer-events: none; }
+.toast {
+  padding: 10px 16px; border-radius: 12px; text-align: center; font-weight: 600;
+  background: rgba(13, 22, 48, 0.94); border: 1px solid rgba(255, 207, 90, 0.55); color: var(--text);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); animation: toast-in 250ms ease-out;
+}
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }

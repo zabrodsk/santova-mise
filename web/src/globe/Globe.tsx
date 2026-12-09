@@ -46,6 +46,9 @@ export interface GlobeProps {
   onElvesClick?: () => void
   /** zvýrazněná zastávka (doručení) */
   highlightStopId?: string | null
+  /** zastávka, která má bliknout (nová); flashKey změnou spustí bliknutí znovu */
+  flashStopId?: string | null
+  flashKey?: number
   className?: string
 }
 
@@ -71,7 +74,7 @@ function initialView(width: number) {
 }
 
 export default function Globe(props: GlobeProps) {
-  const { route, phase, departureAt, clockOffsetMs = 0, elvesBranches, onElvesClick, highlightStopId, className } = props
+  const { route, phase, departureAt, clockOffsetMs = 0, elvesBranches, onElvesClick, highlightStopId, flashStopId, flashKey = 0, className } = props
   const box = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const readyRef = useRef(false)
@@ -141,6 +144,13 @@ export default function Globe(props: GlobeProps) {
           'circle-color': ['case', ['==', ['get', 'id'], p.highlightStopId ?? ''], '#ffcf5a', '#e8f1ff'],
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 2, 5, 4],
         },
+      })
+      map.addLayer({
+        id: 'stops-flash',
+        type: 'circle',
+        source: 'stops',
+        filter: ['==', ['get', 'id'], ''],
+        paint: { 'circle-color': '#ffcf5a', 'circle-radius': 0, 'circle-opacity': 0, 'circle-stroke-color': '#ffcf5a', 'circle-stroke-width': 2, 'circle-stroke-opacity': 0 },
       })
       readyRef.current = true
     })
@@ -213,6 +223,34 @@ export default function Globe(props: GlobeProps) {
     if (!map || !readyRef.current) return
     map.setPaintProperty('stops', 'circle-color', ['case', ['==', ['get', 'id'], highlightStopId ?? ''], '#ffcf5a', '#e8f1ff'])
   }, [highlightStopId])
+
+  // bliknutí nové zastávky: rozpínající se zlatý kruh, 3 pulzy za ~2,4 s
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !flashStopId) return
+    let raf = 0
+    const begin = performance.now()
+    const run = () => {
+      if (!readyRef.current) {
+        raf = requestAnimationFrame(run)
+        return
+      }
+      const t = (performance.now() - begin) / 800
+      if (t >= 3) {
+        map.setPaintProperty('stops-flash', 'circle-opacity', 0)
+        map.setPaintProperty('stops-flash', 'circle-stroke-opacity', 0)
+        return
+      }
+      const p = t % 1
+      map.setFilter('stops-flash', ['==', ['get', 'id'], flashStopId])
+      map.setPaintProperty('stops-flash', 'circle-radius', 4 + p * 22)
+      map.setPaintProperty('stops-flash', 'circle-opacity', 0.35 * (1 - p))
+      map.setPaintProperty('stops-flash', 'circle-stroke-opacity', 1 - p)
+      raf = requestAnimationFrame(run)
+    }
+    raf = requestAnimationFrame(run)
+    return () => cancelAnimationFrame(raf)
+  }, [flashStopId, flashKey])
 
   useEffect(() => {
     const label = elvesLabelRef.current

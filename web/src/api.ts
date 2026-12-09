@@ -19,6 +19,8 @@ async function get<T>(path: string): Promise<T> {
 }
 
 // Mocky se načítají dynamicky, aby se do produkčního bundlu dostaly jen při VITE_MOCK=1.
+const mockLive = () => import('./mock/live')
+
 const mock = {
   mission: () => import('./mock/mission.json').then((m) => m.default as unknown as Mission),
   flake: () => import('./mock/flake.json').then((m) => m.default as unknown as Flake),
@@ -31,7 +33,7 @@ export function getMission(): Promise<Mission> {
   // ?stops=300 → syntetická světová trasa pro test glóbu
   const n = Number(new URLSearchParams(location.search).get('stops'))
   if (n > 0) return Promise.all([mock.mission(), import('./mock/synthetic')]).then(([m, s]) => s.syntheticMission(m, n))
-  return mock.mission()
+  return Promise.all([mock.mission(), mockLive()]).then(([m, l]) => (l.enabled ? l.mission(m) : m))
 }
 
 export function getFlake(id: string): Promise<Flake> {
@@ -39,7 +41,7 @@ export function getFlake(id: string): Promise<Flake> {
   // f_big500 → syntetická vločka s 500 větvemi pro test výkonu
   const big = /^f_big(\d+)$/.exec(id)
   if (big) return import('./mock/synthetic').then((m) => m.syntheticFlake(id, Number(big[1])))
-  return mock.flake().then((f) => ({ ...f, flakeId: id }))
+  return Promise.all([mock.flake(), mockLive()]).then(([f, l]) => ({ ...(l.enabled ? l.flake(f) : f), flakeId: id }))
 }
 
 export function getInvite(code: string): Promise<Invite> {
@@ -49,7 +51,8 @@ export function getInvite(code: string): Promise<Invite> {
 }
 
 export function getEvents(since: number): Promise<EventsResponse> {
-  return MOCK ? Promise.resolve({ seq: since, events: [] }) : get(`/api/public/events?since=${since}`)
+  if (!MOCK) return get(`/api/public/events?since=${since}`)
+  return mockLive().then((l) => (l.enabled ? l.events(since) : { seq: since, events: [] }))
 }
 
 export function getDelivery(key: string): Promise<Delivery> {

@@ -98,10 +98,10 @@ const FlakeSvg = forwardRef<SVGSVGElement, Props>(function FlakeSvg(
             <path key={w} d={d} stroke={ICE} strokeWidth={BASE_STROKE * w} />
           ))}
         </g>
-        {growing && <BranchPaths branch={growing} color={ICE} scale={1} grow />}
+        {growing && <BranchPaths key={growing.id} branch={growing} color={ICE} scale={1} grow />}
         {highlighted && (
           <g className="flake-highlight">
-            <BranchPaths branch={highlighted} color={GOLD} scale={1.5} grow={highlighted.id === growId} />
+            <BranchPaths key={highlighted.id} branch={highlighted} color={GOLD} scale={1.5} grow={highlighted.id === growId} />
           </g>
         )}
       </svg>

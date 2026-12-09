@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useParams } from 'react-router'
 import { getFlake, getInvite } from '../api'
 import { CopyField } from '../components/CopyButton'
@@ -5,6 +6,7 @@ import Header from '../components/Header'
 import { ErrorBox, Loading } from '../components/Status'
 import FlakeSvg from '../flake/FlakeSvg'
 import { AGENTS, t } from '../i18n'
+import { useEvents } from '../live'
 import { useData } from '../useData'
 
 export default function Invite() {
@@ -12,6 +14,13 @@ export default function Invite() {
   const invite = useData(() => getInvite(code), code)
   const flakeId = invite.data?.flakeId
   const flake = useData(() => (flakeId ? getFlake(flakeId) : Promise.resolve(null)), flakeId ?? '')
+  const [growId, setGrowId] = useState<string | null>(null)
+  useEvents((events) => {
+    const hit = events.filter((e) => e.type === 'branch_added' && e.flakeId === flakeId)
+    if (!hit.length) return
+    flake.reload()
+    setGrowId(hit[hit.length - 1].branchId ?? null)
+  })
   const link = `${location.origin}/i/${code}`
   const inviter = invite.data && !invite.data.isRoot ? (invite.data.inviter?.name ?? null) : null
 
@@ -26,7 +35,7 @@ export default function Invite() {
         {invite.data && (
           <>
             <section className="invite-hero">
-              <div className="invite-flake">{flake.data && <FlakeSvg flake={flake.data} interactive={false} />}</div>
+              <div className="invite-flake">{flake.data && <FlakeSvg flake={flake.data} interactive={false} growId={growId} />}</div>
               <div>
                 <h1>{inviter ? t.invitedBy(inviter) : t.helpElves}</h1>
                 <p className="lead">{t.inviteLead(inviter)}</p>
