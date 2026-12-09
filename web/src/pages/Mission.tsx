@@ -27,7 +27,7 @@ export default function Mission() {
     for (const e of events) {
       if (e.type === 'stop_inserted' && e.stopId) {
         setFlash((f) => ({ id: e.stopId!, n: (f?.n ?? 0) + 1 }))
-        push(t.toastStop(e.name ?? t.someone))
+        push(t.toastStop(e.name))
       }
       if (e.type === 'branch_added' && e.flakeId === 'f_elves') {
         elves.reload()

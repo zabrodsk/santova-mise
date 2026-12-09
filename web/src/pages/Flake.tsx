@@ -42,7 +42,8 @@ export default function Flake() {
 
   const select = (branchId: string | null) => navigate({ hash: branchId ?? '' }, { replace: true })
   const authored = data?.branches.filter((b) => b.author) ?? []
-  const owner = data?.owner?.name ?? (id === 'f_elves' ? t.elvesVillage : '')
+  // Elfí vesnička má jméno z i18n (server posílá anglické „Elf Village“)
+  const owner = id === 'f_elves' ? t.elvesVillage : (data?.owner?.name ?? '')
   const shareUrl = `${location.origin}/f/${id}${highlight ? `#${highlight}` : ''}`
 
   return (

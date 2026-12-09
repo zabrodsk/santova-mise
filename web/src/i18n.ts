@@ -80,7 +80,7 @@ const cs = {
   version: (v: number) => `verze ${v}`,
   // živé události (bez rodu, jméno může být mužské i ženské)
   toastBranch: (name: string) => `Nová větev – ${name}`,
-  toastStop: (name: string) => `Nová zastávka na Santově trase – ${name}`,
+  toastStop: (name?: string) => (name ? `Nová zastávka na Santově trase – ${name}` : 'Nová zastávka na Santově trase'),
   someone: 'někdo',
   contributions: (n: number) => `${fmt(n)} ${plural(n, ['příspěvek', 'příspěvky', 'příspěvků'])}`,
   // doručení
@@ -161,7 +161,7 @@ const en: Dict = {
   flakeNotFound: "This snowflake doesn't exist.",
   version: (v) => `version ${v}`,
   toastBranch: (name) => `New branch – ${name}`,
-  toastStop: (name) => `New stop on Santa's route – ${name}`,
+  toastStop: (name) => (name ? `New stop on Santa's route – ${name}` : "New stop on Santa's route"),
   someone: 'someone',
   contributions: (n) => `${fmt(n)} ${plural(n, ['contribution', 'contributions'])}`,
   deliveryBefore: (name) => `${name}, Santa delivers your gift on Dec 24`,
