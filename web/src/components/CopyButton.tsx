@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { t } from '../i18n'
 
 async function copyText(text: string) {
@@ -28,7 +28,7 @@ function useCopy(text: string) {
 }
 
 /** Velké primární tlačítko „Zkopírovat odkaz pro agenta". */
-export default function CopyButton({ text, label = t.copy, className = 'btn btn--primary' }: { text: string; label?: string; className?: string }) {
+export default function CopyButton({ text, label = t.copy, className = 'btn btn--primary' }: { text: string; label?: ReactNode; className?: string }) {
   const { done, copy } = useCopy(text)
   return (
     <button type="button" className={className} data-copied={done || undefined} onClick={copy}>
@@ -38,10 +38,11 @@ export default function CopyButton({ text, label = t.copy, className = 'btn btn-
 }
 
 /** Zpráva pro agenta: celý kopírovaný text je vidět, pod ním tlačítko. */
-export function MessageCopy({ text, label = t.copyForAgent }: { text: string; label?: string }) {
+export function MessageCopy({ text, label = t.copyForAgent, heading }: { text: string; label?: string; heading?: string }) {
   const { done, copy } = useCopy(text)
   return (
     <div className="msgcopy">
+      {heading && <p className="msgcopy__heading">{heading}</p>}
       <p className="msgcopy__text">{text}</p>
       <button type="button" className="btn btn--primary btn--block" data-copied={done || undefined} onClick={copy}>
         {done ? t.copied : label}

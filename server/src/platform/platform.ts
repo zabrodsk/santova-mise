@@ -174,6 +174,22 @@ export class Platform {
     }
   }
 
+  /**
+   * Demo only: delete every participant, invite, artifact, contribution, event, task, freeze and edition,
+   * then seed the missions again (root invites, shared artifacts). The schema stays.
+   */
+  reset(): void {
+    const db = this.db;
+    db.transaction(() => {
+      for (const t of ["pf_contributions", "pf_tasks", "pf_events", "pf_artifacts", "pf_invites", "pf_participants", "pf_editions", "pf_missions"]) db.exec(`DELETE FROM ${t}`);
+    })();
+    this.people.clear();
+    this.artifacts.clear();
+    this.holds.clear();
+    this.frozen.clear();
+    for (const m of this.missions.values()) this.seed(m);
+  }
+
   // ---------- delivery ----------
 
   delivery(key: string): Out {

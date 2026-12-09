@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { agentLinks, homeHtml, homeWantsMarkdown, llmsFullTxt, llmsTxt, robotsTxt, sitemapXml } from "./platform/agents.js";
 import { adminApi, deliveryApi, platformApi, publicPlatformApi, rateLimit, renderBrief, wantsMarkdown } from "./platform/api.js";
 import { clock } from "./platform/clock.js";
 import { openDb } from "./platform/db.js";
@@ -84,18 +85,43 @@ export function createApp(opts: AppOptions = {}): Hono {
     });
   };
 
+  // Entry points for AI agents and crawlers (the files exist with or without the web app).
+  const text = (c: Context, body: string, type = "text/plain") => {
+    c.header("Content-Type", `${type}; charset=utf-8`);
+    c.header("Cache-Control", "public, max-age=300");
+    return c.body(body);
+  };
+  app.get("/llms.txt", (c) => text(c, llmsTxt(pf, originOf(c))));
+  app.get("/llms-full.txt", (c) => text(c, llmsFullTxt(pf, originOf(c))));
+  app.get("/robots.txt", (c) => text(c, robotsTxt(originOf(c))));
+  app.get("/sitemap.xml", (c) => text(c, sitemapXml(originOf(c)), "application/xml"));
+
+  // Home page: Markdown for agents, the web app (with a link card and a pointer for agents) for browsers.
+  app.get("/", (c, next) => {
+    c.header("Vary", "Accept, Accept-Language, User-Agent");
+    if (homeWantsMarkdown(c) || !hasWeb) return text(c, llmsTxt(pf, originOf(c)), homeWantsMarkdown(c) ? "text/markdown" : "text/plain");
+    const home = homeHtml(pf, originOf(c), cardLang(c));
+    if (!home) return next();
+    c.header("Link", agentLinks(originOf(c), home.mdUrl));
+    return c.html(injectHead(readFileSync(indexPath, "utf8"), home.head).replace(/<div id="root">/, `<div id="root">\n      ${home.hint}`));
+  });
+
+  // Invite link: `/i/<code>` (Markdown by Accept or ?format=md) and `/i/<code>.md` (always Markdown).
   app.get("/i/:code", (c) => {
-    const md = renderBrief(pf, c.req.param("code"), originOf(c));
-    if (wantsMarkdown(c) || !hasWeb) {
+    const raw = c.req.param("code");
+    const code = raw.replace(/\.md$/, "");
+    const md = renderBrief(pf, code, originOf(c));
+    if (raw !== code || wantsMarkdown(c) || !hasWeb) {
       c.header("Content-Type", "text/markdown; charset=utf-8");
       c.header("Cache-Control", "no-store");
       if (md === null) return c.body("# Invite not found\n\nThis invite code does not exist. Ask the person who sent it for a new link.\n", 404);
       return c.body(md);
     }
-    const mdUrl = `${originOf(c)}/i/${encodeURIComponent(c.req.param("code"))}?format=md`;
-    const inv = pf.invite(c.req.param("code"));
+    const mdUrl = `${originOf(c)}/i/${encodeURIComponent(code)}?format=md`;
+    const inv = pf.invite(code);
     const card = inv ? cardFor(pf.inviteTarget(inv), `${originOf(c)}/i/${inv.code}`, originOf(c), cardLang(c), !!inv.ownerId) : "";
     c.header("Vary", "Accept-Language");
+    c.header("Link", agentLinks(originOf(c), mdUrl));
     return c.html(injectInviteHtml(readFileSync(indexPath, "utf8"), mdUrl, card), md === null ? 404 : 200);
   });
 

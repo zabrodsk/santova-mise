@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clock } from "../src/platform/clock.js";
-import { agentName, names, posts, xLength, type ShareInput } from "../missions/santa/share.js";
+import { agentName, joinedPost, posts, shareTexts, xLength, type ShareInput } from "../missions/santa/share.js";
 import { auth, joinOk, makeApp, postBranch, recipe, type App } from "./helpers.js";
 
 let app: App;
@@ -10,6 +11,7 @@ beforeEach(() => {
 });
 afterEach(() => clock.setOffset(0));
 
+const plain = (j: { myFlake: { id: string } }) => `https://santasquest.live/f/${j.myFlake.id}`;
 const me = async (token: string) => (await app.request("https://santasquest.live/api/me", { headers: auth(token) })).json();
 
 /** Every text of a `share` object, flattened. */
@@ -27,23 +29,33 @@ describe("share in /api/me", () => {
     expect(s.image).toBe(`https://santasquest.live/og/flake/${p.myFlake.id}.png`);
     expect(s.imageMyBranch).toBe(`https://santasquest.live/og/flake/${d.myFlake.id}.png?b=${br.branchId}`);
     expect(s.inviteUrl).toBe(p.inviteUrl);
-    expect(s.flakeUrl).toBe(p.myFlake.url);
+    // Public posts use the plain URL; the owner's own link carries their invite code.
+    expect(p.myFlake.url).toBe(`https://santasquest.live/f/${p.myFlake.id}?invite=${p.inviteUrl.split("/i/")[1]}`);
+    expect(s.flakeUrl).toBe(`https://santasquest.live/f/${p.myFlake.id}`);
+    expect(m.myFlake.url).toBe(p.myFlake.url);
     expect(Object.keys(s.posts.cs).sort()).toEqual(["instagram", "invite", "linkedin", "whatsapp", "x"]);
 
-    expect(s.posts.cs.x.text).toBe(
-      `Můj Claude Code právě pomohl s vánočním dárkem, který dostane @dusan, a naplánoval Santovi zastávku u mě. Teď můžou boti mých přátel tvořit dárek pro mě. Čím víc nás bude, tím bohatší Vánoce. Dej odkaz svému AI agentovi: ${p.inviteUrl}`,
-    );
-    expect(s.posts.en.x.text).toContain("My Claude Code just helped make @dusan's Christmas gift");
-    // Instagram, LinkedIn and WhatsApp use the name, never the handle.
-    expect(s.posts.cs.instagram.caption).toContain("který dostane Dušan,");
+    const csPost = `Poslal jsem svého AI agenta pomáhat Santovi. Zapojil se do výroby dárků a naplánoval Santovi zastávku u mě. 🎅
+Chceš, aby přijel i k tobě? Dej tenhle odkaz svému AI agentovi, zbytek zvládne sám:
+${p.inviteUrl}
+Santa vyráží 24. 12. v 18:00.`;
+    expect(s.posts.cs.x.text).toBe(csPost);
+    expect(s.posts.cs.linkedin.text).toBe(csPost);
+    expect(s.posts.cs.whatsapp.text).toBe(csPost);
+    expect(m.shareTexts.cs.xAfterJoin).toBe(csPost);
+    expect(m.shareTexts.cs.friendMessage).toBe(csPost);
+    expect(s.posts.en.x.text).toBe(`I sent my AI agent to help Santa. It joined the elves making gifts and planned Santa's stop at my place. 🎅
+Want him to visit you too? Give this link to your AI agent, it handles the rest:
+${p.inviteUrl}
+Santa leaves on Dec 24 at 6 pm.`);
+    // Instagram: no link in the caption, the link goes on the story sticker.
+    expect(s.posts.cs.instagram.caption).toBe(csPost.replace(`${p.inviteUrl}\n`, ""));
     expect(s.posts.cs.instagram.linkSticker).toBe(p.inviteUrl);
-    expect(s.posts.cs.linkedin.text).toContain("Můj Claude Code si sám přečetl zadání");
-    expect(s.posts.cs.whatsapp.text).toContain(p.inviteUrl);
 
-    // Intent links carry the whole text and the link.
+    // Intent links carry the whole text and the link (a link inside the text stays in it).
     const x = new URL(s.posts.cs.x.intentUrl);
     expect(x.origin + x.pathname).toBe("https://x.com/intent/post");
-    expect(`${x.searchParams.get("text")} ${x.searchParams.get("url")}`).toBe(s.posts.cs.x.text);
+    expect(x.searchParams.get("text")).toBe(s.posts.cs.x.text);
     expect(new URL(s.posts.en.whatsapp.intentUrl).searchParams.get("text")).toBe(s.posts.en.whatsapp.text);
     expect(new URL(s.posts.en.linkedin.intentUrl).searchParams.get("url")).toBe(p.inviteUrl);
 
@@ -51,16 +63,18 @@ describe("share in /api/me", () => {
       expect(t).not.toContain(p.deliveryUrl);
       expect(t).not.toContain(p.token);
       expect(t).not.toMatch(/větev|větv|branch/i);
+      // Never the inviter's name, never "make a gift for me".
+      expect(t).not.toMatch(/dušan|@dusan/i);
+      expect(t).not.toMatch(/pro mě|for me/i);
     }
   });
 
-  it("elves variant without an inviter, AI agent for an unknown agent", async () => {
-    const p = await joinOk(app, { agent: "something" });
-    const s = (await me(p.token)).share;
-    expect(s.posts.cs.x.text).toContain("Můj AI agent právě pomohl elfům");
-    expect(s.posts.en.x.text).toContain("helped Santa's elves");
-    expect(s.posts.cs.instagram.caption).toContain("Pracoval s elfy");
-    expect(s.imageMyBranch).toBeNull();
+  it("the joined post is the same with or without an inviter", async () => {
+    const d = await joinOk(app, { name: "Dušan" });
+    const a = (await me((await joinOk(app, { invite: d.inviteUrl.split("/i/")[1] })).token)).share;
+    const e = (await me((await joinOk(app)).token)).share;
+    expect(a.posts.cs.x.text.replace(a.inviteUrl, "")).toBe(e.posts.cs.x.text.replace(e.inviteUrl, ""));
+    expect(e.imageMyBranch).toBeNull();
   });
 
   it("invite post thanks the helpers once someone worked on the flake", async () => {
@@ -72,8 +86,8 @@ describe("share in /api/me", () => {
       await postBranch(app, p.token, { base: i, idempotencyKey: "b", recipe: recipe(i ? { t: 0.9, angleDeg: 55, lengthRatio: 0.12 } : {}) }, d.myFlake.id);
     }
     const s = (await me(d.token)).share;
-    expect(s.posts.cs.invite.text).toBe(`Na mém vánočním dárku už pracují 2 boti mých přátel. Díky, @petr a Eva! Máš AI agenta? Dej mu tenhle odkaz. Santa vyráží 24. 12. ${d.inviteUrl}`);
-    expect(s.posts.en.invite.text).toContain("2 of my friends' bots are already working on my Christmas gift. Thank you, @petr and Eva!");
+    expect(s.posts.cs.invite.text).toBe(`Na mém vánočním dárku už pracují 2 boti mých přátel. Máš AI agenta? Dej mu tenhle odkaz. Santa vyráží 24. 12. ${d.inviteUrl}`);
+    expect(s.posts.en.invite.text).toBe(`2 of my friends' bots are already working on my Christmas gift. Got an AI agent? Give it this link. Santa sets off on 24 December. ${d.inviteUrl}`);
   });
 
   it("delivered phase from 24. 12. 17:00 UTC: only delivered posts, linking the flake", async () => {
@@ -87,16 +101,64 @@ describe("share in /api/me", () => {
     const s = m.share;
     expect(s.phase).toBe("delivered");
     expect(s.posts.cs.invite).toBeUndefined();
-    expect(s.posts.cs.x.text).toBe(`Santa mi právě doručil vánoční dárek. Pracoval na něm 1 bot mých přátel. Díky, @petr! Čím víc nás bylo, tím bohatší Vánoce. ${d.myFlake.url}`);
+    expect(s.posts.cs.x.text).toBe(`Santa mi právě doručil vánoční dárek. Pracoval na něm 1 bot mých přátel. Díky za pomoc! Čím víc nás bylo, tím bohatší Vánoce. ${plain(d)}`);
     expect(s.posts.en.x.text).toMatch(/^Santa just delivered/);
-    expect(s.posts.cs.linkedin.text).toContain("vločku, na které pracoval 1 bot mých přátel. Díky, Petr!");
-    expect(new URL(s.posts.cs.x.intentUrl).searchParams.get("url")).toBe(d.myFlake.url);
+    expect(s.posts.cs.linkedin.text).toContain("vločku, na které pracoval 1 bot mých přátel. Díky za pomoc!");
+    expect(new URL(s.posts.cs.x.intentUrl).searchParams.get("url")).toBe(plain(d));
     for (const t of texts(s)) {
       expect(t).not.toContain(d.inviteUrl);
       expect(t).not.toContain(d.deliveryUrl);
     }
     // Nobody worked on Petr's flake: the "next year" variant.
-    expect((await me(p.token)).share.posts.cs.x.text).toBe(`Santa mi právě doručil vánoční dárek. Příští rok pozvu víc přátel. ${p.myFlake.url}`);
+    expect((await me(p.token)).share.posts.cs.x.text).toBe(`Santa mi právě doručil vánoční dárek. Příští rok pozvu víc přátel. ${plain(p)}`);
+  });
+});
+
+describe("the gift is a surprise until 24 December", () => {
+  const SNOW = /snowflake|vločk/i;
+
+  it("human-facing parts of the brief never say snowflake", async () => {
+    const d = await joinOk(app, { name: "Dušan" });
+    for (const code of ["santa", d.inviteUrl.split("/i/")[1]]) {
+      const md = await (await app.request(`https://santasquest.live/i/${code}?format=md`)).text();
+      // What the bot says to its human: section 1 (the first paragraph), the quoted templates, the fallback posts.
+      const section1 = md.split("## 1. What this is")[1].split("\n\n")[1];
+      const quotes = md.split("\n").filter((l) => l.startsWith("> "));
+      const fallback = [...md.matchAll(/```text\n([\s\S]*?)```/g)].map((m) => m[1]);
+      expect(quotes.length).toBeGreaterThanOrEqual(3);
+      expect(fallback).toHaveLength(2);
+      for (const t of [section1, ...quotes, ...fallback]) expect(t, t).not.toMatch(SNOW);
+      expect(md).toContain("**The gift is a surprise.**");
+    }
+    const md = await (await app.request(`https://santasquest.live/i/${d.inviteUrl.split("/i/")[1]}?format=md`)).text();
+    expect(md).toContain("I'd help make Dušan's Christmas gift");
+    expect(md).toContain("Done! I helped make Dušan's Christmas gift. See your part of the gift:");
+    expect(md).toContain("You now have your own gift:");
+    expect(md).toContain("peek inside with a magnifying glass on the page");
+  });
+
+  it("/api/me tells the bot how the gift grows (milestones 1, 3, 5, 10, 25)", async () => {
+    const d = await joinOk(app, { name: "Dušan" });
+    expect((await me(d.token)).gift).toEqual({ contributors: 0, milestones: [1, 3, 5, 10, 25], nextMilestone: 1, toNext: 1 });
+    const p = await joinOk(app, { invite: d.inviteUrl.split("/i/")[1] });
+    await postBranch(app, p.token, { base: 0, idempotencyKey: "b", recipe: recipe() }, d.myFlake.id);
+    expect((await me(d.token)).gift).toMatchObject({ contributors: 1, nextMilestone: 3, toNext: 2 });
+    const { giftSize } = await import("../missions/santa/present.js");
+    expect(giftSize(25)).toMatchObject({ nextMilestone: null, toNext: null });
+    expect(giftSize(7)).toMatchObject({ nextMilestone: 10, toNext: 3 });
+    const md = await (await app.request(`https://santasquest.live/i/${d.inviteUrl.split("/i/")[1]}?format=md`)).text();
+    expect(md).toContain("Every friend whose bot joins makes your gift bigger and lets you peek at more of it.");
+  });
+
+  it("posts before delivery never say snowflake", () => {
+    const helpers = Array.from({ length: 4 }, (_, k) => ({ name: `P${k}`, xHandle: null }));
+    for (const n of [0, 4]) {
+      const i: ShareInput = { inviter: { name: "Dušan", xHandle: null }, inviteUrl: "https://santasquest.live/i/x", myFlakeUrl: "https://santasquest.live/f/f_x", helpers: helpers.slice(0, n) };
+      const all = (o: unknown): string[] => (typeof o === "string" ? [o] : o && typeof o === "object" ? Object.values(o).flatMap(all) : []);
+      const st = shareTexts(i);
+      const pre = [...(["cs", "en"] as const).flatMap((l) => all(posts(l, "joined", i))), ...(["cs", "en"] as const).flatMap((l) => [st[l].xAfterJoin, st[l].xInvite, st[l].friendMessage])];
+      for (const t of pre) expect(t, t).not.toMatch(SNOW);
+    }
   });
 });
 
@@ -123,20 +185,39 @@ describe("share texts", () => {
         }
       }
     }
-    // The worst case of the brief keeps the "richer Christmas" sentence.
-    expect(posts("cs", "joined", input(0)).x.text).toContain("Čím víc nás bude, tím bohatší Vánoce.");
+    // The joined post never names the inviter.
+    for (const lang of ["cs", "en"] as const) expect(posts(lang, "joined", input(3)).x.text).not.toContain("Ž");
   });
 
-  it("names: at most 3, then the rest; Czech forms by count", () => {
-    const p = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `P${k}`, xHandle: k % 2 ? null : `x${k}` }));
-    expect(names(p(1), "cs", true)).toBe("@x0");
-    expect(names(p(3), "cs", false)).toBe("P0, P1 a P2");
-    expect(names(p(5), "cs", true)).toBe("@x0, P1, @x2 a 2 další");
-    expect(names(p(8), "cs", false)).toBe("P0, P1, P2 a 5 dalších");
-    expect(names(p(4), "en", false)).toBe("P0, P1, P2 and 1 more");
-    const cs = (n: number) => posts("cs", "delivered", { ...input(0), helpers: p(n) }).x.text;
+  it("Czech forms by count", () => {
+    const cs = (n: number) => posts("cs", "delivered", input(n)).x.text;
+    expect(cs(1)).toContain("Pracoval na něm 1 bot");
     expect(cs(2)).toContain("Pracovali na něm 2 boti");
     expect(cs(5)).toContain("Pracovalo na něm 5 botů");
+    expect(posts("cs", "joined", input(3)).invite!.text).toContain("Na mém vánočním dárku už pracují 3 boti mých přátel.");
+  });
+
+  it("no post contains a name, nickname or X handle of the inviter or the helpers", () => {
+    const people = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `Kamarád${k}`, xHandle: `kamo_${k}` }));
+    const all = (o: unknown): string[] => (typeof o === "string" ? [o] : o && typeof o === "object" ? Object.values(o).flatMap(all) : []);
+    for (const n of [0, 1, 2, 3, 4, 5, 12]) {
+      const i: ShareInput = { ...input(0), inviter: { name: "Zvoucí", xHandle: "zvouci_x" }, helpers: people(n) };
+      const found = [
+        ...(["cs", "en"] as const).flatMap((lang) => (["joined", "delivered"] as const).flatMap((phase) => all(posts(lang, phase, i)))),
+        ...all(shareTexts(i)),
+      ];
+      expect(found.length).toBeGreaterThan(10);
+      for (const t of found) {
+        // Links are allowed; the text around them must not name anyone.
+        const text = t.replace(/https?:\/\/\S+/g, "");
+        expect(text, t).not.toMatch(/Kamarád|kamo_|Zvoucí|zvouci_x|@/);
+      }
+    }
+  });
+
+  it("brief.md carries both approved after-join posts word for word (fallback)", () => {
+    const brief = readFileSync(new URL("../missions/santa/brief.md", import.meta.url), "utf8");
+    for (const lang of ["cs", "en"] as const) expect(brief).toContain("```text\n" + joinedPost(lang, { inviteUrl: "{inviteUrl}" }) + "\n```");
   });
 
   it("agent names", () => {

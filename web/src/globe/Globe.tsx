@@ -96,6 +96,10 @@ export interface GlobeProps {
   autoFollow?: boolean
   /** stav letu pro panel trackeru (asi 2× za sekundu) */
   onTrack?: (info: TrackInfo) => void
+  /** glóbus uprostřed dlouhé stránky: kolečko a jeden prst posouvají stránku, mapu ovládá Ctrl + kolečko nebo dva prsty */
+  embedded?: boolean
+  /** výchozí přiblížení tak, aby koule zabrala tento díl kratší strany rámečku (0–1) */
+  fit?: number
   className?: string
 }
 
@@ -129,6 +133,13 @@ function stopsGeoJSON(route: Route, names: Map<string, StopName>): FeatureCollec
       geometry: { type: 'Point', coordinates: [lon, lat] },
     })),
   }
+}
+
+/** Přiblížení, při kterém má koule průměr `fit` × kratší strana rámečku (poloměr koule = 512 · 2^zoom / 2π). */
+function fitView<T extends { zoom: number }>(view: T, el: HTMLElement, fit?: number): T {
+  if (!fit) return view
+  const side = Math.min(el.clientWidth, el.clientHeight)
+  return { ...view, zoom: Math.max(0.5, Math.log2((Math.PI * fit * side) / 512)) }
 }
 
 function initialView(width: number, focus?: LngLat | null) {
@@ -214,7 +225,7 @@ export default function Globe(props: GlobeProps) {
     if (!TOKEN || !box.current) return
     mapboxgl.accessToken = TOKEN
     const width = box.current.clientWidth
-    const view = initialView(width, latest.current.focus)
+    const view = fitView(initialView(width, latest.current.focus), box.current, latest.current.fit)
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const compact = () => (box.current?.clientWidth ?? 1000) < 600
     const map = new mapboxgl.Map({
@@ -229,6 +240,7 @@ export default function Globe(props: GlobeProps) {
       antialias: true,
       attributionControl: false,
       logoPosition: 'bottom-left',
+      cooperativeGestures: latest.current.embedded === true,
     })
     mapRef.current = map
     map.addControl(new mapboxgl.AttributionControl({ compact: true }), 'bottom-right')
@@ -718,7 +730,7 @@ export default function Globe(props: GlobeProps) {
     setInside(null)
     const map = mapRef.current
     if (!map) return
-    const v = initialView(map.getContainer().clientWidth, latest.current.focus)
+    const v = fitView(initialView(map.getContainer().clientWidth, latest.current.focus), map.getContainer(), latest.current.fit)
     map.flyTo({ ...v, pitch: 0, bearing: 0, duration: 2400, essential: true })
   }, [])
   const flakeSegs = useMemo<Seg[] | null>(() => props.elvesFlake?.branches.flatMap((b) => b.segs) ?? null, [props.elvesFlake])
@@ -794,7 +806,7 @@ export default function Globe(props: GlobeProps) {
           {t.rideAboard}
         </button>
       </div>
-      {mode === 'free' && navHint && !inside && (
+      {mode === 'free' && navHint && !inside && !props.embedded && (
         <p className="globe-hint globe-hint--nav" role="note">
           {t.navHint}
         </p>

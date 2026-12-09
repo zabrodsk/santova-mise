@@ -2,7 +2,7 @@
    Barvy jen přes tokeny, aby přepnutí den/noc (<html data-phase>) fungovalo všude. */
 
 html { background: var(--c-bg); transition: background-color var(--t-phase) var(--ease-in-out); }
-html, body { overflow-x: hidden; }
+html, body { overflow-x: clip; } /* clip: nevytváří posuvný kontejner, sticky lišta funguje */
 body { min-height: 100vh; }
 #root { position: relative; z-index: 1; }
 a { color: inherit; }
@@ -153,8 +153,6 @@ h1, h2, p { margin: 0; }
 .kicker { margin: 0; font-size: var(--fs-small); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--c-text-muted); }
 .mission__copy { gap: var(--s-4); }
 .mission__copy .t-lead { margin: 0; }
-.mission__hint, .mission__noagent { margin: 0; color: var(--c-text-muted); }
-.mission__live { margin: 0; padding-left: var(--s-3); border-left: 2px solid var(--c-ribbon); }
 .mission__status { display: grid; gap: var(--s-5); max-width: 36rem; align-content: start; }
 .home-cta { max-width: 36rem; }
 .home-cta .copy .btn { white-space: nowrap; }
@@ -168,15 +166,6 @@ h1, h2, p { margin: 0; }
 
 .home { padding-bottom: var(--s-9); }
 .home-section { display: grid; gap: var(--s-6); padding-block: var(--s-8); border-top: 1px solid var(--c-line); }
-.why { display: grid; gap: var(--s-6) var(--s-8); }
-.why__item { display: grid; gap: var(--s-2); align-content: start; }
-.why__item p { margin: 0; color: var(--c-text-muted); max-width: 34em; }
-@media (min-width: 720px) { .why { grid-template-columns: 1fr 1fr; } }
-.home-claim { display: grid; gap: var(--s-4); padding-top: var(--s-6); border-top: 1px solid var(--c-line); }
-.home-claim .t-h2 { margin: 0; }
-.home-steps { max-width: 48rem; }
-.home-steps li { align-items: flex-start; }
-.home-steps li span { line-height: 1.5; }
 .faq { max-width: 48rem; border-top: 1px solid var(--c-line); }
 .faq details { border-bottom: 1px solid var(--c-line); }
 .faq summary {
@@ -189,8 +178,6 @@ h1, h2, p { margin: 0; }
 .faq summary:hover { color: var(--c-ribbon); }
 .faq details p { margin: 0 0 var(--s-4); color: var(--c-text-muted); max-width: 40em; overflow-wrap: anywhere; }
 .home-closing { justify-items: start; }
-.home-closing .t-lead, .home-closing .t-small { margin: 0; }
-.home-closing .home-cta { width: 100%; }
 /* mobil: sloupec mřížky nesmí růst podle nezalomitelného tlačítka */
 @media (max-width: 959px) { .mission { grid-template-columns: minmax(0, 1fr); } }
 .home-cta .copy__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -202,7 +189,7 @@ h1, h2, p { margin: 0; }
 .agents span + span::before { content: none; }
 /* dlouhý odkaz (santasquest.live/i/santa) nesmí rozšířit mřížku: pole s odkazem má nulovou min-content šířku */
 .home-cta .copy__value { width: 0; }
-.mission__copy, .mission__status, .home-section, .home-claim { grid-template-columns: minmax(0, 1fr); }
+.mission__copy, .mission__status, .home-section { grid-template-columns: minmax(0, 1fr); }
 
 /* zpráva pro agenta: celý kopírovaný text je vidět (vždy anglicky) */
 .msgcopy { display: grid; gap: var(--s-3); max-width: 36rem; min-width: 0; }
@@ -210,3 +197,67 @@ h1, h2, p { margin: 0; }
   margin: 0; padding: var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-surface-2);
   font-size: var(--fs-ui); line-height: 1.5; color: var(--c-text); white-space: pre-line; overflow-wrap: anywhere; text-align: left;
 }
+
+/* úvod: jedna věta, zpráva s popiskem, jeden řádek důvěry */
+.hero-cta { display: grid; gap: var(--s-3); max-width: 36rem; min-width: 0; margin-top: var(--s-2); }
+.msgcopy__heading { margin: 0; font-size: var(--fs-small); font-weight: 600; color: var(--c-text); }
+.mission__meta { margin: 0; color: var(--c-text-muted); }
+
+/* jak to funguje: čtyři kroky v řadě, číslo stuhou */
+.how { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-6); }
+.how__step { display: grid; gap: var(--s-2); align-content: start; padding-top: var(--s-4); border-top: 2px solid var(--c-line); }
+.how__step:first-child { border-top-color: var(--c-ribbon); }
+.how__num { font: 400 var(--fs-h1)/1 var(--font-display); color: var(--c-ribbon); font-variant-numeric: var(--num); }
+.how__step p { margin: 0; color: var(--c-text-muted); max-width: 28em; }
+@media (min-width: 720px) { .how { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-7) var(--s-6); } }
+@media (min-width: 1100px) { .how { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.home-closing { gap: var(--s-5); }
+
+/* ── Dárek jako překvapení do 24. 12.: krabice, jedna stuha s mašlí, lupa ── */
+.gift-peek-wrap { display: grid; justify-items: center; gap: var(--s-3); width: 100%; }
+.gift-peek {
+  position: relative; width: calc(min(100%, 440px) * var(--gift-scale, 1)); aspect-ratio: 1; border-radius: var(--r-sm);
+  transition: width var(--t-slow, .4s) ease;
+  background: var(--c-surface); border: 1px solid var(--c-line); box-shadow: var(--shadow-2);
+  cursor: none; user-select: none; -webkit-user-select: none; outline: none; overflow: visible;
+}
+.gift-peek:focus-visible { box-shadow: var(--shadow-2), 0 0 0 3px color-mix(in srgb, var(--c-ribbon) 35%, transparent); }
+/* stuha křížem přes krabici */
+.gift-peek__ribbon::before, .gift-peek__ribbon::after { content: ""; position: absolute; background: var(--c-ribbon); }
+.gift-peek__ribbon::before { left: calc(50% - 3.5%); width: 7%; top: 0; bottom: 0; }
+.gift-peek__ribbon::after { top: calc(50% - 3.5%); height: 7%; left: 0; right: 0; }
+.gift-peek__bow { position: absolute; left: 50%; top: 50%; width: 30%; transform: translate(-50%, -58%); pointer-events: none; filter: drop-shadow(0 2px 3px rgb(35 38 43 / 0.18)); }
+/* pohled dovnitř: skutečná vločka, zvětšená a oříznutá na kruh lupy */
+.gift-peek__inside { position: absolute; inset: 0; background: var(--c-surface); pointer-events: none; overflow: hidden; border-radius: var(--r-sm); }
+.gift-peek__flake { position: absolute; inset: 0; }
+.gift-peek__flake .flake { width: 100%; max-width: none; }
+.gift-peek__lens {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  border: 2px solid var(--c-ink); box-shadow: 0 6px 18px rgb(35 38 43 / 0.18), inset 0 0 0 4px rgb(255 255 255 / 0.55);
+}
+/* rukojeť lupy */
+.gift-peek__lens::after {
+  content: ""; position: absolute; width: 38%; height: 6px; border-radius: 3px; background: var(--c-ink);
+  left: 88%; top: 88%; transform-origin: 0 50%; transform: rotate(45deg);
+}
+/* úrovně dárku (1, 3, 5, 10, 25 přátel): mašle → proužek na stuze → víko → větší mašle → visačka */
+:is(.gift-peek--l2, .gift-peek--l3, .gift-peek--l4, .gift-peek--l5) .gift-peek__ribbon::before { background: linear-gradient(90deg, var(--c-ribbon) 14%, rgb(255 255 255 / .55) 14% 20%, var(--c-ribbon) 20% 80%, rgb(255 255 255 / .55) 80% 86%, var(--c-ribbon) 86%); }
+:is(.gift-peek--l2, .gift-peek--l3, .gift-peek--l4, .gift-peek--l5) .gift-peek__ribbon::after { background: linear-gradient(180deg, var(--c-ribbon) 14%, rgb(255 255 255 / .55) 14% 20%, var(--c-ribbon) 20% 80%, rgb(255 255 255 / .55) 80% 86%, var(--c-ribbon) 86%); }
+.gift-peek__lid { position: absolute; left: 0; right: 0; top: 18%; border-top: 1px solid var(--c-line); box-shadow: 0 1px 0 rgb(255 255 255 / .7); }
+:is(.gift-peek--l4, .gift-peek--l5) .gift-peek__bow { width: 38%; }
+.gift-peek__tag {
+  position: absolute; left: 57%; top: 55%; width: 11%; aspect-ratio: 3 / 4; transform: rotate(-14deg); pointer-events: none;
+  background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 3px 3px 6px 6px; box-shadow: 0 2px 4px rgb(35 38 43 / .12);
+}
+.gift-peek__tag::before { content: ""; position: absolute; left: 50%; top: 12%; width: 18%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; border: 1px solid var(--c-ribbon); }
+.gift-page__next { margin: 0; color: var(--c-text-muted); }
+.gift-peek__hint { margin: 0; font-size: var(--fs-small); color: var(--c-text-muted); letter-spacing: .04em; transition: opacity var(--t-slow, .4s) ease; }
+.gift-peek__hint.is-gone { opacity: 0; }
+@media (pointer: coarse) { .gift-peek { cursor: default; touch-action: none; } }
+
+.gift-page__copy { display: grid; gap: var(--s-3); }
+.gift-page__copy .t-lead, .gift-page__count, .gift-page__note { margin: 0; }
+.gift-page__count { font: 400 var(--fs-h2)/var(--lh-head) var(--font-display); color: var(--c-text); }
+.invite__gift { display: grid; gap: var(--s-3); justify-items: center; text-align: center; }
+.invite__gift p { margin: 0; }
+.invite__gift .gift-page__count { font-size: 1.375rem; }

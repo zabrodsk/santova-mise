@@ -11,6 +11,11 @@ export default defineConfig({
     proxy: {
       '/api': target,
       '/og': target,
+      // vstupy pro AI agenty a roboty obsluhuje server
+      '/llms.txt': target,
+      '/llms-full.txt': target,
+      '/robots.txt': target,
+      '/sitemap.xml': target,
       // /i/:code: Markdown pro boty obsluhuje server, prohlížeč (Accept: text/html) dostane SPA.
       '/i': {
         target,

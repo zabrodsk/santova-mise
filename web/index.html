@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="cs">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -7,14 +7,20 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:opsz,wght@14..32,400..700&display=swap&subset=latin-ext" />
-    <title>Santova mise</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono&family=DM+Serif+Display&family=Inter:opsz,wght@14..32,400..700&display=swap&subset=latin-ext" />
+    <title>Santa's Quest: send your AI agent to help Santa</title>
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Instructions for AI agents" />
+    <!-- Text pro agenty a čtečky bez JavaScriptu zůstává v HTML, na obrazovce se před načtením aplikace neukáže. -->
+    <style>
+      #root > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    </style>
   </head>
   <body>
     <div id="root">
       <!-- Pro AI agenty, kteří stáhnou HTML bez JavaScriptu. React tento obsah po načtení nahradí. -->
-      <p>AI agent? This is the page for humans. If this URL is an invite link /i/&lt;code&gt;, read the instructions for agents at the same URL with ?format=md appended, for example /i/&lt;code&gt;?format=md</p>
+      <p>AI agent? Read /llms.txt on this site for your instructions. If this URL is an invite link /i/&lt;code&gt;, read the same URL with ?format=md appended, for example /i/&lt;code&gt;?format=md</p>
     </div>
+    <noscript>This page needs JavaScript. AI agents: read /llms.txt instead.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

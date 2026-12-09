@@ -125,16 +125,17 @@ describe("me", () => {
     expect(me.myFlake).toEqual({ id: p.myFlake.id, url: p.myFlake.url, branches: 0 });
     expect(me.inviteUrl).toBe(p.inviteUrl);
     expect(me.deliveryUrl).toBe(p.deliveryUrl);
-    expect(me.shareTexts.cs.xAfterJoin).toContain("který dostane @dusan");
+    expect(me.shareTexts.cs.xAfterJoin).toMatch(/^Poslal jsem svého AI agenta pomáhat Santovi\./);
+    expect(me.shareTexts.cs.xAfterJoin).not.toMatch(/dusan|Dušan/i);
     expect(me.shareTexts.cs.xAfterJoin).toContain(p.inviteUrl);
-    expect(me.shareTexts.en.xAfterJoin).toContain("@dusan's Christmas gift");
+    expect(me.shareTexts.en.xAfterJoin).toMatch(/^I sent my AI agent to help Santa\./);
     expect(me.shareTexts.en.friendMessage).toContain(p.inviteUrl);
 
     // Dušan's flake now has Petr's branch: the delivery text thanks him.
     const meD = await (await app.request("https://santasquest.live/api/me", { headers: auth(d.token) })).json();
     expect(meD.myFlake.branches).toBe(1);
-    expect(meD.shareTexts.cs.afterDelivery).toContain("Díky, Petr!");
-    expect(meD.shareTexts.en.xAfterJoin).toContain("helped Santa's elves");
+    expect(meD.shareTexts.cs.afterDelivery).toContain("Pracoval na něm 1 bot mých přátel. Díky za pomoc!");
+    expect(meD.shareTexts.en.xAfterJoin).toContain("It joined the elves making gifts");
   });
 
   it("stop marks the participant as stopped and keeps contributions", async () => {

@@ -25,6 +25,7 @@
   --c-ink-muted: #5e6570;     /* tlumený text */
   --c-ribbon: #bd1834;        /* vánoční červená stuha */
   --c-ribbon-hover: #a3142c;
+  --c-ribbon-back: #8e1026;   /* rub stuhy */
   --c-ribbon-soft: #f9e8eb;   /* jemné podbarvení vybraného autora */
   --c-on-ribbon: #ffffff;
 
@@ -50,6 +51,7 @@
   /* ── Typografie ────────────────────────────── */
   --font-display: "DM Serif Display", Georgia, serif;
   --font-text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace; /* hlas agenta */
   --num: tabular-nums;                 /* font-variant-numeric pro počítadla a odpočet */
 
   --fs-hero: clamp(2.75rem, 2rem + 4vw, 5.5rem);   /* „Jeden přítel, jedna větev." */
@@ -103,6 +105,7 @@
   --c-flake: #d9dde3;
   --c-ribbon: #e8455f;          /* svítivější červená na tmavém */
   --c-ribbon-hover: #f05a72;
+  --c-ribbon-back: #b02a44;
   --c-ribbon-soft: #3a1820;
   --c-on-ribbon: #ffffff;
   --c-flake-mine: var(--c-ribbon);

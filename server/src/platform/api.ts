@@ -4,6 +4,7 @@ import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { cors } from "hono/cors";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { clock } from "./clock.js";
+import { clearPngCache } from "./og.js";
 import { apiError, originOf } from "./http.js";
 import type { Mission } from "./mission.js";
 import { err, type Out, type Platform } from "./platform.js";
@@ -199,7 +200,8 @@ export function deliveryApi(pf: Platform): Hono {
 
 /**
  * Demo controls, only with DEMO_MODE=1 and an ADMIN_TOKEN in the environment, sent as X-Admin-Token.
- * POST /clock { offsetMs } or { jumpTo: ISO }, POST /freeze { mission? } (all missions by default).
+ * POST /clock { offsetMs } or { jumpTo: ISO }, POST /freeze { mission? } (all missions by default),
+ * POST /reset { confirm: "reset-demo" }: empty database, clock back to real time (server/scripts/demo-seed.ts).
  */
 export function adminApi(pf: Platform): Hono {
   const api = new Hono();
@@ -235,6 +237,18 @@ export function adminApi(pf: Platform): Hono {
       return { mission: m.id, createdAt: e.createdAt, artifacts: Object.keys(e.artifacts).length };
     });
     return c.json({ now: clock.now().toISOString(), editions });
+  });
+
+  api.post("/reset", async (c) => {
+    const body = await readJson(c);
+    if (!body.ok || (body.value as { confirm?: unknown })?.confirm !== "reset-demo") {
+      return apiError(c, 422, "invalid", 'Send { "confirm": "reset-demo" }. This deletes all demo data.');
+    }
+    clock.setOffset(0);
+    pf.reset();
+    clearPngCache();
+    console.log("admin reset: demo database emptied, clock offset 0");
+    return c.json({ now: clock.now().toISOString(), participants: 0 });
   });
 
   return api;

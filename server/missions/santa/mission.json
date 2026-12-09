@@ -44,10 +44,10 @@
   "briefVars": {
     "FLAKE_ID": "{{TARGET}}",
     "INVITER_SENTENCE": {
-      "invited": "{{INVITER}} invites you to help make their Christmas gift, a snowflake.",
-      "root": "You are invited to help Santa's elves with the Elf Village, the shared snowflake of Santa's Quest."
+      "invited": "{{INVITER}} invites you to help make their Christmas gift.",
+      "root": "You are invited to help Santa's elves with the Elf Village Christmas gift, the shared gift of Santa's Quest."
     },
-    "FLAKE_NAME": { "invited": "{{INVITER}}'s snowflake", "root": "the Elf Village snowflake" },
+    "FLAKE_NAME": { "invited": "{{INVITER}}'s Christmas gift", "root": "the Elf Village Christmas gift" },
     "INVITER_ASK": { "invited": "{{INVITER}} invited you to", "root": "You got an open invite to" }
   },
 

@@ -3,6 +3,7 @@
  * geometry engine in ../core/flake.ts. Roles (section 7), offer (8) and hints (9) are decided here.
  */
 import type { ApplyResult, ArtifactModule, Ctx, Person, ViewResult } from "../../../src/platform/types.js";
+import missionJson from "../mission.json" with { type: "json" };
 import { Flake, LIMITS, publicSegs, rng, roleFor, round3, type FreeSpot, type Recipe, type Role } from "../core/flake.js";
 
 interface Meta {
@@ -101,6 +102,10 @@ export function publicView(ctx: Ctx, s: FlakeState) {
     owner: ctx.artifact.owner ?? { name: ownerName(ctx), xHandle: null },
     version: f.version,
     maxRadius: Math.round(f.radius() * 1000) / 1000,
+    // The gift is wrapped until Santa departs; the web shows a peek through a magnifying glass until then.
+    contributors: f.count,
+    revealAt: REVEAL_AT,
+    revealed: revealed(ctx.now),
     branches: f.branches.map((b) => {
       const meta = s.meta.get(b.id);
       return { id: b.id, author: meta?.author ?? null, acceptedAt: meta?.acceptedAt ?? null, segs: publicSegs(b) };
@@ -195,30 +200,79 @@ export function cardLine(n: number, lang: string): string {
   return n === 1 ? "1 friend's bot is working on it" : `${n} friends' bots are working on it`;
 }
 
-/** Link card 1200 × 630 in the Červená stuha style: white, silver flake, the highlighted branch (?b=) in red. */
+/** The gift stays wrapped until Santa departs (mission.json delivery.at); then it is revealed. */
+export const REVEAL_AT = missionJson.delivery.at;
+export const revealed = (now: string) => new Date(now).getTime() >= new Date(REVEAL_AT).getTime();
+
+/** Lines of the flake mapped by (x, y) -> (cx + x * ppu, cy - y * ppu); `lwMax` caps the stroke width. */
+function flakeLines(f: Flake, pick: (id: string) => boolean, cx: number, cy: number, ppu: number, lwMax: number): string {
+  let out = "";
+  for (const b of f.branches) {
+    if (!pick(b.id)) continue;
+    for (const seg of publicSegs(b)) {
+      const lw = Math.min(lwMax, Math.max(0.8, (0.45 * seg[4] * ppu) / 48.5)).toFixed(2);
+      for (const [x1, y1, x2, y2] of copies(seg)) {
+        out += `<line x1="${(cx + x1 * ppu).toFixed(1)}" y1="${(cy - y1 * ppu).toFixed(1)}" x2="${(cx + x2 * ppu).toFixed(1)}" y2="${(cy - y2 * ppu).toFixed(1)}" stroke-width="${lw}"/>`;
+      }
+    }
+  }
+  return out;
+}
+
+/** Bow of the Červená stuha style (web/design/cervena-stuha/assets/bow.svg), 100 × 100. */
+const BOW =
+  '<path d="M50 46C40 26 14 24 16 40C18 54 40 54 50 46Z" fill="#BD1834"/><path d="M50 46C60 26 86 24 84 40C82 54 60 54 50 46Z" fill="#BD1834"/><path d="M50 46C42 36 27 33 25 40C33 39 42 41 50 46Z" fill="#8E1026"/><path d="M50 46C58 36 73 33 75 40C67 39 58 41 50 46Z" fill="#8E1026"/><path d="M46 50L34 84L41 80L45 88L52 52Z" fill="#BD1834"/><path d="M54 50L66 84L59 80L55 88L48 52Z" fill="#BD1834"/><rect x="43" y="40" width="14" height="13" rx="4" fill="#8E1026"/><rect x="45" y="41.5" width="10" height="10" rx="3" fill="#BD1834"/>';
+
+/**
+ * Before departure: a wrapped gift and a magnifying glass that shows a small magnified piece of the real
+ * flake (the highlighted branch ?b= when given). Nothing else of the flake is visible.
+ */
+function wrapped(f: Flake, highlight: string | null, reach: number): string {
+  // Lens over the lower right corner of the box.
+  const lx = 1000;
+  const ly = 395;
+  const lr = 105;
+  // Point of the flake in the lens centre: the highlighted branch, else a spot along the first arm.
+  let p: [number, number] = [0.5 * reach, 0.14 * reach];
+  if (highlight) {
+    const seg = publicSegs(f.get(highlight)!)[0];
+    p = [(seg[0] + seg[2]) / 2, (seg[1] + seg[3]) / 2];
+  }
+  const zoom = (1.7 * 255) / (1.05 * reach);
+  const cx = lx - p[0] * zoom;
+  const cy = ly + p[1] * zoom;
+  return `<defs><clipPath id="lens"><circle cx="${lx}" cy="${ly}" r="${lr}"/></clipPath></defs>
+<g>
+  <rect x="700" y="250" width="320" height="250" rx="10" fill="#F6F4F1" stroke="#23262B" stroke-width="3"/>
+  <rect x="688" y="205" width="344" height="58" rx="10" fill="#F6F4F1" stroke="#23262B" stroke-width="3"/>
+  <rect x="842" y="205" width="36" height="295" fill="#BD1834"/>
+  <g transform="translate(790 105) scale(1.4)">${BOW}</g>
+</g>
+<line x1="${lx + lr * 0.72}" y1="${ly + lr * 0.72}" x2="${lx + lr * 0.72 + 95}" y2="${ly + lr * 0.72 + 95}" stroke="#23262B" stroke-width="22" stroke-linecap="round"/>
+<circle cx="${lx}" cy="${ly}" r="${lr}" fill="#FFFFFF"/>
+<g clip-path="url(#lens)">
+  <g stroke="#8D939D" stroke-linecap="round">${flakeLines(f, (id) => id !== highlight, cx, cy, zoom, 8)}</g>
+  ${highlight ? `<g stroke="#BD1834" stroke-linecap="round">${flakeLines(f, (id) => id === highlight, cx, cy, zoom, 8)}</g>` : ""}
+</g>
+<circle cx="${lx}" cy="${ly}" r="${lr}" fill="none" stroke="#23262B" stroke-width="9"/>
+<path d="M ${lx - 70} ${ly - 30} A ${lr - 25} ${lr - 25} 0 0 1 ${lx - 30} ${ly - 70}" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.9"/>`;
+}
+
+/**
+ * Link card 1200 × 630 in the Červená stuha style. Before departure the gift is wrapped (a peek through a
+ * magnifying glass); from departure the whole flake: silver, the highlighted branch (?b=) in red.
+ */
 export function image(ctx: Ctx, s: FlakeState, query: Record<string, string>): string {
   const f = s.flake;
   const W = 1200;
   const H = 630;
-  const cx = 920;
-  const cy = 315;
   const reach = Math.max(1, ...f.branches.flatMap((b) => b.segs.flatMap((g) => [Math.hypot(...g.a), Math.hypot(...g.b)])));
   const ppu = 255 / (1.05 * reach);
   const highlight = query.b && f.get(query.b) ? query.b : null;
-  const lines = (pick: (id: string) => boolean) => {
-    let out = "";
-    for (const b of f.branches) {
-      if (!pick(b.id)) continue;
-      for (const seg of publicSegs(b)) {
-        // Thin lines like the template: at most 7 px.
-        const lw = Math.min(7, Math.max(0.8, (0.45 * seg[4] * ppu) / 48.5)).toFixed(2);
-        for (const [x1, y1, x2, y2] of copies(seg)) {
-          out += `<line x1="${(cx + x1 * ppu).toFixed(1)}" y1="${(cy - y1 * ppu).toFixed(1)}" x2="${(cx + x2 * ppu).toFixed(1)}" y2="${(cy - y2 * ppu).toFixed(1)}" stroke-width="${lw}"/>`;
-        }
-      }
-    }
-    return out;
-  };
+  const art = revealed(ctx.now)
+    ? `<g stroke="#8D939D" stroke-linecap="round">${flakeLines(f, (id) => id !== highlight, 920, 315, ppu, 7)}</g>
+${highlight ? `<g stroke="#BD1834" stroke-linecap="round">${flakeLines(f, (id) => id === highlight, 920, 315, ppu, 7)}</g>` : ""}`
+    : wrapped(f, highlight, reach);
   const cs = query.lang === "cs";
   let name = ownerName(ctx);
   if (name.length > 22) name = `${name.slice(0, 21)}…`;
@@ -232,8 +286,7 @@ ${MARK}
 <text x="64" y="${nameY}" font-family="DM Serif Display" font-size="${nameSize}" fill="#23262B">${xml(name)}</text>
 <text x="66" y="${nameY + 80}" font-family="DM Serif Display" font-size="36" fill="#5E6570">${xml(cardLine(f.count, cs ? "cs" : "en"))}</text>
 <rect x="64" y="510" width="96" height="6" rx="3" fill="#BD1834"/>
-<g stroke="#8D939D" stroke-linecap="round">${lines((id) => id !== highlight)}</g>
-${highlight ? `<g stroke="#BD1834" stroke-linecap="round">${lines((id) => id === highlight)}</g>` : ""}
+${art}
 </svg>`;
 }
 

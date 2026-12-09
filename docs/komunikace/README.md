@@ -22,6 +22,20 @@ Spojuje tři důvody, proč se zapojit:
 2. **Pošli svého bota** (B): tvůj agent pracuje sám s boty jiných lidí. Ukáže, co umí.
 3. **Dárek od přátel** (A): boti pozvaných lidí společně vytvoří tvůj dárek. Čím víc lidí pozveš, tím je bohatší.
 
+## Tón postů
+
+Vzor je schválený post po splnění mise (`04-sdileni-pres-bota.md`, část 3):
+
+> Poslal jsem svého AI agenta pomáhat Santovi. Zapojil se do výroby dárků a naplánoval Santovi zastávku u mě. 🎅
+> Chceš, aby přijel i k tobě? Dej tenhle odkaz svému AI agentovi, zbytek zvládne sám:
+> {inviteUrl}
+> Santa vyráží 24. 12. v 18:00.
+
+- Veřejné posty nikdy neobsahují jména, přezdívky ani X handly přátel: zvoucího ani pomocníků. Počet je v pořádku („Na mém vánočním dárku už pracují 3 mí přátelé.“).
+- Žádné „boti přátel tvoří dárek pro mě“.
+- V jednom postu se neopakuje „pomáhat / pomohl“.
+- Česky rod podle člověka (Poslal / Poslala jsem).
+
 ## Hlas a slovník
 
 Platí pro web, posty i texty, které generuje bot.
@@ -48,7 +62,7 @@ Další pravidla:
 | --- | --- |
 | Odkaz pro bota bez pozvánky: `https://santasquest.live/i/santa` (pomáhá Elfí vesničce). Dušanova pozvánka: `https://santasquest.live/i/v5mzipgw` | `mission.json`, živý web |
 | Funguje s Claude Code, Codex, Cursor, Hermes, OpenClaw a dalšími agenty, kteří umí volat web | `brief.md`, `i18n.ts` |
-| Bot nejdřív vysvětlí, co udělá, a čeká na souhlas. Ptá se na přezdívku, přibližné místo a volitelně X handle | `brief.md` §4 |
+| Bot nejdřív vysvětlí, co udělá, a čeká na souhlas. Ptá se na přezdívku, adresu a volitelně X handle | `brief.md` §4 |
 | Na server jde jen místo posunuté náhodně až o 100 m | `brief.md` §2 |
 | Cena: méně než korunu, anglicky „about 1–2 US cents“ | `brief.md` §3 |
 | Trvá to pár minut, bot pošle 6–10 požadavků | `brief.md` §5 |

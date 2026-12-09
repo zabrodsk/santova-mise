@@ -108,6 +108,25 @@ describe("demo controls", () => {
     expect((await postBranch(app, p.token, { base: 0, idempotencyKey: "b", recipe: recipe() })).status).toBe(201);
   });
 
+  it("reset empties the demo and seeds it again", async () => {
+    process.env.DEMO_MODE = "1";
+    process.env.ADMIN_TOKEN = "demo-secret";
+    const p = await joinOk(app, { name: "Petr" });
+    await admin("clock", { jumpTo: "2026-12-24T16:00:00Z" });
+    await admin("freeze", {});
+    expect((await admin("reset", {})).status).toBe(422);
+    const r = await admin("reset", { confirm: "reset-demo" });
+    expect(r.status).toBe(200);
+    expect(await phase()).toBe("preparing");
+    const m = await (await app.request("/api/public/mission")).json();
+    expect(m.counts).toEqual({ participants: 0, branches: 0, stops: 0 });
+    expect((await app.request("/api/me", { headers: auth(p.token) })).status).toBe(401);
+    expect((await app.request("/api/public/flakes/f_elves")).status).toBe(200);
+    // Seeded again: the root invite works and the route is fresh.
+    const q = await joinOk(app, { name: "Jana" });
+    expect((await insert(q.token, { base: 0, idempotencyKey: "s", after: "pole", before: "pole", stop: q.stopId })).status).toBe(201);
+  });
+
   it("the freeze survives a restart", async () => {
     process.env.DEMO_MODE = "1";
     process.env.ADMIN_TOKEN = "demo-secret";
@@ -131,6 +150,21 @@ describe("preview images", () => {
     expect([view.getUint32(16), view.getUint32(20)]).toEqual([1200, 630]);
     expect((await app.request("/og/flake/f_nope.png")).status).toBe(404);
     expect((await app.request("/og/route/route.png")).status).toBe(404);
+  });
+
+  it("the gift is wrapped until departure: public flake fields and a different card after 24. 12. 17:00 UTC", async () => {
+    const pub = async () => (await app.request("/api/public/flakes/f_elves")).json();
+    const before = await pub();
+    expect(before).toMatchObject({ revealed: false, revealAt: "2026-12-24T17:00:00Z", contributors: 0 });
+    expect(Array.isArray(before.branches)).toBe(true);
+    const png = async () => Buffer.from(await (await app.request("/og/flake/f_elves.png")).arrayBuffer()).toString("base64");
+    const wrapped = await png();
+    clock.setOffset(new Date("2026-12-24T17:00:01Z").getTime() - Date.now());
+    expect((await pub()).revealed).toBe(true);
+    const full = await png();
+    expect(full).not.toBe(wrapped);
+    clock.setOffset(0);
+    expect(await png()).toBe(wrapped);
   });
 
   it("flake and invite pages carry og:image", async () => {

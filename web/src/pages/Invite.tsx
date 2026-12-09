@@ -6,6 +6,8 @@ import Header from '../components/Header'
 import Snow from '../components/Snow'
 import { ErrorBox, Loading } from '../components/Status'
 import FlakeSvg from '../flake/FlakeSvg'
+import GiftPeek, { friendsToNext } from '../flake/GiftPeek'
+import { useReveal } from '../flake/reveal'
 import { AGENTS, agentMessage, t } from '../i18n'
 import { useEvents } from '../live'
 import { useData } from '../useData'
@@ -16,6 +18,7 @@ export default function Invite() {
   const flakeId = invite.data?.flakeId
   const flake = useData(() => (flakeId ? getFlake(flakeId) : Promise.resolve(null)), flakeId ?? '')
   const [growId, setGrowId] = useState<string | null>(null)
+  const { ready, revealed } = useReveal(flakeId)
   useEvents((events) => {
     const hit = events.filter((e) => e.type === 'branch_added' && e.flakeId === flakeId)
     if (!hit.length) return
@@ -39,8 +42,8 @@ export default function Invite() {
         {invite.data && (
           <div className="invite">
             <section className="invite__copy">
-              <h1 className="t-h1">{inviter ? t.invitedBy(inviter) : t.helpElves}</h1>
-              <p className="invite__sub">{inviter ? t.inviteSub(inviter) : t.inviteSubElves}</p>
+              <h1 className="t-h1">{inviter ? t.invitedBy : t.helpElves}</h1>
+              <p className="invite__sub">{inviter ? t.inviteSub : t.inviteSubElves}</p>
               <ol className="steps">
                 <li>{t.step1}</li>
                 <li>{t.step2}</li>
@@ -63,7 +66,19 @@ export default function Invite() {
                 {t.cheap} {t.privacy}
               </p>
             </section>
-            <div className="invite__flake">{flake.data && <FlakeSvg flake={flake.data} interactive={false} growId={growId} />}</div>
+            <div className="invite__flake">
+              {flake.data && ready && revealed && <FlakeSvg flake={flake.data} interactive={false} growId={growId} />}
+              {flake.data && ready && !revealed && (() => {
+                const friends = flake.data.branches.filter((b) => b.author).length
+                return (
+                  <div className="invite__gift">
+                    <GiftPeek flake={flake.data} friends={friends} growId={growId} />
+                    <p className="gift-page__count">{t.giftWorkers(friends)}</p>
+                    <p className="t-small">{t.giftNext(friends, friendsToNext(friends))}</p>
+                  </div>
+                )
+              })()}
+            </div>
           </div>
         )}
       </main>
