@@ -24,7 +24,9 @@ type Inside = 'workshop' | 'village'
 
 const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
 /** od tohoto zoomu přiblížení u dílny nebo vesničky vede dovnitř (model je přes celou obrazovku) */
-const ENTER_ZOOM = 12.5
+const ENTER_ZOOM = 9.2
+/** kamera se při přiblížení sklání do 3D: od tohoto zoomu začíná, na druhém je skloněná naplno */
+const TILT_FROM = 2, TILT_FULL = 6
 /** větší 3D model už popisek vedle sebe nepotřebuje */
 const LABEL_MAX_PX = 340
 /** Mapbox nevykreslí GeoJSON severněji než ~85,05°. Polární čepičku trasy kreslíme sami. */
@@ -539,15 +541,30 @@ export default function Globe(props: GlobeProps) {
 
     // Přiblížením se glóbus sám nakloní do 3D a natočí k severu: dílna a vesnička mají vchody k jihu,
     // takže jsou vidět zepředu. Kdo si náklon nastaví sám (pravé tažení), tomu ho necháme až do oddálení.
-    const tiltFor = (z: number) => Math.min(1, Math.max(0, (z - 5.5) / 3.5)) * 58
+    const tiltFor = (z: number) => {
+      const k = Math.min(1, Math.max(0, (z - TILT_FROM) / (TILT_FULL - TILT_FROM)))
+      return k * k * (3 - 2 * k) * 58
+    }
     let ownTilt = false
     map.on('pitchstart', (e) => {
       if (e.originalEvent) ownTilt = true
     })
+    // Náklon jde s přiblížením plynule, už během gesta. setPitch by gesto přerušil (ruší běžící pohyb kamery),
+    // proto se náklon zapisuje rovnou do kamery mapy; po malých krocích, ať pohled nikdy neskočí.
+    map.on('zoom', (e) => {
+      if (!e.originalEvent || modeRef.current !== 'free') return
+      const z = map.getZoom()
+      if (z <= TILT_FROM) ownTilt = false
+      if (ownTilt) return
+      const pitch = map.getPitch()
+      const step = Math.max(-4, Math.min(4, tiltFor(z) - pitch))
+      if (Math.abs(step) < 0.05) return
+      map.transform.pitch = pitch + step
+      map.fire('pitch')
+    })
     map.on('zoomend', (e) => {
       if (!e.originalEvent || modeRef.current !== 'free') return
       const z = map.getZoom()
-      if (z <= 5.5) ownTilt = false
       if (ownTilt) return
       const pitch = tiltFor(z)
       const b = map.getBearing()
@@ -688,7 +705,7 @@ export default function Globe(props: GlobeProps) {
       if (!map || inside) return
       followRef.current?.set('free')
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      map.flyTo({ center: place === 'workshop' ? WORKSHOP : VILLAGE, zoom: MAX_ZOOM - 0.4, pitch: 62, bearing: -20, duration: reduced ? 0 : 2600, essential: true })
+      map.flyTo({ center: place === 'workshop' ? WORKSHOP : VILLAGE, zoom: ENTER_ZOOM + 2, pitch: 62, bearing: -20, duration: reduced ? 0 : 2600, essential: true })
       setVillageDelivered(villageDoneRef.current)
       window.setTimeout(() => setInside(place), reduced ? 0 : 1500)
     },

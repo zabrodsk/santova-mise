@@ -9,7 +9,7 @@ import { DROP_MS, RING_MS, VILLAGE, VILLAGE_ID, WORKSHOP, flightAt, type Clock, 
 import { RIDE, type FollowMode } from '../follow'
 import { pointAlong, type LngLat } from '../geo'
 import { PALETTE, SKY, type Sky } from '../theme'
-import { badgeTexture, type BadgeKind } from './badge'
+import { badgeTexture } from './badge'
 import { buildGift, buildSleigh, type SleighModel } from './model'
 import { buildPlaces, type Place, type Places } from './places'
 
@@ -22,11 +22,22 @@ const SLEIGH_PX: [number, number][] = [[2.2, 34], [2.8, 52], [3.4, 84], [4.2, 15
 /** Elfí vesnička je o tolik větší než dílna (domky jsou drobné, celek musí být čitelný jako vesnice). */
 const VILLAGE_SCALE = 2
 /**
- * Velikost dílny a vesničky na mapě: metrů na jednotku modelu. Pevná velikost na zemi (dílna ~2,7 km,
- * vesnička ~5,6 km), takže přiblížením rostou jako skutečné místo, ne jako ikona. Obě se vejdou vedle sebe
- * na svá skutečná místa (4,7 km od sebe).
+ * Velikost dílny a vesničky na mapě: metrů na jednotku modelu. Pevná velikost na zemi, nadživotní jako
+ * na obrázkové mapě (dílna ~26 km, vesnička ~52 km): od zoomu ~6 rostou s mapou jako skutečné místo.
+ * Obě se vejdou vedle sebe na svá místa (49 km od sebe).
  */
-const PLACE_MAP_M_PER_UNIT = 1900
+const PLACE_MAP_M_PER_UNIT = 18000
+/** Zdálky, dokud je místo na mapě menší: 3D model dílny ve stálé velikosti (průměr v px), vesnička o něco větší. */
+const PLACE_ICON_PX = 60
+const VILLAGE_ICON = 1.5
+/**
+ * Zdálky se kamera dívá shora a z modelu by byly vidět jen střechy. Model se proto ke kameře nakloní tak,
+ * aby byl vidět zepředu pod tímhle úhlem nad obzorem. Jak se kamera přiblížením sklání, náklon mizí a model
+ * stojí na zemi; pohled na něj se přitom nemění.
+ */
+const ICON_ELEV = rad(34)
+/** od téhle velikosti (px) jsou vidět animace místa, pod ní stačí kreslit jen při pohybu mapy */
+const PLACE_LIVE_PX = 110
 /** průměr dioramatu v jednotkách modelu */
 const PLACE_SPAN = 1.45
 /** Na palubě: skutečná velikost (metrů na jednotku). */
@@ -252,7 +263,6 @@ export class SleighLayer implements CustomLayerInterface {
   /** kde na obrazovce ikony míst leží (střed a poloměr v CSS px), aby na ně šlo kliknout; null = nejsou vidět */
   placeHit: Record<'workshop' | 'village', { x: number; y: number; r: number } | null> = { workshop: null, village: null }
   private places!: Places
-  private placeBadges!: Record<'workshop' | 'village', { sprite: THREE.Sprite; tex: Record<Sky, THREE.CanvasTexture> }>
 
   private inputs: () => SleighInputs
   private onFrame?: (s: FlightState) => void
@@ -353,17 +363,6 @@ export class SleighLayer implements CustomLayerInterface {
     this.scene.add(this.hemi, this.moon, this.moon.target)
     this.places = buildPlaces()
     this.scene.add(this.places.workshop.root, this.places.village.root, this.places.stop.root)
-    // odznaky dílny a vesničky pro oddálený pohled, stejně jako u Santy
-    const placeBadge = (kind: BadgeKind & ('workshop' | 'village')) => {
-      const tex = { day: badgeTexture('day', kind), night: badgeTexture('night', kind) }
-      const mat = new THREE.SpriteMaterial({ map: tex.day, depthWrite: false, depthTest: false, transparent: true })
-      const sprite = new THREE.Sprite(mat)
-      sprite.renderOrder = 8
-      this.scene.add(sprite)
-      this.disposables.push(tex.day, tex.night, mat)
-      return { sprite, tex }
-    }
-    this.placeBadges = { workshop: placeBadge('workshop'), village: placeBadge('village') }
   }
 
   /** Malé noční prostředí pro odlesky na zlatě a laku. */
@@ -467,7 +466,7 @@ export class SleighLayer implements CustomLayerInterface {
     const camUp = new THREE.Vector3(cam.matrixWorld.elements[4], cam.matrixWorld.elements[5], cam.matrixWorld.elements[6])
 
     // místa jako první: zaparkované saně stojí v dioramatu dílny
-    this.updatePlaces(sp, inp, state, zoom, time, cam, camRight, pxAt, pxMesh, ride)
+    this.updatePlaces(sp, inp, state, zoom, time, cam, camRight, pxMesh, ride)
 
     // saně: zdálky stálá velikost v px, zblízka (a na palubě) skutečná velikost v metrech
     const len = this.model.length
@@ -493,7 +492,7 @@ export class SleighLayer implements CustomLayerInterface {
     const root = this.sleighRoot
     root.position.copy(pos)
     orient(sp, root, state.pos, state.heading, state.turn * 0.32 * state.airborne)
-    // Na zemi u dílny (před odjezdem, po přistání) stojí saně v dioramatu před vraty, ve stejném měřítku.
+    // Na zemi u dílny (před odjezdem, po přistání) stojí saně před vraty dílny, ve stejném měřítku a náklonu.
     const shop = this.places.workshop.root
     const dock = ride || !shop.visible ? 0 : 1 - smoothstep(0, 0.12, state.airborne)
     if (dock > 0) {
@@ -597,9 +596,10 @@ export class SleighLayer implements CustomLayerInterface {
   }
 
   /**
-   * Místa: oddáleně odznak (stálá velikost v px, odznaky se rozestoupí), přiblíženě 3D model v pevné
-   * velikosti na zemi na svém skutečném místě, natočený vchodem k jihu (při mapě severem nahoru se díváme
-   * do dveří). Odznak se prolne do modelu, když je model na obrazovce stejně velký. Na palubě skutečná velikost.
+   * Místa jsou vždy 3D modely, natočené vchodem k jihu (při mapě severem nahoru se díváme do dveří).
+   * Zdálky stálá velikost v px (jako značka na mapě; obě ikony se rozestoupí, protože leží na stejném
+   * pixelu, a nakloní se ke kameře), zblízka pevná velikost na zemi na svém místě. Platí vždy větší
+   * z obou velikostí, nic se neprolíná. Na palubě skutečná velikost.
    */
   private updatePlaces(
     sp: Space,
@@ -609,83 +609,80 @@ export class SleighLayer implements CustomLayerInterface {
     time: number,
     cam: THREE.Camera,
     camRight: THREE.Vector3,
-    pxAt: (p: THREE.Vector3) => number,
     pxMesh: (p: THREE.Vector3) => number,
     ride: boolean,
   ) {
     const compact = inp.compact ? 0.75 : 1
-    const badgePx = interp([[0, 56], [2.4, 54], [3.1, 46]], zoom) * compact
     const t = inp.reducedMotion ? 0 : time
     const vg = sp.at(VILLAGE, 0), wg = sp.at(WORKSHOP, 0)
-    // průměr 3D modelů na obrazovce při pevné velikosti na zemi
-    const shopPx = PLACE_SPAN * PLACE_MAP_M_PER_UNIT * sp.upm(WORKSHOP) * pxMesh(wg)
-    const villagePx = shopPx * VILLAGE_SCALE
-    const badgeA = ride ? 0 : 1 - smoothstep(badgePx * 0.8, badgePx * 1.4, shopPx)
-    const show3d = ride || badgeA < 1
-    const size = badgeA * badgePx + (1 - badgeA) * shopPx
-    const vSize = badgeA * badgePx + (1 - badgeA) * villagePx
+    const shopIconPx = PLACE_ICON_PX * compact, villageIconPx = shopIconPx * VILLAGE_ICON
+    const size = Math.max(shopIconPx, PLACE_SPAN * PLACE_MAP_M_PER_UNIT * sp.upm(WORKSHOP) * pxMesh(wg))
+    const vSize = Math.max(villageIconPx, PLACE_SPAN * PLACE_MAP_M_PER_UNIT * VILLAGE_SCALE * sp.upm(VILLAGE) * pxMesh(vg))
     const cv = this.map.getCanvas()
-    const dx = ((wg.clone().project(cam).x - vg.clone().project(cam).x) * cv.clientWidth) / 2
+    const wn = wg.clone().project(cam), vn = vg.clone().project(cam)
+    const dx = ((wn.x - vn.x) * cv.clientWidth) / 2, dy = ((wn.y - vn.y) * cv.clientHeight) / 2
     const dir = dx >= 0 ? 1 : -1 // vesnička jde na svou stranu, i když je mapa natočená
-    // Odznaky se rozestoupí (oddáleně leží obě místa na stejném pixelu); s prolnutím do 3D se vrátí na
-    // skutečná místa. Na mobilu jsou popisky pod ikonami, takže potřebují aspoň 128 px mezi středy.
-    const k = ride ? 0 : Math.max(inp.compact ? 64 : 0, 0.5 * (badgePx * 2.1 - Math.abs(dx))) * badgeA
+    // Ikony se rozestoupí jen o tolik, aby se nepřekrývaly; jakmile jsou místa na mapě dost daleko od sebe,
+    // stojí každé na svém. (Na mobilu je popisek dílny nad ikonou a vesničky pod ní, takže si nepřekážejí.)
+    const need = (size + vSize) / 2 + 10
+    const k = ride ? 0 : Math.max(0, 0.5 * (need - Math.hypot(dx, dy)))
     this.placeShiftPx = k * dir
     this.placeDir = dir
     this.placeSizePx = size
-    // 3D model je při náklonu zploštělý, popisek stačí kousek pod jeho střed
-    this.placeBelowPx = badgeA * (badgePx / 2 + 2) + (1 - badgeA) * shopPx * 0.3
+    // model stojící na zemi je při náklonu kamery zploštělý, popisek stačí kousek pod jeho střed
+    this.placeBelowPx = Math.max(shopIconPx / 2 + 2, size * 0.3)
     this.villageSizePx = vSize
-    this.villageBelowPx = badgeA * (badgePx / 2 + 2) + (1 - badgeA) * villagePx * 0.3
+    this.villageBelowPx = Math.max(villageIconPx / 2 + 2, vSize * 0.3)
     const side = camRight.clone().normalize()
+    const eye = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld)
+    const toEye = new THREE.Vector3()
     const m = new THREE.Matrix4()
+    const q = new THREE.Quaternion()
     const vi = this.places.village
     const vIdx = inp.plan.passes.findIndex((p) => p.id === VILLAGE_ID)
     vi.setDelivered(vIdx >= 0 && vIdx < state.deliveredCount)
-    /** mapM: metrů na jednotku na mapě; iconPx místo toho drží stálou velikost v px (značka zastávky) */
-    const put = (place: Place, at: LngLat, offsetPx: number, show: boolean, mPerUnit: number, scale: { mapM: number } | { iconPx: number }, badge?: 'workshop' | 'village') => {
+    /** unitPx: nejmenší velikost na obrazovce (px na jednotku modelu); mapM: metrů na jednotku na mapě */
+    const put = (place: Place, at: LngLat, offsetPx: number, show: boolean, mPerUnit: number, unitPx: number, mapM: number, hit?: 'workshop' | 'village') => {
       const g = sp.at(at, 0)
       const onSide = show && sp.faces(g)
       const root = place.root
-      root.visible = onSide && (show3d || !badge)
+      root.visible = onSide
       if (root.visible) {
-        const sPhys = mPerUnit * sp.upm(at)
+        const upm = sp.upm(at)
+        const sIcon = unitPx / pxMesh(g), sMap = mapM * upm
         root.position.copy(g).addScaledVector(side, offsetPx / pxMesh(g))
-        const sMap = 'mapM' in scale ? scale.mapM * sp.upm(at) : Math.max(scale.iconPx / pxMesh(g), sPhys)
-        root.scale.setScalar(ride ? sPhys : sMap)
+        root.scale.setScalar(ride ? mPerUnit * upm : Math.max(sIcon, sMap))
         // pevně k mapě: +Z (vchod) k jihu
         const { up, north } = sp.frame(at)
         const front = north.negate()
-        root.quaternion.setFromRotationMatrix(m.makeBasis(up.clone().cross(front), up, front))
+        const right = up.clone().cross(front)
+        root.quaternion.setFromRotationMatrix(m.makeBasis(right, up, front))
+        if (hit && !ride) {
+          // Ikona se zvrátí dozadu (kolem své osy východ–západ), dokud se kamera dívá příliš shora: tak je
+          // vidět zepředu pod úhlem ICON_ELEV. Model, který je na mapě větší než ikona, už stojí na zemi.
+          toEye.copy(eye).sub(root.position)
+          const elev = Math.min(Math.PI / 2, Math.atan2(toEye.dot(up), toEye.dot(front)))
+          const lean = Math.max(0, elev - ICON_ELEV) * (1 - smoothstep(1, 1.8, sMap / sIcon))
+          if (lean > 0) root.quaternion.premultiply(q.setFromAxisAngle(right.normalize(), -lean))
+        }
         place.update(t)
       }
-      if (!badge) return
+      if (!hit) return
       if (onSide && !ride) {
         const ndc = g.clone().addScaledVector(side, offsetPx / pxMesh(g)).project(cam)
-        this.placeHit[badge] = {
+        this.placeHit[hit] = {
           x: ((ndc.x + 1) / 2) * cv.clientWidth,
           y: ((1 - ndc.y) / 2) * cv.clientHeight,
-          r: ((badge === 'village' ? vSize : size) / 2) * 0.85,
+          r: ((hit === 'village' ? vSize : size) / 2) * 0.85,
         }
-      } else this.placeHit[badge] = null
-      const b = this.placeBadges[badge]
-      b.sprite.visible = onSide && badgeA > 0
-      if (!b.sprite.visible) return
-      b.sprite.position.copy(g).addScaledVector(side, offsetPx / pxMesh(g))
-      b.sprite.scale.setScalar(badgePx / pxAt(g))
-      const bm = b.sprite.material
-      if (bm.map !== b.tex[inp.sky]) {
-        bm.map = b.tex[inp.sky]
-        bm.needsUpdate = true
-      }
-      bm.opacity = badgeA
+      } else this.placeHit[hit] = null
     }
-    put(vi, VILLAGE, -k * dir, true, PLACE_M_PER_UNIT * VILLAGE_SCALE, { mapM: PLACE_MAP_M_PER_UNIT * VILLAGE_SCALE }, 'village')
-    put(this.places.workshop, WORKSHOP, k * dir, true, PLACE_M_PER_UNIT, { mapM: PLACE_MAP_M_PER_UNIT }, 'workshop')
+    put(vi, VILLAGE, -k * dir, true, PLACE_M_PER_UNIT * VILLAGE_SCALE, villageIconPx / PLACE_SPAN, PLACE_MAP_M_PER_UNIT * VILLAGE_SCALE, 'village')
+    put(this.places.workshop, WORKSHOP, k * dir, true, PLACE_M_PER_UNIT, shopIconPx / PLACE_SPAN, PLACE_MAP_M_PER_UNIT, 'workshop')
     const mine = inp.highlightStopId ? inp.plan.route.stops.find(([id]) => id === inp.highlightStopId) : undefined
     const stopPx = interp([[0, 40], [2.4, 56], [5, 110], [10, 150]], zoom) * compact
-    put(this.places.stop, mine ? [mine[2], mine[1]] : [0, 0], 0, !!mine, 12, { iconPx: stopPx })
-    this.placesLive = vi.root.visible || this.places.workshop.root.visible || this.places.stop.root.visible
+    put(this.places.stop, mine ? [mine[2], mine[1]] : [0, 0], 0, !!mine, 12, stopPx, 12)
+    this.placesLive = (vi.root.visible && vSize > PLACE_LIVE_PX) || (this.places.workshop.root.visible && size > PLACE_LIVE_PX) || this.places.stop.root.visible
   }
 
   private updateSparkles(
