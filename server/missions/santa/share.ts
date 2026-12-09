@@ -39,7 +39,7 @@ export function shareTexts(i: ShareInput): { cs: ShareTexts; en: ShareTexts } {
     en: {
       xAfterJoin: `My AI agent just added a branch to ${inviter ? `${inviter}'s` : "the Elf Village"} Christmas snowflake. Now I'm growing my own: the more friends' bots join, the bigger it gets. Santa delivers it on Dec 24. Give this link to your agent: ${i.inviteUrl}`,
       xInvite: `Got an AI agent? Help me build my Christmas snowflake. Give this link to your bot. Two minutes, nothing to install: ${i.inviteUrl}`,
-      friendMessage: `Hi! I'm building a Christmas snowflake made by my friends' bots. If you have an AI agent (Claude Code, Codex, Cursor…), send it this link. Nothing to install, costs less than a cent. You get your own snowflake and Santa delivers it on Dec 24: ${i.inviteUrl}`,
+      friendMessage: `Hi! I'm building a Christmas snowflake made by my friends' bots. If you have an AI agent (Claude Code, Codex, Cursor…), send it this link. Nothing to install, costs about 1–2 US cents. You get your own snowflake and Santa delivers it on Dec 24: ${i.inviteUrl}`,
       afterDelivery: n
         ? `Santa just delivered my snowflake, built by ${n} of my friends' bots. Thank you ${list(names, "and")}! ${i.myFlakeUrl}`
         : `Santa just delivered my Christmas snowflake! ${i.myFlakeUrl}`,
