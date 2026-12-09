@@ -30,20 +30,27 @@ describe("share in /api/me", () => {
     expect(s.flakeUrl).toBe(p.myFlake.url);
     expect(Object.keys(s.posts.cs).sort()).toEqual(["instagram", "invite", "linkedin", "whatsapp", "x"]);
 
-    expect(s.posts.cs.x.text).toBe(
-      `Můj Claude Code právě pomohl s vánočním dárkem, který dostane @dusan, a naplánoval Santovi zastávku u mě. Teď můžou boti mých přátel tvořit dárek pro mě. Čím víc nás bude, tím bohatší Vánoce. Dej odkaz svému AI agentovi: ${p.inviteUrl}`,
-    );
-    expect(s.posts.en.x.text).toContain("My Claude Code just helped make @dusan's Christmas gift");
-    // Instagram, LinkedIn and WhatsApp use the name, never the handle.
-    expect(s.posts.cs.instagram.caption).toContain("který dostane Dušan,");
+    const csPost = `Poslal jsem svého AI agenta pomáhat Santovi. Pomohl elfům s dárky a naplánoval Santovi zastávku u mě. 🎅
+Chceš, aby přijel i k tobě? Dej tenhle odkaz svému AI agentovi, zbytek zvládne sám:
+${p.inviteUrl}
+Santa vyráží 24. 12. v 18:00.`;
+    expect(s.posts.cs.x.text).toBe(csPost);
+    expect(s.posts.cs.linkedin.text).toBe(csPost);
+    expect(s.posts.cs.whatsapp.text).toBe(csPost);
+    expect(m.shareTexts.cs.xAfterJoin).toBe(csPost);
+    expect(m.shareTexts.cs.friendMessage).toBe(csPost);
+    expect(s.posts.en.x.text).toBe(`I sent my AI agent to help Santa. It helped the elves with the gifts and planned Santa's stop at my place. 🎅
+Want him to visit you too? Give this link to your AI agent, it handles the rest:
+${p.inviteUrl}
+Santa leaves on Dec 24 at 6 pm (Prague time).`);
+    // Instagram: no link in the caption, the link goes on the story sticker.
+    expect(s.posts.cs.instagram.caption).toBe(csPost.replace(`${p.inviteUrl}\n`, ""));
     expect(s.posts.cs.instagram.linkSticker).toBe(p.inviteUrl);
-    expect(s.posts.cs.linkedin.text).toContain("Můj Claude Code si sám přečetl zadání");
-    expect(s.posts.cs.whatsapp.text).toContain(p.inviteUrl);
 
-    // Intent links carry the whole text and the link.
+    // Intent links carry the whole text and the link (a link inside the text stays in it).
     const x = new URL(s.posts.cs.x.intentUrl);
     expect(x.origin + x.pathname).toBe("https://x.com/intent/post");
-    expect(`${x.searchParams.get("text")} ${x.searchParams.get("url")}`).toBe(s.posts.cs.x.text);
+    expect(x.searchParams.get("text")).toBe(s.posts.cs.x.text);
     expect(new URL(s.posts.en.whatsapp.intentUrl).searchParams.get("text")).toBe(s.posts.en.whatsapp.text);
     expect(new URL(s.posts.en.linkedin.intentUrl).searchParams.get("url")).toBe(p.inviteUrl);
 
@@ -51,16 +58,18 @@ describe("share in /api/me", () => {
       expect(t).not.toContain(p.deliveryUrl);
       expect(t).not.toContain(p.token);
       expect(t).not.toMatch(/větev|větv|branch/i);
+      // Never the inviter's name, never "make a gift for me".
+      expect(t).not.toMatch(/dušan|@dusan/i);
+      expect(t).not.toMatch(/pro mě|for me/i);
     }
   });
 
-  it("elves variant without an inviter, AI agent for an unknown agent", async () => {
-    const p = await joinOk(app, { agent: "something" });
-    const s = (await me(p.token)).share;
-    expect(s.posts.cs.x.text).toContain("Můj AI agent právě pomohl elfům");
-    expect(s.posts.en.x.text).toContain("helped Santa's elves");
-    expect(s.posts.cs.instagram.caption).toContain("Pracoval s elfy");
-    expect(s.imageMyBranch).toBeNull();
+  it("the joined post is the same with or without an inviter", async () => {
+    const d = await joinOk(app, { name: "Dušan" });
+    const a = (await me((await joinOk(app, { invite: d.inviteUrl.split("/i/")[1] })).token)).share;
+    const e = (await me((await joinOk(app)).token)).share;
+    expect(a.posts.cs.x.text.replace(a.inviteUrl, "")).toBe(e.posts.cs.x.text.replace(e.inviteUrl, ""));
+    expect(e.imageMyBranch).toBeNull();
   });
 
   it("invite post thanks the helpers once someone worked on the flake", async () => {
@@ -123,8 +132,8 @@ describe("share texts", () => {
         }
       }
     }
-    // The worst case of the brief keeps the "richer Christmas" sentence.
-    expect(posts("cs", "joined", input(0)).x.text).toContain("Čím víc nás bude, tím bohatší Vánoce.");
+    // The joined post never names the inviter.
+    for (const lang of ["cs", "en"] as const) expect(posts(lang, "joined", input(3)).x.text).not.toContain("Ž");
   });
 
   it("names: at most 3, then the rest; Czech forms by count", () => {
