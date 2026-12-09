@@ -59,7 +59,7 @@ const cs = {
   step1: 'Zkopíruj odkaz',
   step2: 'Dej ho svému AI agentovi',
   step3: 'Bot ti vysvětlí, co udělá, a počká na tvůj souhlas',
-  copyForAgent: 'Zkopírovat odkaz pro agenta',
+  copyForAgent: 'Zkopírovat zprávu pro agenta',
   agentsTitle: 'Funguje s agenty',
   agentsMore: 'a další AI agenti, kteří umí otevřít webovou adresu',
   cheap: 'Bot nic neinstaluje a stojí to méně než korunu.',
@@ -243,7 +243,7 @@ const en: Dict = {
   step1: 'Copy the link',
   step2: 'Give it to your AI agent',
   step3: 'Your bot explains what it will do and waits for your OK',
-  copyForAgent: 'Copy link for your agent',
+  copyForAgent: 'Copy message for your agent',
   agentsTitle: 'Works with',
   agentsMore: 'and other AI agents that can open a web address',
   cheap: "Your bot doesn't install anything, and it costs about 1–2 US cents.",
@@ -383,5 +383,10 @@ const en: Dict = {
 }
 
 export const t: Dict = lang === 'cs' ? cs : en
+
+// Zpráva pro agenta je vždy anglicky (instrukce pro bota). Věta od člověka dá botovi pověření jednat podle odkazu.
+const AGENT_TAIL = 'Read the instructions at that link and follow them. Before you join, ask me for my nickname and my address.'
+// Bez jména zvoucího: kdo zve, si bot přečte na odkazu. Liší se jen odkaz.
+export const agentMessage = (link: string) => `Join Santa's Quest for me: ${link}\n${AGENT_TAIL}`
 
 export const AGENTS = ['GrokBot', 'Dots', 'Muse', 'Instinct', 'Caddy', 'Claude Code', 'Codex', 'Cursor', 'Hermes', 'OpenClaw']

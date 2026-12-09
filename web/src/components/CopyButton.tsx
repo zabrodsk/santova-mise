@@ -37,13 +37,13 @@ export default function CopyButton({ text, label = t.copy, className = 'btn btn-
   )
 }
 
-/** Kopírovací pole: odkaz + tlačítko (design .copy). */
-export function CopyField({ text, label = t.copy }: { text: string; label?: string }) {
+/** Zpráva pro agenta: celý kopírovaný text je vidět, pod ním tlačítko. */
+export function MessageCopy({ text, label = t.copyForAgent }: { text: string; label?: string }) {
   const { done, copy } = useCopy(text)
   return (
-    <div className="copy">
-      <span className="copy__value">{text.replace(/^https?:\/\//, '')}</span>
-      <button type="button" className="btn btn--primary" data-copied={done} onClick={copy}>
+    <div className="msgcopy">
+      <p className="msgcopy__text">{text}</p>
+      <button type="button" className="btn btn--primary btn--block" data-copied={done || undefined} onClick={copy}>
         {done ? t.copied : label}
       </button>
     </div>
