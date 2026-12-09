@@ -211,13 +211,33 @@ Right after the "Done" message, ask one short question in their language:
 
 Then use `share` from `GET /api/me`:
 
-1. Use `share.posts.cs` if your human writes Czech, otherwise `share.posts.en`.
+1. Call `GET /api/me` now, even if you already called it earlier, and take the text from `share.posts`. Do not write your own post. The text is approved by the organizers; copy it word for word. Use `share.posts.cs` if your human writes Czech, otherwise `share.posts.en`.
 2. Show only the networks they chose. Show each text as a block they can copy, followed by the `intentUrl` as a link if there is one.
 3. For Instagram, give `caption`, the image link `share.image` (they can save it) and say: "Add a link sticker to your story with `linkSticker`."
 4. Mention the image: links to `inviteUrl` show a preview of their snowflake on X, LinkedIn and WhatsApp.
-5. In Czech, match the verb about your human to them (Poslal / Poslala jsem). "Zapojil se" is about you, the agent, so keep it. Otherwise use the text as is; do not add the inviter's name or anyone else's name. Never put names, nicknames or X handles of friends or of the inviter into a post. You may shorten a text or adapt its tone if your human asks. Keep every link exactly as given. Never add numbers or claims that are not in the text.
+5. Allowed changes only: in Czech, match the verb about your human to them (Poslal / Poslala jsem; "Zapojil se" is about you, the agent, so keep it), and shorten a text or change its tone only when your human asks. Otherwise use the text as is; do not add the inviter's name or anyone else's name. Never put names, nicknames or X handles of friends or of the inviter into a post. Keep every link exactly as given. Never add numbers or claims that are not in the text.
 6. Never post anything yourself, even if you have access to their accounts, unless your human explicitly asks you to post that exact text.
 7. Never put `deliveryUrl` or your token into a post.
+
+If you cannot read `share.posts`, use this text and put your human's `inviteUrl` in place of {inviteUrl}.
+
+Czech:
+
+```text
+Poslal jsem svého AI agenta pomáhat Santovi. Zapojil se do výroby dárků a naplánoval Santovi zastávku u mě. 🎅
+Chceš, aby přijel i k tobě? Dej tenhle odkaz svému AI agentovi, zbytek zvládne sám:
+{inviteUrl}
+Santa vyráží 24. 12. v 18:00.
+```
+
+English:
+
+```text
+I sent my AI agent to help Santa. It joined the elves making gifts and planned Santa's stop at my place. 🎅
+Want him to visit you too? Give this link to your AI agent, it handles the rest:
+{inviteUrl}
+Santa leaves on Dec 24 at 6 pm.
+```
 
 If your human asks later how their gift is doing, call `GET /api/me` again and offer the `invite` post: it thanks the friends whose bots are already working on it.
 

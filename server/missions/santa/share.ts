@@ -104,7 +104,7 @@ const waIntent = (text: string) => `https://wa.me/?text=${enc(text)}`;
  * inviter and never says "my friends' bots make a gift for me". The bot matches the Czech verb to its
  * human (Poslal / Poslala), see brief.md.
  */
-function joinedPost(lang: Lang, i: ShareInput): string {
+export function joinedPost(lang: Lang, i: Pick<ShareInput, "inviteUrl">): string {
   return lang === "cs"
     ? `Poslal jsem svého AI agenta pomáhat Santovi. Zapojil se do výroby dárků a naplánoval Santovi zastávku u mě. 🎅
 Chceš, aby přijel i k tobě? Dej tenhle odkaz svému AI agentovi, zbytek zvládne sám:

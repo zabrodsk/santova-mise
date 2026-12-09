@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clock } from "../src/platform/clock.js";
-import { agentName, posts, shareTexts, xLength, type ShareInput } from "../missions/santa/share.js";
+import { agentName, joinedPost, posts, shareTexts, xLength, type ShareInput } from "../missions/santa/share.js";
 import { auth, joinOk, makeApp, postBranch, recipe, type App } from "./helpers.js";
 
 let app: App;
@@ -160,6 +161,11 @@ describe("share texts", () => {
         expect(text, t).not.toMatch(/Kamarád|kamo_|Zvoucí|zvouci_x|@/);
       }
     }
+  });
+
+  it("brief.md carries both approved after-join posts word for word (fallback)", () => {
+    const brief = readFileSync(new URL("../missions/santa/brief.md", import.meta.url), "utf8");
+    for (const lang of ["cs", "en"] as const) expect(brief).toContain("```text\n" + joinedPost(lang, { inviteUrl: "{inviteUrl}" }) + "\n```");
   });
 
   it("agent names", () => {
