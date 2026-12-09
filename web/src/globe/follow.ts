@@ -1,5 +1,6 @@
 // Kamera, která sleduje Santu („Sledovat Santu“) nebo sedí místo něj v saních („Na palubě“).
-// Sledování: tažení obíhá kolem saní, kolečko/štípnutí mění vzdálenost, Esc nebo tlačítko sledování ukončí.
+// Sledování: tažení posune mapu jako všude jinde a sledování ukončí; pravé tlačítko (dva prsty) obíhá kolem saní,
+// kolečko/štípnutí mění vzdálenost, Esc nebo tlačítko sledování ukončí.
 // Na palubě: kamera je volná kamera Mapboxu přímo v Santově sedadle, tažením se rozhlížíš.
 import mapboxgl, { type Map as MapboxMap } from 'mapbox-gl'
 import type { FlightState } from './flight'
@@ -68,7 +69,10 @@ export class CameraFollow {
     this.map = map
     this.opts = opts
     map.on('movestart', this.onUserMove)
+    map.on('dragstart', this.onUserDrag)
     map.on('zoom', this.onUserZoom)
+    map.on('rotate', this.onUserOrbit)
+    map.on('pitch', this.onUserOrbit)
     const el = map.getCanvasContainer()
     el.addEventListener('pointerdown', this.onDown)
     window.addEventListener('pointermove', this.onPointerMove)
@@ -82,8 +86,20 @@ export class CameraFollow {
     if (this.mode === 'follow' && e.originalEvent && e.originalEvent.type === 'keydown') this.set('free')
   }
 
+  /** Tažení mapy během sledování: mapa jede s prstem/myší a kamera se pustí Santy (gesto nepřerušit). */
+  private onUserDrag = (e: { originalEvent?: Event }) => {
+    if (this.mode === 'follow' && e.originalEvent) this.set('free', true)
+  }
+
   private onUserZoom = (e: { originalEvent?: Event }) => {
     if (this.mode === 'follow' && e.originalEvent) this.orbit.zoom = this.map.getZoom()
+  }
+
+  /** Otáčení a náklon pravým tlačítkem / dvěma prsty: oběžná dráha kolem saní si nový úhel pamatuje. */
+  private onUserOrbit = (e: { originalEvent?: Event }) => {
+    if (this.mode !== 'follow' || !e.originalEvent) return
+    this.orbit.bearing = this.map.getBearing()
+    this.orbit.pitch = this.map.getPitch()
   }
 
   private onKey = (e: KeyboardEvent) => {
@@ -91,7 +107,8 @@ export class CameraFollow {
   }
 
   private onDown = (e: PointerEvent) => {
-    if (this.mode === 'free' || (e.pointerType === 'mouse' && e.button !== 0)) return
+    // vlastní tažení jen na palubě (rozhlížení); jinak řídí Mapbox
+    if (this.mode !== 'ride' || (e.pointerType === 'mouse' && e.button !== 0)) return
     // druhý prst = štípnutí (zoom řeší Mapbox), otáčíme jen jedním
     if (this.drag) {
       this.drag = null
@@ -102,54 +119,46 @@ export class CameraFollow {
 
   private onPointerMove = (e: PointerEvent) => {
     const d = this.drag
-    if (!d || d.id !== e.pointerId || this.mode === 'free') return
+    if (!d || d.id !== e.pointerId || this.mode !== 'ride') return
     const dx = e.clientX - d.x, dy = e.clientY - d.y
     d.x = e.clientX
     d.y = e.clientY
-    if (this.mode === 'follow') {
-      this.orbit.bearing -= dx * 0.35
-      this.orbit.pitch = clamp(this.orbit.pitch - dy * 0.3, 0, 82)
-    } else {
-      this.look.yaw = clamp(this.look.yaw - dx * 0.22, -150, 150)
-      this.look.pitch = clamp(this.look.pitch + dy * 0.18, -30, 40)
-      this.look.lastDrag = performance.now()
-    }
+    this.look.yaw = clamp(this.look.yaw - dx * 0.22, -150, 150)
+    this.look.pitch = clamp(this.look.pitch + dy * 0.18, -30, 40)
+    this.look.lastDrag = performance.now()
   }
 
   private onUp = (e: PointerEvent) => {
     if (this.drag?.id === e.pointerId) this.drag = null
   }
 
-  /** Ve sledování a na palubě táhne kameru tahle třída, ne ovládání Mapboxu. */
+  /**
+   * Volně a ve sledování platí běžné ovládání Mapboxu (tažení ze sledování vystoupí, otáčení obíhá kolem saní).
+   * Na palubě táhne kameru tahle třída.
+   */
   private handlers(mode: FollowMode) {
     const m = this.map
-    const free = mode === 'free'
     const ride = mode === 'ride'
-    for (const h of [m.dragPan, m.dragRotate, m.touchPitch, m.boxZoom, m.keyboard]) {
-      if (free) h.enable()
+    for (const h of [m.dragPan, m.dragRotate, m.touchPitch, m.scrollZoom, m.touchZoomRotate, m.doubleClickZoom]) {
+      if (ride) h.disable()
+      else h.enable()
+    }
+    for (const h of [m.boxZoom, m.keyboard]) {
+      if (mode === 'free') h.enable()
       else h.disable()
     }
-    if (ride) {
-      m.scrollZoom.disable()
-      m.touchZoomRotate.disable()
-      m.doubleClickZoom.disable()
-    } else {
-      m.scrollZoom.enable()
-      m.touchZoomRotate.enable()
-      m.doubleClickZoom.enable()
-      if (free) m.touchZoomRotate.enableRotation()
-      else m.touchZoomRotate.disableRotation()
-    }
+    if (!ride) m.touchZoomRotate.enableRotation()
   }
 
-  set(mode: FollowMode) {
+  /** @param keepGesture přepnutí vyvolalo právě probíhající tažení mapy, to musí pokračovat */
+  set(mode: FollowMode, keepGesture = false) {
     if (mode === this.mode) return
     const prev = this.mode
     this.mode = mode
     cancelAnimationFrame(this.raf)
     this.drag = null
     const map = this.map
-    map.stop()
+    if (!keepGesture) map.stop()
     this.handlers(mode)
     if (mode === 'ride') {
       map.setMaxZoom(RIDE_MAX_ZOOM)
@@ -237,7 +246,10 @@ export class CameraFollow {
   destroy() {
     cancelAnimationFrame(this.raf)
     this.map.off('movestart', this.onUserMove)
+    this.map.off('dragstart', this.onUserDrag)
     this.map.off('zoom', this.onUserZoom)
+    this.map.off('rotate', this.onUserOrbit)
+    this.map.off('pitch', this.onUserOrbit)
     this.map.getCanvasContainer().removeEventListener('pointerdown', this.onDown)
     window.removeEventListener('pointermove', this.onPointerMove)
     window.removeEventListener('pointerup', this.onUp)

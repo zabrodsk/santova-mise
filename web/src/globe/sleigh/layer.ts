@@ -236,6 +236,8 @@ export class SleighLayer implements CustomLayerInterface {
   villageBelowPx = 0
   /** o kolik px pod místem začíná popisek, když je pod ikonou (mobil) */
   placeBelowPx = 0
+  /** kde na obrazovce ikony míst leží (střed a poloměr v CSS px), aby na ně šlo kliknout; null = nejsou vidět */
+  placeHit: Record<'workshop' | 'village', { x: number; y: number; r: number } | null> = { workshop: null, village: null }
   private places!: Places
   private placeBadges!: Record<'workshop' | 'village', { sprite: THREE.Sprite; tex: Record<Sky, THREE.CanvasTexture> }>
 
@@ -637,6 +639,14 @@ export class SleighLayer implements CustomLayerInterface {
         place.update(t)
       }
       if (!badge) return
+      if (onSide && !ride) {
+        const ndc = g.clone().addScaledVector(side, offsetPx / pxMesh(g)).project(cam)
+        this.placeHit[badge] = {
+          x: ((ndc.x + 1) / 2) * cv.clientWidth,
+          y: ((1 - ndc.y) / 2) * cv.clientHeight,
+          r: ((badge === 'village' ? vSize : size) / 2) * 0.85,
+        }
+      } else this.placeHit[badge] = null
       const b = this.placeBadges[badge]
       b.sprite.visible = onSide && badgeA > 0
       if (!b.sprite.visible) return

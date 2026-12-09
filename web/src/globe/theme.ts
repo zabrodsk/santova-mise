@@ -25,6 +25,8 @@ interface SkySet {
   stop: { fill: string; stroke: string; halo: string; haloOpacity: number; mine: string }
   /** doručená zastávka: malá červená vločka; vlastní je větší */
   flake: string
+  /** popisky zastávek ležící na mapě */
+  label: { color: string; halo: string }
   snow: string
   /** podíl vykreslených vloček sněžení (den řídké, noc hustší) */
   snowDensity: number
@@ -70,6 +72,7 @@ export const SKY: Record<Sky, SkySet> = {
     route: { line: PALETTE.red, width: 1.6, opacity: 0.95, glow: PALETTE.red, glowOpacity: 0, done: PALETTE.red },
     stop: { fill: PALETTE.charcoal, stroke: PALETTE.white, halo: PALETTE.charcoal, haloOpacity: 0, mine: PALETTE.red },
     flake: PALETTE.red,
+    label: { color: PALETTE.charcoal, halo: 'rgba(255, 255, 255, 0.9)' },
     snow: '#C3C8CF',
     snowDensity: 0.5,
     cityLights: 0,
@@ -118,6 +121,7 @@ export const SKY: Record<Sky, SkySet> = {
     route: { line: '#FF5470', width: 1.8, opacity: 1, glow: '#FF5470', glowOpacity: 0.3, done: '#FF5470' },
     stop: { fill: '#F3F4F6', stroke: '#0D0F13', halo: PALETTE.warm, haloOpacity: 0.14, mine: '#E8455F' },
     flake: '#E8455F',
+    label: { color: '#FFFFFF', halo: 'rgba(7, 8, 11, 0.85)' },
     snow: '#FFFFFF',
     snowDensity: 1,
     cityLights: 0.85,

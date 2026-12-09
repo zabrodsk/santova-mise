@@ -66,7 +66,7 @@ function tube(points: THREE.Vector3[], r: number, mat: THREE.Material, seg = 48,
 }
 
 /** Všechny statické díly se sloučí podle materiálu, aby bylo málo draw callů. */
-function mergeStatic(root: THREE.Object3D): THREE.Group {
+export function mergeStatic(root: THREE.Object3D): THREE.Group {
   root.updateMatrixWorld(true)
   const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>()
   const sources: THREE.BufferGeometry[] = []

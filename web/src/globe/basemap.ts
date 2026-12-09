@@ -1,4 +1,4 @@
-// Přebarvení stylu dark-v11 za běhu podle denní nebo noční sady (theme.ts) a ikony doručených vloček.
+// Přebarvení stylu dark-v11 za běhu podle denní nebo noční sady (theme.ts) a ikony zastávek (vánoční stromky).
 import type { Map as MapboxMap } from 'mapbox-gl'
 import { SKY, type Sky } from './theme'
 
@@ -49,7 +49,7 @@ export function applySky(map: MapboxMap, sky: Sky, from: Sky | null) {
   setPaint(map, 'route', { 'line-color': set.route.line, 'line-width': set.route.width, 'line-opacity': set.route.opacity }, duration)
   setPaint(map, 'route-done', { 'line-color': set.route.done }, duration)
   setPaint(map, 'stops-halo', { 'circle-color': set.stop.halo, 'circle-opacity': set.stop.haloOpacity }, duration)
-  setPaint(map, 'stops', { 'circle-stroke-color': set.stop.stroke }, duration)
+  setPaint(map, 'stop-labels', { 'text-color': set.label.color, 'text-halo-color': set.label.halo }, duration)
   setPaint(map, 'city-lights', { 'circle-opacity': set.cityLights }, duration)
 
   cancelAnimationFrame(fogRaf)
@@ -74,34 +74,124 @@ export function applySky(map: MapboxMap, sky: Sky, from: Sky | null) {
   fogRaf = requestAnimationFrame(step)
 }
 
-/** Doručená zastávka podle map-stop-delivered.svg: bílý kotouč s červenou vločkou. */
-function flakeImage(color: string, size: number): ImageData {
+/**
+ * Zastávka jako vánoční stromek (stojí na místě, kotva dole); po doručení pod ním leží dárek.
+ * Bílý obrys a stín, aby se stromek četl na světlé i tmavé mapě. Kresleno 2×, zobrazeno v poloviční velikosti.
+ */
+function treeImage(gift: boolean, mine: boolean): ImageData {
+  const W = 72, H = 100
   const c = document.createElement('canvas')
-  c.width = c.height = size
+  c.width = W
+  c.height = H
   const g = c.getContext('2d')!
-  const m = size / 2
-  g.fillStyle = '#FFFFFF'
-  g.beginPath()
-  g.arc(m, m, size * 0.47, 0, Math.PI * 2)
-  g.fill()
-  g.strokeStyle = color
-  g.lineCap = 'round'
-  g.lineWidth = size * 0.09
-  const inner = size * 0.08, outer = size * 0.38
-  for (let k = 0; k < 6; k++) {
-    const a = (k * Math.PI) / 3 - Math.PI / 2
+  const cx = W / 2
+  // tři patra větví od špičky dolů: [horní y, dolní y, poloviční šířka dole]
+  const tiers: [number, number, number][] = [[16, 42, 15], [30, 60, 21], [44, 80, 27]]
+  const tierPath = ([top, bottom, half]: [number, number, number]) => {
     g.beginPath()
-    g.moveTo(m + Math.cos(a) * inner, m + Math.sin(a) * inner)
-    g.lineTo(m + Math.cos(a) * outer, m + Math.sin(a) * outer)
+    g.moveTo(cx, top)
+    g.quadraticCurveTo(cx + half * 0.55, (top + bottom) / 2, cx + half, bottom - 2)
+    g.quadraticCurveTo(cx, bottom + 4, cx - half, bottom - 2)
+    g.quadraticCurveTo(cx - half * 0.55, (top + bottom) / 2, cx, top)
+    g.closePath()
+  }
+  g.save()
+  g.shadowColor = 'rgba(10, 12, 16, 0.45)'
+  g.shadowBlur = 6
+  g.shadowOffsetY = 2
+  // obrys: všechna patra a kmen tlustou bílou čarou
+  g.strokeStyle = '#FFFFFF'
+  g.lineWidth = 6
+  g.lineJoin = 'round'
+  for (const t of tiers) {
+    tierPath(t)
     g.stroke()
   }
-  return g.getImageData(0, 0, size, size)
+  g.fillStyle = '#FFFFFF'
+  g.fillRect(cx - 7, 76, 14, 16)
+  g.restore()
+  g.fillStyle = '#5A3A26'
+  g.fillRect(cx - 4, 78, 8, 12)
+  for (const [i, t] of tiers.entries()) {
+    tierPath(t)
+    const grad = g.createLinearGradient(cx - t[2], 0, cx + t[2], 0)
+    grad.addColorStop(0, mine ? '#2F7A57' : '#2A6A4D')
+    grad.addColorStop(1, mine ? '#1E5640' : '#1B4A37')
+    g.fillStyle = grad
+    g.fill()
+    // sníh na spodním okraji patra
+    g.save()
+    tierPath(t)
+    g.clip()
+    g.fillStyle = 'rgba(255,255,255,0.92)'
+    g.beginPath()
+    g.ellipse(cx, t[1] + 1, t[2] * 1.05, 4.2 + i * 0.6, 0, Math.PI, 0)
+    g.fill()
+    g.restore()
+  }
+  // ozdoby
+  const baubles: [number, number, string][] = [[cx - 6, 38, '#BD1834'], [cx + 8, 54, '#F3D27A'], [cx - 11, 70, '#BD1834'], [cx + 13, 74, '#FFFFFF'], [cx + 2, 64, '#BD1834']]
+  for (const [x, y, col] of baubles) {
+    g.fillStyle = col
+    g.beginPath()
+    g.arc(x, y, 2.6, 0, Math.PI * 2)
+    g.fill()
+  }
+  // hvězda na špičce
+  const star = (x: number, y: number, r: number) => {
+    g.beginPath()
+    for (let k = 0; k < 10; k++) {
+      const a = -Math.PI / 2 + (k * Math.PI) / 5
+      const rr = k % 2 ? r * 0.45 : r
+      g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr)
+    }
+    g.closePath()
+  }
+  g.save()
+  g.shadowColor = mine ? 'rgba(232, 69, 95, 0.9)' : 'rgba(255, 214, 120, 0.9)'
+  g.shadowBlur = 8
+  star(cx, 12, 9)
+  g.fillStyle = mine ? '#E8455F' : '#F6CF63'
+  g.fill()
+  g.restore()
+  star(cx, 12, 9)
+  g.strokeStyle = '#FFFFFF'
+  g.lineWidth = 1.5
+  g.stroke()
+  if (gift) {
+    // dárek pod stromkem: bílá krabice s červenou stuhou a mašlí
+    const bw = 26, bh = 18, bx = cx - bw / 2 + 9, by = H - bh - 3
+    g.save()
+    g.shadowColor = 'rgba(10, 12, 16, 0.45)'
+    g.shadowBlur = 5
+    g.shadowOffsetY = 1
+    g.fillStyle = '#FFFFFF'
+    g.beginPath()
+    g.roundRect(bx - 2, by - 2, bw + 4, bh + 4, 5)
+    g.fill()
+    g.restore()
+    g.fillStyle = '#F7F5F0'
+    g.beginPath()
+    g.roundRect(bx, by, bw, bh, 3)
+    g.fill()
+    g.fillStyle = '#BD1834'
+    g.fillRect(bx + bw / 2 - 2.5, by, 5, bh)
+    g.fillRect(bx, by + bh / 2 - 2.5, bw, 5)
+    g.beginPath()
+    g.ellipse(bx + bw / 2 - 5, by - 2, 5, 3.4, -0.5, 0, Math.PI * 2)
+    g.ellipse(bx + bw / 2 + 5, by - 2, 5, 3.4, 0.5, 0, Math.PI * 2)
+    g.fill()
+  }
+  return g.getImageData(0, 0, W, H)
 }
 
-export function addFlakeImages(map: MapboxMap) {
-  for (const sky of ['day', 'night'] as const) {
-    const id = `flake-${sky}`
-    if (!map.hasImage(id)) map.addImage(id, flakeImage(SKY[sky].flake, 48), { pixelRatio: 2 })
+/** Ikony zastávek: stromek, stromek s dárkem; „mine“ = tvoje zastávka (červená hvězda). */
+export function addStopImages(map: MapboxMap) {
+  for (const gift of [false, true]) {
+    for (const mine of [false, true]) {
+      const id = `stop-tree${gift ? '-gift' : ''}${mine ? '-mine' : ''}`
+      if (!map.hasImage(id)) map.addImage(id, treeImage(gift, mine), { pixelRatio: 2 })
+    }
   }
 }
 
