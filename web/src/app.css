@@ -86,7 +86,7 @@ h1, h2, p { margin: 0; }
 /* ── Pozvánka ─────────────────────────────── */
 .invite { display: grid; gap: var(--s-6); padding-block: var(--s-6) var(--s-8); }
 .invite__copy { display: grid; gap: var(--s-5); align-content: start; }
-.invite__sub { font-size: var(--fs-h2); color: var(--c-text-muted); line-height: var(--lh-head); margin-top: calc(-1 * var(--s-3)); }
+.invite__sub { font-size: 1.1875rem; color: var(--c-text-muted); line-height: 1.5; max-width: 34em; }
 .invite__fine { border-top: 1px solid var(--c-line); padding-top: var(--s-4); }
 .invite__flake { order: -1; max-width: 420px; width: 100%; margin-inline: auto; }
 @media (max-width: 959px) { .invite__copy { text-align: center; } .invite__copy .steps { text-align: left; } }
@@ -145,3 +145,6 @@ h1, h2, p { margin: 0; }
 .mission .stats li:nth-child(odd) { padding-left: 0; border-left: 0; }
 @media (max-width: 480px) { .globe-elves-label { font-size: 11px; padding-inline: 8px; } }
 .admin .demo-badge { justify-self: start; }
+
+/* delší nadpis „Santa letos může navštívit i tebe." se vejde do 2–3 řádků */
+.mission .t-hero { font-size: clamp(2.5rem, 1.6rem + 2.2vw, 3.75rem); text-wrap: balance; }
