@@ -1,0 +1,147 @@
+/* Rozložení stránek nad design/tokens.css a design/components.css („Červená stuha").
+   Barvy jen přes tokeny, aby přepnutí den/noc (<html data-phase>) fungovalo všude. */
+
+html { background: var(--c-bg); transition: background-color var(--t-phase) var(--ease-in-out); }
+html, body { overflow-x: hidden; }
+body { min-height: 100vh; }
+#root { position: relative; z-index: 1; }
+a { color: inherit; }
+h1, h2, p { margin: 0; }
+
+.wrap { width: 100%; max-width: var(--content-max); margin-inline: auto; padding-inline: var(--page-pad); }
+.stack > * + * { margin-top: var(--s-5); }
+.muted { color: var(--c-text-muted); }
+.small { font-size: var(--fs-small); }
+.center { text-align: center; }
+
+/* Hlavička: logo | Santova mise */
+.header__logo { gap: var(--s-3); }
+.header__divider { width: 1px; height: 28px; background: var(--c-line); }
+.agent-line-wrap { border-bottom: 1px solid var(--c-line); }
+.agent-line { border-bottom: 0; }
+
+/* Tlačítka navíc */
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn--small { min-height: 36px; padding: 0 var(--s-4); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.actions--stack { display: grid; gap: var(--s-3); }
+
+/* Stavy: načítání, chyba */
+.status { display: grid; justify-items: center; gap: var(--s-4); padding: var(--s-8) var(--s-4); text-align: center; }
+.status__flake { width: 72px; height: 72px; stroke: var(--c-flake); stroke-width: 1.2; stroke-linecap: round; }
+
+/* Toasty: zásobník vpravo dole */
+.toasts { position: fixed; right: var(--page-pad); bottom: var(--s-5); z-index: var(--z-toast); display: grid; gap: var(--s-2); justify-items: end; pointer-events: none; }
+.toasts .toast { position: static; }
+@media (max-width: 600px) { .toasts { left: var(--gutter); right: var(--gutter); justify-items: stretch; } }
+
+/* Vločka */
+.flake { position: relative; touch-action: manipulation; }
+.flake svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.flake-grow path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: branch-grow var(--t-branch-grow) var(--ease-out) forwards; }
+.flake-caption { text-align: center; color: var(--c-text-muted); font-size: var(--fs-small); margin-top: var(--s-2); }
+.flake-3d canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.flake-3d canvas:active { cursor: grabbing; }
+.view-toggle { display: inline-flex; gap: var(--s-2); }
+
+/* Sněžení */
+.snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+/* ── Mise ─────────────────────────────────── */
+.mission { display: grid; gap: var(--s-6); align-items: center; padding-block: var(--s-6) var(--s-8); }
+.mission__copy { display: grid; gap: var(--s-5); max-width: 36rem; }
+.mission__copy .t-hero { margin-bottom: var(--s-1); }
+.mission__rule { border: 0; border-top: 1px solid var(--c-line); margin: 0; }
+.globe-box { position: relative; width: 100%; aspect-ratio: 1; max-height: 78vh; }
+.globe-box__link {
+  position: absolute; top: var(--s-2); right: 0; z-index: 2; display: inline-flex; align-items: center; gap: var(--s-2);
+  font-size: var(--fs-ui); color: var(--c-text); text-decoration: underline; text-decoration-color: var(--c-line); text-underline-offset: 4px;
+}
+.globe-box__link:hover { text-decoration-color: var(--c-ribbon); }
+.globe-box__link .flake { width: 22px; max-width: 22px; }
+@media (min-width: 960px) {
+  .mission { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); min-height: calc(100vh - 81px); }
+}
+
+/* Glóbus */
+.globe { position: absolute; inset: 0; background: transparent; }
+.globe-placeholder { display: grid; place-items: center; }
+.globe-placeholder-orb { width: 86%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 38% 32%, var(--c-surface), var(--map-land) 75%); box-shadow: var(--shadow-2); }
+.globe-polar { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.globe-polar path { fill: none; stroke: var(--map-route); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.globe-elves { display: inline-flex; align-items: center; gap: var(--s-2); text-decoration: none; color: var(--c-text); }
+.globe-elves img { width: 28px; height: 28px; flex: none; }
+.globe-elves-label {
+  white-space: nowrap; padding: 2px var(--s-3); border-radius: var(--r-pill); font: 600 var(--fs-small)/1.6 var(--font-text);
+  background: var(--c-surface); border: 1px solid var(--c-line); box-shadow: var(--shadow-1);
+}
+.globe-elves:hover .globe-elves-label { border-color: var(--c-ribbon); }
+.globe-santa { width: 44px; height: 44px; pointer-events: none; }
+.globe-santa img { display: block; animation: santa-bob 1.6s var(--ease-in-out) infinite; transition: transform var(--t-slow); }
+.globe-santa.flip img { transform: scaleX(-1); }
+@keyframes santa-bob { 50% { translate: 0 -3px; } }
+.mapboxgl-ctrl-attrib { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { .globe-santa img { animation: none; } }
+
+/* ── Pozvánka ─────────────────────────────── */
+.invite { display: grid; gap: var(--s-6); padding-block: var(--s-6) var(--s-8); }
+.invite__copy { display: grid; gap: var(--s-5); align-content: start; }
+.invite__sub { font-size: var(--fs-h2); color: var(--c-text-muted); line-height: var(--lh-head); margin-top: calc(-1 * var(--s-3)); }
+.invite__fine { border-top: 1px solid var(--c-line); padding-top: var(--s-4); }
+.invite__flake { order: -1; max-width: 420px; width: 100%; margin-inline: auto; }
+@media (max-width: 959px) { .invite__copy { text-align: center; } .invite__copy .steps { text-align: left; } }
+@media (min-width: 960px) {
+  .invite { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; align-items: center; }
+  .invite__copy { padding-right: var(--s-8); }
+  .invite__flake { order: 0; max-width: none; padding-left: var(--s-8); border-left: 1px solid var(--c-line); }
+}
+
+/* ── Vločka ───────────────────────────────── */
+.flake-page { display: grid; gap: var(--s-6); padding-block: var(--s-5) var(--s-8); }
+.flake-page__meta { display: flex; flex-wrap: wrap; gap: var(--s-3); color: var(--c-text-muted); }
+.flake-page__meta span + span { border-left: 1px solid var(--c-line); padding-left: var(--s-3); }
+.flake-page aside { display: grid; gap: var(--s-5); align-content: start; }
+.flake-page .authors { max-height: 50vh; overflow: auto; }
+.author { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--c-line); color: inherit; font: inherit; }
+.author:hover { background: var(--c-surface-2); }
+@media (min-width: 960px) { .flake-page { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; } }
+
+/* ── Doručení ─────────────────────────────── */
+.delivery { display: grid; gap: var(--s-6); padding-block: var(--s-6) var(--s-8); }
+.delivery--before { max-width: 640px; margin-inline: auto; }
+.delivery--before .countdown--full { border-block: 1px solid var(--c-line); padding-block: var(--s-4); justify-content: space-between; }
+.delivery--before .countdown--full div { justify-items: center; flex: 1; }
+.delivery--before .countdown--full div + div { border-left: 1px solid var(--c-line); }
+.delivery--before .countdown--full { display: flex; gap: 0; }
+.giftbox {
+  position: relative; aspect-ratio: 1; width: 100%; max-width: 420px; margin-inline: auto; overflow: hidden;
+  background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-sm); box-shadow: var(--shadow-1);
+}
+.giftbox .flake { position: absolute; inset: 12%; width: 76%; opacity: 0.35; filter: blur(2px); }
+.giftbox::before, .giftbox::after { content: ""; position: absolute; background: var(--c-ribbon); }
+.giftbox::before { left: 47%; width: 6%; top: 0; bottom: 0; }
+.giftbox::after { top: 47%; height: 6%; left: 0; right: 0; }
+.giftbox__bow { position: absolute; left: 50%; top: 50%; width: 34%; transform: translate(-50%, -58%); z-index: 1; }
+.delivery--arrived .gift { max-width: 520px; width: 100%; margin-inline: auto; }
+.delivery--arrived .gift .flake { max-width: none; }
+.delivery__date { color: var(--c-text-muted); font-size: var(--fs-h2); }
+@media (min-width: 960px) { .delivery--arrived { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; } .delivery--arrived .gift { order: 2; } }
+.enroute { display: grid; gap: var(--s-5); padding-block: var(--s-5) var(--s-7); text-align: center; }
+.enroute .globe-box { max-width: 720px; margin-inline: auto; }
+
+/* ── Admin ────────────────────────────────── */
+.admin { display: grid; gap: var(--s-5); padding-block: var(--s-6) var(--s-8); max-width: 640px; }
+.admin__row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; }
+.admin__row label { display: grid; gap: var(--s-1); flex: 1 1 240px; font-size: var(--fs-small); color: var(--c-text-muted); }
+.admin__row input {
+  min-height: 44px; padding: 0 var(--s-4); border-radius: var(--r-sm); border: 1px solid var(--c-line);
+  background: var(--c-surface-2); color: var(--c-text); font: inherit;
+}
+.mono { font-variant-numeric: var(--num); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.empty-page { padding-block: var(--s-8); justify-items: center; }
+
+/* statistiky mise: 2 × 2, aby zalomený řádek nezačínal oddělovačem */
+.mission .stats { display: grid; grid-template-columns: repeat(2, max-content); }
+.mission .stats li:nth-child(odd) { padding-left: 0; border-left: 0; }
+@media (max-width: 480px) { .globe-elves-label { font-size: 11px; padding-inline: 8px; } }
+.admin .demo-badge { justify-self: start; }

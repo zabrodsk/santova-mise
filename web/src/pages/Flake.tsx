@@ -50,17 +50,17 @@ export default function Flake() {
     <>
       <Snow />
       <Header />
-      <main className="page flake-page">
+      <main className="wrap">
         {error && <ErrorBox error={error} notFound={t.flakeNotFound} />}
         {!data && !error && <Loading />}
         {data && (
-          <div className="flake-layout">
+          <div className="flake-page">
             <section>
               <div className="view-toggle" role="group">
-                <button type="button" aria-pressed={!view3d} onClick={() => setView3d(false)}>
+                <button type="button" className="btn btn--secondary btn--small" aria-pressed={!view3d} onClick={() => setView3d(false)}>
                   2D
                 </button>
-                <button type="button" aria-pressed={view3d} onClick={() => setView3d(true)}>
+                <button type="button" className="btn btn--secondary btn--small" aria-pressed={view3d} onClick={() => setView3d(true)}>
                   3D
                 </button>
               </div>
@@ -71,24 +71,50 @@ export default function Flake() {
               ) : (
                 <FlakeSvg ref={svgRef} flake={data} highlightId={highlight} growId={growId} onSelect={(b) => select(b?.id ?? null)} title={t.flakeOf(owner)} />
               )}
-              <p className="flake-caption muted">{t.contributions(authored.length)}</p>
+              <p className="flake-caption">{t.contributions(authored.length)}</p>
             </section>
             <aside>
-              <h1>{t.flakeOf(owner)}</h1>
-              <p className="muted">
-                {t.builtBy(authored.length)} · {t.version(data.version)}
-              </p>
-              <div className="actions">
+              <div>
+                <h1 className="t-h1">{owner}</h1>
+                <p className="flake-page__meta">
+                  <span>{t.builtBy(authored.length)}</span>
+                  <span>{t.version(data.version)}</span>
+                </p>
+              </div>
+              <div>
+                <h2 className="t-h2">{t.authors}</h2>
+                {authored.length === 0 ? (
+                  <p className="empty">{t.noBranches}</p>
+                ) : (
+                  <ul className="authors" role="listbox" aria-label={t.authors}>
+                    {authored.map((b) => (
+                      <li key={b.id}>
+                        <button
+                          type="button"
+                          role="option"
+                          className="author"
+                          aria-selected={b.id === highlight}
+                          onClick={() => select(b.id === highlight ? null : b.id)}
+                        >
+                          <span className="author__name">{b.author!.name}</span>
+                          <span className="author__meta">{b.author!.xHandle ? `@${b.author!.xHandle}` : ''}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="actions--stack">
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn btn--primary btn--block"
                   disabled={view3d}
                   onClick={() => svgRef.current && void downloadFlakePng(svgRef.current, `${id}${highlight ? `-${highlight}` : ''}.png`)}
                 >
                   {t.download}
                 </button>
                 <a
-                  className="btn"
+                  className="btn btn--secondary btn--block"
                   target="_blank"
                   rel="noreferrer"
                   href={`https://x.com/intent/post?text=${encodeURIComponent(t.shareText(owner, authored.length))}&url=${encodeURIComponent(shareUrl)}`}
@@ -96,22 +122,6 @@ export default function Flake() {
                   {t.shareX}
                 </a>
               </div>
-              <h2>{t.authors}</h2>
-              {authored.length === 0 && <p className="muted">{t.noBranches}</p>}
-              <ul className="authors">
-                {authored.map((b) => (
-                  <li key={b.id}>
-                    <button
-                      type="button"
-                      className={b.id === highlight ? 'author active' : 'author'}
-                      onClick={() => select(b.id === highlight ? null : b.id)}
-                    >
-                      <span>{b.author!.name}</span>
-                      {b.author!.xHandle && <span className="muted">@{b.author!.xHandle}</span>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
             </aside>
           </div>
         )}

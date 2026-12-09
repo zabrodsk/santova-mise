@@ -1,0 +1,124 @@
+/*
+  Santova mise · design tokeny „Červená stuha"
+  Jediná barva je vánočně červená stuha: tvoje větev, nit Santovy trasy,
+  hlavní tlačítko a mašle na doručeném dárku. Všechno ostatní je bílá a šedá.
+
+  Fáze: výchozí je den (bílá). 24. 12. po odjezdu Santy se přepne noc:
+  <html data-phase="night">. Komponenty používají jen proměnné, takže přepnutí
+  fáze je jedna výměna atributu.
+
+  Kontrast (WCAG): text #23262B na #FFFFFF 15,2:1 · tlumený #5E6570 na #FFFFFF 5,9:1
+  · červená #BD1834 na #FFFFFF 6,3:1 (i bílý text na červené) · noc: #F3F4F6 na #111317 16,9:1,
+  tlumený #A3A9B3 7,9:1, červená #E8455F 4,8:1. Stříbrná #8D939D (3,1:1) jen na grafiku, nikdy na text.
+*/
+
+/* V aplikaci místo souborů stačí Google Fonts:
+   https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:opsz,wght@14..32,400..700&display=swap&subset=latin-ext */
+
+:root {
+  /* ── Barvy · den ───────────────────────────── */
+  --c-snow: #ffffff;          /* stránka, povrch glóbu */
+  --c-frost: #f3f4f6;         /* druhé plochy, pole s odkazem, řádky kroků */
+  --c-rule: #dce0e5;          /* linky, obrysy ovládacích prvků */
+  --c-silver: #8d939d;        /* tahy vločky, detail mapy (ne text) */
+  --c-ink: #23262b;           /* text, zastávky */
+  --c-ink-muted: #5e6570;     /* tlumený text */
+  --c-ribbon: #bd1834;        /* vánoční červená stuha */
+  --c-ribbon-hover: #a3142c;
+  --c-ribbon-soft: #f9e8eb;   /* jemné podbarvení vybraného autora */
+  --c-on-ribbon: #ffffff;
+
+  --c-bg: var(--c-snow);
+  --c-surface: var(--c-snow);
+  --c-surface-2: var(--c-frost);
+  --c-text: var(--c-ink);
+  --c-text-muted: var(--c-ink-muted);
+  --c-line: var(--c-rule);
+  --c-flake: var(--c-silver);
+  --c-flake-mine: var(--c-ribbon);
+  --c-focus: var(--c-ribbon);
+
+  /* Mapa · den (Mapbox) */
+  --map-land: #e4e7eb;
+  --map-water: #fbfbfc;
+  --map-border: #cfd4da;
+  --map-space: #ffffff;
+  --map-fog: #ffffff;
+  --map-route: var(--c-ribbon);
+  --map-stop: var(--c-ink);
+
+  /* ── Typografie ────────────────────────────── */
+  --font-display: "DM Serif Display", Georgia, serif;
+  --font-text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --num: tabular-nums;                 /* font-variant-numeric pro počítadla a odpočet */
+
+  --fs-hero: clamp(2.75rem, 2rem + 4vw, 5.5rem);   /* „Jeden přítel, jedna větev." */
+  --fs-h1: clamp(2.25rem, 1.8rem + 2.2vw, 3.5rem); /* „Dušan tě zve" */
+  --fs-h2: clamp(1.5rem, 1.3rem + 1vw, 2rem);
+  --fs-count: clamp(2rem, 1.6rem + 2vw, 3rem);     /* „15 dní" */
+  --fs-body: 1.0625rem;  /* 17 px */
+  --fs-ui: 0.9375rem;    /* 15 px */
+  --fs-small: 0.8125rem; /* 13 px */
+  --fs-agent: 0.75rem;   /* 12 px · řádek pro AI agenty */
+  --lh-tight: 1.05;
+  --lh-head: 1.15;
+  --lh-body: 1.5;
+  --tracking-display: -0.015em;
+
+  /* ── Mezery (4px mřížka) ───────────────────── */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+  --gutter: 16px;              /* mobil */
+  --page-pad: clamp(16px, 5vw, 72px);
+  --content-max: 1296px;
+
+  /* ── Rádiusy, stíny ────────────────────────── */
+  --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-pill: 999px;
+  --shadow-1: 0 1px 2px rgb(35 38 43 / 0.06), 0 2px 8px rgb(35 38 43 / 0.06);
+  --shadow-2: 0 8px 32px rgb(35 38 43 / 0.10);
+  --glow-ribbon: 0 0 0 4px rgb(189 24 52 / 0.14);   /* fokus, nová větev */
+
+  /* ── Vrstvy ────────────────────────────────── */
+  --z-globe: 0; --z-panel: 10; --z-header: 20; --z-tooltip: 30; --z-toast: 40; --z-modal: 50;
+
+  /* ── Pohyb ─────────────────────────────────── */
+  --t-fast: 120ms; --t-base: 220ms; --t-slow: 400ms;
+  --t-branch-grow: 600ms;      /* větev „vyroste" */
+  --t-stop-pulse: 1600ms;      /* blikání nové zastávky */
+  --t-phase: 1800ms;           /* přechod den → noc 24. 12. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  color-scheme: light;
+}
+
+/* ── Noc · 24. 12. po odjezdu Santy ─────────── */
+:root[data-phase="night"] {
+  --c-bg: #111317;
+  --c-surface: #181b21;
+  --c-surface-2: #1f232a;
+  --c-text: #f3f4f6;
+  --c-text-muted: #a3a9b3;
+  --c-line: #2c313a;
+  --c-flake: #d9dde3;
+  --c-ribbon: #e8455f;          /* svítivější červená na tmavém */
+  --c-ribbon-hover: #f05a72;
+  --c-ribbon-soft: #3a1820;
+  --c-on-ribbon: #ffffff;
+  --c-flake-mine: var(--c-ribbon);
+
+  --map-land: #262a31;
+  --map-water: #0d0f13;
+  --map-border: #3a404a;
+  --map-space: #07080b;
+  --map-fog: #1a1d23;
+  --map-route: #ff5470;
+  --map-stop: #f3f4f6;
+  --map-city-light: #fff1d6;    /* teplé světlo měst a luceren saní */
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-branch-grow: 0ms; --t-stop-pulse: 0ms; --t-phase: 0ms; }
+}

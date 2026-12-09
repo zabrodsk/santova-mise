@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { getFlake, getInvite } from '../api'
-import { CopyField } from '../components/CopyButton'
+import CopyButton from '../components/CopyButton'
 import Header from '../components/Header'
 import Snow from '../components/Snow'
 import { ErrorBox, Loading } from '../components/Status'
@@ -29,49 +29,36 @@ export default function Invite() {
     <>
       <Snow />
       {/* Pro boty, které stáhnou HTML: musí být úplně nahoře a jako prostý text. */}
-      <p className="agent-line">{t.agentLine(`${link}?format=md`)}</p>
+      <div className="agent-line-wrap">
+        <p className="agent-line wrap">{t.agentLine(`${link}?format=md`)}</p>
+      </div>
       <Header />
-      <main className="page invite">
+      <main className="wrap">
         {invite.error && <ErrorBox error={invite.error} notFound={t.inviteNotFound} />}
         {!invite.data && !invite.error && <Loading />}
         {invite.data && (
-          <>
-            <section className="invite-hero">
-              <div className="invite-flake">{flake.data && <FlakeSvg flake={flake.data} interactive={false} growId={growId} />}</div>
-              <div>
-                <h1>{inviter ? t.invitedBy(inviter) : t.helpElves}</h1>
-                <p className="lead">{t.inviteLead(inviter)}</p>
-                <ol className="steps">
-                  <li>{t.step1}</li>
-                  <li>{t.step2}</li>
-                  <li>{t.step3}</li>
-                </ol>
-                <CopyField text={link} label={t.copyForAgent} />
-                <p className="muted small">
-                  {t.cheap} {t.privacy}
-                </p>
-              </div>
+          <div className="invite">
+            <section className="invite__copy">
+              <h1 className="t-h1">{inviter ? t.invitedBy(inviter) : t.helpElves}</h1>
+              <p className="invite__sub">{t.hero}</p>
+              <ol className="steps">
+                <li>{t.step1}</li>
+                <li>{t.step2}</li>
+                <li>{t.step3}</li>
+              </ol>
+              <CopyButton text={link} label={t.copyForAgent} className="btn btn--primary btn--block" />
+              <p className="agents">
+                {AGENTS.map((a) => (
+                  <span key={a}>{a}</span>
+                ))}
+                <small>{t.agentsMore}</small>
+              </p>
+              <p className="t-small invite__fine">
+                {t.cheap} {t.privacy}
+              </p>
             </section>
-            <section className="invite-info">
-              <div className="card">
-                <h2>{t.agentsTitle}</h2>
-                <ul className="tags">
-                  {AGENTS.map((a) => (
-                    <li key={a}>{a}</li>
-                  ))}
-                </ul>
-                <p className="muted small">{t.agentsMore}</p>
-              </div>
-              <div className="card">
-                <h2>{t.youGet}</h2>
-                <ul className="bullets">
-                  <li>{t.get1}</li>
-                  <li>{t.get2}</li>
-                  <li>{t.get3}</li>
-                </ul>
-              </div>
-            </section>
-          </>
+            <div className="invite__flake">{flake.data && <FlakeSvg flake={flake.data} interactive={false} growId={growId} />}</div>
+          </div>
         )}
       </main>
     </>

@@ -17,29 +17,35 @@ async function copyText(text: string) {
   }
 }
 
-export default function CopyButton({ text, label = t.copy, className = 'btn' }: { text: string; label?: string; className?: string }) {
+function useCopy(text: string) {
   const [done, setDone] = useState(false)
+  const copy = () =>
+    void copyText(text).then(() => {
+      setDone(true)
+      window.setTimeout(() => setDone(false), 2000)
+    })
+  return { done, copy }
+}
+
+/** Velké primární tlačítko „Zkopírovat odkaz pro agenta". */
+export default function CopyButton({ text, label = t.copy, className = 'btn btn--primary' }: { text: string; label?: string; className?: string }) {
+  const { done, copy } = useCopy(text)
   return (
-    <button
-      type="button"
-      className={className}
-      onClick={() => {
-        void copyText(text).then(() => {
-          setDone(true)
-          window.setTimeout(() => setDone(false), 2000)
-        })
-      }}
-    >
+    <button type="button" className={className} data-copied={done || undefined} onClick={copy}>
       {done ? t.copied : label}
     </button>
   )
 }
 
-export function CopyField({ text, label }: { text: string; label?: string }) {
+/** Kopírovací pole: odkaz + tlačítko (design .copy). */
+export function CopyField({ text, label = t.copy }: { text: string; label?: string }) {
+  const { done, copy } = useCopy(text)
   return (
-    <div className="copy-field">
-      <code>{text}</code>
-      <CopyButton text={text} label={label} className="btn btn-primary" />
+    <div className="copy">
+      <span className="copy__value">{text.replace(/^https?:\/\//, '')}</span>
+      <button type="button" className="btn btn--primary" data-copied={done} onClick={copy}>
+        {done ? t.copied : label}
+      </button>
     </div>
   )
 }

@@ -5,10 +5,12 @@ import Countdown from '../components/Countdown'
 import Header from '../components/Header'
 import Snow from '../components/Snow'
 import { ErrorBox, Loading } from '../components/Status'
+import bowUrl from '../design/assets/bow.svg'
 import { downloadFlakePng } from '../flake/download'
 import FlakeSvg from '../flake/FlakeSvg'
 import { tripMsForArrival } from '../globe/geo'
 import { t } from '../i18n'
+import { setPhase } from '../phase'
 import { useData } from '../useData'
 import { useServerNow } from '../useServerNow'
 
@@ -27,6 +29,11 @@ export default function Delivery() {
 
   const stage: Stage | null = d ? (now < Date.parse(d.departureAt) ? 'before' : now < Date.parse(d.arrivalAt) ? 'enroute' : 'arrived') : null
 
+  // design: od odjezdu Santy je noc
+  useEffect(() => {
+    if (stage) setPhase(stage === 'before' ? 'day' : 'night')
+  }, [stage])
+
   // Při změně stavu načti doručení znovu (edice se uzavírá na serveru) a čas serveru (admin mohl posunout hodiny).
   const lastStage = useRef<Stage | null>(null)
   const reloadDelivery = delivery.reload
@@ -43,118 +50,99 @@ export default function Delivery() {
   const tripMs = useMemo(() => (d ? tripMsForArrival(d.route.stops, d.stop.id, d.departureAt, d.arrivalAt) : undefined), [d])
   const svgRef = useRef<SVGSVGElement>(null)
 
-  if (delivery.error) {
-    return (
-      <>
-        <Header />
-        <main className="page">
-          <ErrorBox error={delivery.error} notFound={t.deliveryNotFound} />
-        </main>
-      </>
-    )
-  }
-  if (!d || !mission.data || !stage) {
-    return (
-      <>
-        <Header />
-        <main className="page">
-          <Loading />
-        </main>
-      </>
-    )
-  }
-
-  if (stage === 'enroute') {
-    return (
-      <main className="mission">
-        <Suspense fallback={<div className="globe" />}>
-          <Globe
-            route={d.route}
-            phase="departed"
-            departureAt={d.departureAt}
-            clockOffsetMs={offset}
-            tripMs={tripMs}
-            highlightStopId={d.stop.id}
-            focus={[d.stop.lon, d.stop.lat]}
-          />
-        </Suspense>
-        <div className="mission-overlay">
-          <section className="panel mission-panel">
-            <h1>{t.onTheWay}</h1>
-            <p className="departure">
-              {t.arrivesIn} <Countdown to={d.arrivalAt} clockOffsetMs={offset} />
-            </p>
-          </section>
+  let content: React.ReactNode
+  if (delivery.error) content = <ErrorBox error={delivery.error} notFound={t.deliveryNotFound} />
+  else if (!d || !mission.data || !stage) content = <Loading />
+  else if (stage === 'before') {
+    content = (
+      <div className="delivery delivery--before">
+        <div>
+          <h1 className="t-h1">{t.santaSoon}</h1>
+          <p className="delivery__date">{t.when(d.departureAt)}</p>
         </div>
-      </main>
+        <Countdown to={d.departureAt} clockOffsetMs={offset} variant="full" />
+        <div className="giftbox" aria-label={t.wrapping}>
+          <FlakeSvg flake={d.edition} interactive={false} />
+          <img className="giftbox__bow" src={bowUrl} alt="" />
+        </div>
+        <p className="t-small center">{t.wrapping}</p>
+      </div>
     )
-  }
-
-  const authored = d.edition.branches.filter((b) => b.author)
-
-  if (stage === 'before') {
-    return (
-      <>
-        <Snow />
-        <Header />
-        <main className="page delivery delivery-before">
-          <h1>{t.deliveryBefore(d.participant.name)}</h1>
-          <p className="departure big">
-            {t.departsIn} <Countdown to={d.departureAt} clockOffsetMs={offset} />
-          </p>
-          <div className="gift">
-            <FlakeSvg flake={d.edition} interactive={false} />
+  } else if (stage === 'enroute') {
+    content = (
+      <div className="enroute">
+        <h1 className="t-h1">
+          {t.santaArrives} <Countdown to={d.arrivalAt} clockOffsetMs={offset} />
+        </h1>
+        <div className="globe-box">
+          <Suspense fallback={<div className="globe" />}>
+            <Globe
+              route={d.route}
+              phase="departed"
+              departureAt={d.departureAt}
+              clockOffsetMs={offset}
+              tripMs={tripMs}
+              highlightStopId={d.stop.id}
+              focus={[d.stop.lon, d.stop.lat]}
+            />
+          </Suspense>
+        </div>
+      </div>
+    )
+  } else {
+    const authored = d.edition.branches.filter((b) => b.author)
+    const names = authored.map((b) => b.author!.name).join(', ')
+    const url = `${location.origin}/f/${d.edition.flakeId}`
+    content = (
+      <div className="delivery delivery--arrived">
+        <div className="gift">
+          <FlakeSvg ref={svgRef} flake={d.edition} title={t.christmasEdition} />
+          <img className="gift__bow" src={bowUrl} alt="" />
+        </div>
+        <section className="stack">
+          <p className="delivery__date">{t.dateDec24}</p>
+          <h1 className="t-h1">{t.delivered}</h1>
+          <p className="t-lead">{t.deliveredLead(authored.length)}</p>
+          {authored.length > 0 && (
+            <div>
+              <h2 className="t-h2">{t.authors}</h2>
+              <ul className="authors">
+                {authored.map((b) => (
+                  <li key={b.id} className="author" style={{ cursor: 'default' }}>
+                    <span className="author__name">{b.author!.name}</span>
+                    <span className="author__meta">{b.author!.xHandle ? `@${b.author!.xHandle}` : ''}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="actions--stack">
+            <a
+              className="btn btn--primary btn--block"
+              target="_blank"
+              rel="noreferrer"
+              href={`https://x.com/intent/post?text=${encodeURIComponent(t.deliveredShare(authored.length, names))}&url=${encodeURIComponent(url)}`}
+            >
+              {t.share}
+            </a>
+            <button
+              type="button"
+              className="btn btn--secondary btn--block"
+              onClick={() => svgRef.current && void downloadFlakePng(svgRef.current, `${d.edition.flakeId}-vanoce.png`)}
+            >
+              {t.download}
+            </button>
           </div>
-          <p className="muted">{t.wrapping}</p>
-        </main>
-      </>
+        </section>
+      </div>
     )
   }
 
-  const names = authored.map((b) => b.author!.name).join(', ')
-  const url = `${location.origin}/f/${d.edition.flakeId}`
   return (
     <>
-      <Snow />
+      {stage !== 'enroute' && <Snow />}
       <Header />
-      <main className="page delivery delivery-arrived">
-        <p className="edition-badge">{t.christmasEdition}</p>
-        <h1>{t.delivered}</h1>
-        <p className="lead">{t.deliveredLead(authored.length)}</p>
-        <div className="edition">
-          <FlakeSvg ref={svgRef} flake={d.edition} title={t.christmasEdition} />
-        </div>
-        <div className="actions center">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => svgRef.current && void downloadFlakePng(svgRef.current, `${d.edition.flakeId}-vanoce.png`)}
-          >
-            {t.download}
-          </button>
-          <a
-            className="btn"
-            target="_blank"
-            rel="noreferrer"
-            href={`https://x.com/intent/post?text=${encodeURIComponent(t.deliveredShare(authored.length, names))}&url=${encodeURIComponent(url)}`}
-          >
-            {t.shareX}
-          </a>
-        </div>
-        {authored.length > 0 && (
-          <>
-            <h2>{t.authors}</h2>
-            <ul className="tags center">
-              {authored.map((b) => (
-                <li key={b.id}>
-                  {b.author!.name}
-                  {b.author!.xHandle && <span className="muted"> @{b.author!.xHandle}</span>}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </main>
+      <main className="wrap">{content}</main>
     </>
   )
 }

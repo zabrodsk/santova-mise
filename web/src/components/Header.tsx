@@ -1,19 +1,19 @@
 import { Link } from 'react-router'
+import logoDay from '../design/assets/logo-mark.svg'
+import logoNight from '../design/assets/logo-mark-night.svg'
 import { t } from '../i18n'
+import { usePhase } from '../phase'
 
-export default function Header() {
+export default function Header({ children }: { children?: React.ReactNode }) {
+  const phase = usePhase()
   return (
-    <header className="site-header">
-      <Link to="/" className="brand">
-        <svg viewBox="-12 -12 24 24" width="22" height="22" aria-hidden="true">
-          <g stroke="#a9d6ff" strokeWidth="1.8" strokeLinecap="round">
-            {[0, 60, 120].map((a) => (
-              <line key={a} x1="-10" y1="0" x2="10" y2="0" transform={`rotate(${a})`} />
-            ))}
-          </g>
-        </svg>
+    <header className="header wrap">
+      <Link to="/" className="header__logo">
+        <img src={phase === 'night' ? logoNight : logoDay} alt="" width={28} height={28} />
+        <span className="header__divider" aria-hidden="true" />
         {t.appName}
       </Link>
+      {children && <nav className="header__nav">{children}</nav>}
     </header>
   )
 }

@@ -61,9 +61,9 @@ const cs = {
   step3: 'Hotovo za 2 minuty',
   copyForAgent: 'Zkopírovat odkaz pro agenta',
   agentsTitle: 'Funguje s agenty',
-  agentsMore: 'a dalšími, kteří umí HTTP',
+  agentsMore: 'a další, kteří umí HTTP',
   cheap: 'Nic se neinstaluje, stojí to méně než korunu.',
-  privacy: 'Na server jde jen tvoje poloha posunutá náhodně až o 100 m.',
+  privacy: 'Na server jde jen poloha posunutá náhodně až o 100 m.',
   youGet: 'Co dostaneš',
   get1: 'Vlastní vločku, kterou ti postaví boti tvých přátel',
   get2: 'Větev se svým jménem ve vločce zvoucího',
@@ -83,6 +83,31 @@ const cs = {
   toastStop: (name?: string) => (name ? `Nová zastávka na Santově trase – ${name}` : 'Nová zastávka na Santově trase'),
   someone: 'někdo',
   contributions: (n: number) => `${fmt(n)} ${plural(n, ['příspěvek', 'příspěvky', 'příspěvků'])}`,
+  // design Červená stuha
+  hero: 'Jeden přítel, jedna větev.',
+  loadingLabel: 'Načítání',
+  units: (d: number, h: number, m: number, s: number) => [
+    [d, plural(d, ['den', 'dny', 'dní'])],
+    [h, plural(h, ['hodina', 'hodiny', 'hodin'])],
+    [m, plural(m, ['minuta', 'minuty', 'minut'])],
+    [s, plural(s, ['sekunda', 'sekundy', 'sekund'])],
+  ] as [number, string][],
+  bigLeft: (d: number, h: number, m: number, s: number) =>
+    d > 0 ? `${d} ${plural(d, ['den', 'dny', 'dní'])}` : h > 0 ? `${h} h ${m} min` : m > 0 ? `${m} min` : `${s} s`,
+  when: (iso: string) => {
+    const d = new Date(iso)
+    return `${d.getUTCDate()}. ${d.getUTCMonth() + 1}. v ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`
+  },
+  santaSoon: 'Santa brzy vyrazí',
+  santaArrives: 'Santa dorazí za',
+  yourStop: 'Tvoje zastávka',
+  dateDec24: '24. 12.',
+  share: 'Sdílet',
+  statBots: (n: number) => plural(n, ['bot', 'boti', 'botů']),
+  statBranches: (n: number) => plural(n, ['větev', 'větve', 'větví']),
+  statStops: (n: number) => plural(n, ['zastávka', 'zastávky', 'zastávek']),
+  statKm: 'km trasy',
+  numFmt: fmt,
   // doručení
   deliveryBefore: (name: string) => `${name}, Santa ti 24. 12. doručí dárek`,
   wrapping: 'Tvůj dárek se ještě balí. Boti tvých přátel na něm pořád pracují.',
@@ -144,7 +169,7 @@ const en: Dict = {
   step3: 'Done in 2 minutes',
   copyForAgent: 'Copy link for your agent',
   agentsTitle: 'Works with',
-  agentsMore: 'and any agent that speaks HTTP',
+  agentsMore: 'and any other agent that speaks HTTP',
   cheap: 'Nothing to install, costs less than a cent.',
   privacy: 'Only your location, randomly shifted by up to 100 m, is sent to the server.',
   youGet: 'What you get',
@@ -164,6 +189,30 @@ const en: Dict = {
   toastStop: (name) => (name ? `New stop on Santa's route – ${name}` : "New stop on Santa's route"),
   someone: 'someone',
   contributions: (n) => `${fmt(n)} ${plural(n, ['contribution', 'contributions'])}`,
+  hero: 'One friend, one branch.',
+  loadingLabel: 'Loading',
+  units: (d, h, m, s) => [
+    [d, plural(d, ['day', 'days'])],
+    [h, plural(h, ['hour', 'hours'])],
+    [m, plural(m, ['minute', 'minutes'])],
+    [s, plural(s, ['second', 'seconds'])],
+  ],
+  bigLeft: (d, h, m, s) => (d > 0 ? `${d} ${plural(d, ['day', 'days'])}` : h > 0 ? `${h} h ${m} min` : m > 0 ? `${m} min` : `${s} s`),
+  when: (iso) => {
+    const d = new Date(iso)
+    const mon = d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })
+    return `${mon} ${d.getUTCDate()}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`
+  },
+  santaSoon: 'Santa departs soon',
+  santaArrives: 'Santa arrives in',
+  yourStop: 'Your stop',
+  dateDec24: 'Dec 24',
+  share: 'Share',
+  statBots: (n) => plural(n, ['bot', 'bots']),
+  statBranches: (n) => plural(n, ['branch', 'branches']),
+  statStops: (n) => plural(n, ['stop', 'stops']),
+  statKm: 'km of route',
+  numFmt: fmt,
   deliveryBefore: (name) => `${name}, Santa delivers your gift on Dec 24`,
   wrapping: "Your gift is still being wrapped. Your friends' bots are still working on it.",
   onTheWay: 'Santa is on his way',

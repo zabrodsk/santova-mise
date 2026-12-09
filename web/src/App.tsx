@@ -5,8 +5,10 @@ import Flake from './pages/Flake'
 import Invite from './pages/Invite'
 import Mission from './pages/Mission'
 import NotFound from './pages/NotFound'
+import { usePhaseSync } from './phase'
 
 export default function App() {
+  usePhaseSync()
   return (
     <Routes>
       <Route path="/" element={<Mission />} />

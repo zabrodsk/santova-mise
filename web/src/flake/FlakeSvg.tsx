@@ -1,13 +1,9 @@
-import { forwardRef, useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent, type Ref } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type Ref } from 'react'
 import type { Flake, FlakeBranch } from '../types'
 import { groupByWidth, hitTest, symmetricPath } from './geometry'
 
-// Vzhled podle docs/plan/vlocka.md, sekce 11.
-export const ICE = '#cfeaff'
-export const GLOW = '#7fc4ff'
-export const GOLD = '#ffd166'
-export const BG_CENTER = '#16294d'
-export const BG_EDGE = '#070d1c'
+// Tloušťka a měřítko podle docs/plan/vlocka.md, sekce 11. Barvy z designu „Červená stuha":
+// tahy var(--c-flake) (stříbrná), tvoje/zvýrazněná větev var(--c-flake-mine) (červená stuha). Viz components.css.
 
 /** Tloušťka čáry v jednotkách vločky: max(0,35 px; 0,9 × w × px_na_jednotku / 48,5). */
 export function strokeUnits(w: number, pxPerUnit: number): number {
@@ -40,12 +36,13 @@ interface Tip {
   y: number
 }
 
-function BranchPaths({ branch, color, ppu, grow }: { branch: FlakeBranch; color: string; ppu: number; grow?: boolean }) {
+function BranchPaths({ branch, mine, ppu, grow }: { branch: FlakeBranch; mine?: boolean; ppu: number; grow?: boolean }) {
   const groups = useMemo(() => [...groupByWidth([branch], 0.05)], [branch])
+  const cls = [mine ? 'is-mine' : '', grow ? 'flake-grow' : ''].filter(Boolean).join(' ') || undefined
   return (
-    <g className={grow ? 'flake-grow' : undefined}>
+    <g className={cls}>
       {groups.map(([w, segs]) => (
-        <path key={w} d={symmetricPath(segs)} stroke={color} strokeWidth={strokeUnits(w, ppu)} pathLength={grow ? 1 : undefined} />
+        <path key={w} d={symmetricPath(segs)} strokeWidth={strokeUnits(w, ppu)} pathLength={grow ? 1 : undefined} />
       ))}
     </g>
   )
@@ -68,7 +65,6 @@ const FlakeSvg = forwardRef<SVGSVGElement, Props>(function FlakeSvg(
 ) {
   const [tip, setTip] = useState<Tip | null>(null)
   const R = scaleRadius ?? fitRadius(flake)
-  const glowId = useId().replace(/:/g, '')
 
   // skutečná velikost na obrazovce: potřebujeme px na jednotku pro minimální tloušťku a záři
   const inner = useRef<SVGSVGElement | null>(null)
@@ -82,7 +78,6 @@ const FlakeSvg = forwardRef<SVGSVGElement, Props>(function FlakeSvg(
     return () => ro.disconnect()
   }, [])
   const ppu = sizePx / 2 / R
-  const glowPx = Math.max(1, Math.min(4, (2 * sizePx) / 330))
 
   const special = (id: string) => id === highlightId || id === growId
   const groups = useMemo(
@@ -128,28 +123,16 @@ const FlakeSvg = forwardRef<SVGSVGElement, Props>(function FlakeSvg(
             : undefined
         }
       >
-        <defs>
-          {/* záře #7fc4ff kolem čar; stdDeviation v jednotkách vločky odpovídá ~2 px při 330 px */}
-          <filter id={glowId} x="-10%" y="-10%" width="120%" height="120%">
-            <feGaussianBlur in="SourceAlpha" stdDeviation={glowPx / ppu} result="blur" />
-            <feFlood floodColor={GLOW} floodOpacity="0.85" />
-            <feComposite in2="blur" operator="in" result="glow" />
-            <feMerge>
-              <feMergeNode in="glow" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        <g filter={`url(#${glowId})`}>
+        <g>
           {groups.map(({ w, d }) => (
-            <path key={w} d={d} stroke={ICE} strokeWidth={strokeUnits(w, ppu)} />
+            <path key={w} d={d} strokeWidth={strokeUnits(w, ppu)} />
           ))}
-          {growing && <BranchPaths key={growing.id} branch={growing} color={ICE} ppu={ppu} grow />}
-          {highlighted && <BranchPaths key={highlighted.id} branch={highlighted} color={GOLD} ppu={ppu} grow={highlighted.id === growId} />}
+          {growing && <BranchPaths key={growing.id} branch={growing} ppu={ppu} grow />}
+          {highlighted && <BranchPaths key={highlighted.id} branch={highlighted} mine ppu={ppu} grow={highlighted.id === growId} />}
         </g>
       </svg>
       {tip && (
-        <div className="flake-tip" style={{ left: tip.x, top: tip.y }}>
+        <div className="tip" style={{ left: tip.x, top: tip.y }}>
           {tip.branch.author?.name}
           {tip.branch.author?.xHandle && <span className="muted"> @{tip.branch.author.xHandle}</span>}
         </div>

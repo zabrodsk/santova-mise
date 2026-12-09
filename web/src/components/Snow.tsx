@@ -1,5 +1,6 @@
 // Jemné sněžení v pozadí (F6). Levné: jeden canvas, max ~90 vloček, pauza ve skryté záložce, vypnuté při reduced motion.
 import { useEffect, useRef } from 'react'
+import { usePhase } from '../phase'
 
 interface P {
   x: number
@@ -13,6 +14,8 @@ interface P {
 
 export default function Snow() {
   const ref = useRef<HTMLCanvasElement>(null)
+  // design: ve dne světle šedé a řídké, v noci bílé a hustší
+  const night = usePhase() === 'night'
 
   useEffect(() => {
     const canvas = ref.current
@@ -38,7 +41,7 @@ export default function Snow() {
       canvas.width = w * dpr
       canvas.height = h * dpr
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const n = Math.min(90, Math.round((w * h) / 14000))
+      const n = night ? Math.min(90, Math.round((w * h) / 14000)) : Math.min(40, Math.round((w * h) / 30000))
       flakes = Array.from({ length: n }, () => spawn())
     }
     resize()
@@ -50,7 +53,7 @@ export default function Snow() {
       const dt = Math.min(0.05, (t - last) / 1000)
       last = t
       ctx.clearRect(0, 0, w, h)
-      ctx.fillStyle = '#e8f1ff'
+      ctx.fillStyle = night ? '#ffffff' : '#c9ced5'
       for (const p of flakes) {
         p.y += p.vy * dt
         p.x += (p.vx + Math.sin(t / 1600 + p.phase) * 6) * dt
@@ -78,7 +81,7 @@ export default function Snow() {
       window.removeEventListener('resize', resize)
       document.removeEventListener('visibilitychange', onVis)
     }
-  }, [])
+  }, [night])
 
   return <canvas ref={ref} className="snow" aria-hidden="true" />
 }

@@ -1,8 +1,9 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getFlake, getMission } from '../api'
-import CopyButton from '../components/CopyButton'
+import { CopyField } from '../components/CopyButton'
 import Countdown from '../components/Countdown'
+import Header from '../components/Header'
 import { ErrorBox } from '../components/Status'
 import { ToastStack, useToasts } from '../components/Toasts'
 import FlakeSvg from '../flake/FlakeSvg'
@@ -18,7 +19,6 @@ export default function Mission() {
   const { data, error, reload } = useData(getMission, 'mission')
   const elves = useData(() => getFlake('f_elves'), 'f_elves')
   const [flash, setFlash] = useState<{ id: string; n: number } | null>(null)
-  const [elvesGrow, setElvesGrow] = useState<string | null>(null)
   const { toasts, push } = useToasts()
 
   useEvents((events) => {
@@ -31,79 +31,73 @@ export default function Mission() {
       }
       if (e.type === 'branch_added' && e.flakeId === 'f_elves') {
         elves.reload()
-        setElvesGrow(e.branchId ?? null)
+        push(t.toastBranch(e.name ?? t.someone))
       }
     }
   })
+
   const clockOffsetMs = useMemo(() => (data ? Date.parse(data.now) - Date.now() : 0), [data])
   const elvesBranches = elves.data ? elves.data.branches.filter((b) => b.author).length : null
   const rootLink = `${location.origin}/i/santa`
 
   return (
-    <main className="mission">
-      {data && (
-        <Suspense fallback={<div className="globe" />}>
-          <Globe
-            route={data.route}
-            phase={data.phase}
-            departureAt={data.departureAt}
-            clockOffsetMs={clockOffsetMs}
-            elvesBranches={elvesBranches}
-            onElvesClick={() => navigate('/f/f_elves')}
-            flashStopId={flash?.id ?? null}
-            flashKey={flash?.n ?? 0}
-          />
-        </Suspense>
-      )}
-      <div className="mission-overlay">
-        <section className="panel mission-panel">
-          <h1>{t.appName}</h1>
+    <>
+      <Header />
+      <main className="wrap mission">
+        <section className="mission__copy">
+          <h1 className="t-hero">{t.hero}</h1>
+          <p className="t-lead">{t.missionTagline}</p>
+          <CopyField text={rootLink} />
           {error && <ErrorBox error={error} />}
           {data && (
             <>
-              <ul className="counters">
-                <li>{t.bots(data.counts.participants)}</li>
-                <li>{t.branches(data.counts.branches)}</li>
-                <li>{t.stops(data.counts.stops)}</li>
-                <li>{t.km(data.route.lengthKm)}</li>
+              <ul className="stats">
+                <li>
+                  <b>{t.numFmt(data.counts.participants)}</b> <span>{t.statBots(data.counts.participants)}</span>
+                </li>
+                <li>
+                  <b>{t.numFmt(data.counts.branches)}</b> <span>{t.statBranches(data.counts.branches)}</span>
+                </li>
+                <li>
+                  <b>{t.numFmt(data.counts.stops)}</b> <span>{t.statStops(data.counts.stops)}</span>
+                </li>
+                <li>
+                  <b>{t.numFmt(data.route.lengthKm)}</b> <span>{t.statKm}</span>
+                </li>
               </ul>
-              <p className="departure">
-                {data.phase === 'departed' ? (
-                  t.departed
-                ) : data.phase === 'frozen' ? (
-                  t.frozen
-                ) : (
-                  <>
-                    {t.departsIn} <Countdown to={data.departureAt} clockOffsetMs={clockOffsetMs} />
-                  </>
-                )}
-              </p>
+              <hr className="mission__rule" />
+              {data.phase === 'departed' ? (
+                <p className="t-h2">{t.departed}</p>
+              ) : data.phase === 'frozen' ? (
+                <p className="t-h2">{t.frozen}</p>
+              ) : (
+                <Countdown to={data.departureAt} clockOffsetMs={clockOffsetMs} variant="big" />
+              )}
             </>
           )}
-          <p className="lead small">{t.missionTagline}</p>
-          <div className="actions">
-            <Link className="btn btn-primary" to="/i/santa">
-              {t.missionCta}
-            </Link>
-            <CopyButton text={rootLink} />
-          </div>
         </section>
-        {elves.data && (
-          <Link className="panel elves-card" to="/f/f_elves">
-            <div className="elves-mini">
-              <FlakeSvg flake={elves.data} interactive={false} growId={elvesGrow} />
-            </div>
-            <div>
-              <strong>{t.elvesVillage}</strong>
-              <span className="muted small">
-                {t.branches(elvesBranches ?? 0)}<span className="hide-mobile"> · {t.elvesCard}</span>
-              </span>
-              <span className="link">{t.viewFlake} →</span>
-            </div>
+        <section className="globe-box" aria-label={t.appName}>
+          <Link className="globe-box__link" to="/f/f_elves">
+            {elves.data && <FlakeSvg flake={elves.data} interactive={false} />}
+            {t.viewFlake}
           </Link>
-        )}
-      </div>
+          {data && (
+            <Suspense fallback={<div className="globe" />}>
+              <Globe
+                route={data.route}
+                phase={data.phase}
+                departureAt={data.departureAt}
+                clockOffsetMs={clockOffsetMs}
+                elvesBranches={elvesBranches}
+                onElvesClick={() => navigate('/f/f_elves')}
+                flashStopId={flash?.id ?? null}
+                flashKey={flash?.n ?? 0}
+              />
+            </Suspense>
+          )}
+        </section>
+      </main>
       <ToastStack toasts={toasts} />
-    </main>
+    </>
   )
 }

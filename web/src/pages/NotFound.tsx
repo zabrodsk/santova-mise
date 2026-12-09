@@ -6,9 +6,11 @@ export default function NotFound() {
   return (
     <>
       <Header />
-      <main className="page">
-        <h1>{t.notFound}</h1>
-        <Link to="/">{t.backHome}</Link>
+      <main className="wrap empty-page stack center">
+        <h1 className="t-h1">{t.notFound}</h1>
+        <Link className="btn btn--secondary" to="/">
+          {t.backHome}
+        </Link>
       </main>
     </>
   )

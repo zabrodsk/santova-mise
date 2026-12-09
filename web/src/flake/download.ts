@@ -5,25 +5,17 @@ export async function downloadFlakePng(svg: SVGSVGElement, filename: string, siz
   const vb = svg.viewBox.baseVal
   clone.setAttribute('width', String(size))
   clone.setAttribute('height', String(size))
-  // pozadí podle vlocka.md 11: radiální gradient #16294d → #070d1c
+  // barvy jsou v CSS (tokeny), obrázek je musí mít přímo v atributech
   const ns = 'http://www.w3.org/2000/svg'
-  const grad = document.createElementNS(ns, 'radialGradient')
-  grad.setAttribute('id', 'flake-bg')
-  for (const [offset, color] of [['0', '#16294d'], ['1', '#070d1c']]) {
-    const stop = document.createElementNS(ns, 'stop')
-    stop.setAttribute('offset', offset)
-    stop.setAttribute('stop-color', color)
-    grad.appendChild(stop)
-  }
-  const defs = clone.querySelector('defs') ?? clone.insertBefore(document.createElementNS(ns, 'defs'), clone.firstChild)
-  defs.appendChild(grad)
+  const live = svg.querySelectorAll('path')
+  clone.querySelectorAll('path').forEach((p, i) => p.setAttribute('stroke', getComputedStyle(live[i]).stroke))
   const bg = document.createElementNS(ns, 'rect')
   bg.setAttribute('x', String(vb.x))
   bg.setAttribute('y', String(vb.y))
   bg.setAttribute('width', String(vb.width))
   bg.setAttribute('height', String(vb.height))
-  bg.setAttribute('fill', 'url(#flake-bg)')
-  defs.after(bg)
+  bg.setAttribute('fill', getComputedStyle(document.body).backgroundColor || '#ffffff')
+  clone.insertBefore(bg, clone.firstChild)
   // animace růstu by v obrázku nechala větev neviditelnou
   clone.querySelectorAll('.flake-grow path').forEach((p) => p.removeAttribute('pathLength'))
   clone.querySelectorAll('.flake-grow').forEach((g) => g.removeAttribute('class'))

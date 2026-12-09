@@ -45,15 +45,14 @@ export default function Admin() {
   return (
     <>
       <Header />
-      <main className="page admin">
-        <h1>
-          {t.adminTitle} <span className="demo-badge">{t.adminBadge}</span>
-        </h1>
+      <main className="wrap admin stack">
+        <span className="demo-badge">{t.adminBadge}</span>
+        <h1 className="t-h1">{t.adminTitle}</h1>
         {error && <ErrorBox error={error} />}
         {!data && !error && <Loading />}
-        {data && !data.demo && <p className="muted">{t.adminOnlyDemo}</p>}
+        {data && !data.demo && <p className="t-lead">{t.adminOnlyDemo}</p>}
         {data?.demo && (
-          <div className="card admin-card">
+          <div className="panel stack">
             <p>
               {t.adminServerTime}: <strong className="mono">{new Date(data.now).toISOString().replace('T', ' ').slice(0, 19)} UTC</strong>
               <br />
@@ -61,7 +60,7 @@ export default function Admin() {
             </p>
             {!MOCK && (
               <form
-                className="admin-token"
+                className="admin__row"
                 onSubmit={(e) => {
                   e.preventDefault()
                   try {
@@ -76,20 +75,20 @@ export default function Admin() {
                   {t.adminToken}
                   <input type="password" value={token} autoComplete="off" onChange={(e) => setToken(e.target.value)} />
                 </label>
-                <button className="btn" type="submit">
+                <button className="btn btn--secondary" type="submit">
                   {t.adminSave}
                 </button>
               </form>
             )}
             <div className="actions">
-              <button className="btn btn-primary" type="button" disabled={busy} onClick={() => run(() => adminJumpTo(token, JUMP_TO))}>
+              <button className="btn btn--primary" type="button" disabled={busy} onClick={() => run(() => adminJumpTo(token, JUMP_TO))}>
                 {t.adminJump}
               </button>
-              <button className="btn" type="button" disabled={busy} onClick={() => run(() => adminFreeze(token))}>
+              <button className="btn btn--secondary" type="button" disabled={busy} onClick={() => run(() => adminFreeze(token))}>
                 {t.adminFreeze}
               </button>
             </div>
-            {status && <p className="muted">{status}</p>}
+            {status && <p className="t-small">{status}</p>}
           </div>
         )}
       </main>

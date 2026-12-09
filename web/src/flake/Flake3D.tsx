@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Flake } from '../types'
-import { GOLD, ICE } from './FlakeSvg'
+import { token, usePhase } from '../phase'
 import { symmetricSegments } from './geometry'
 
 
@@ -41,6 +41,7 @@ function buildMesh(segs: ReturnType<typeof symmetricSegments>, color: string, ra
 
 export default function Flake3D({ flake, highlightId }: { flake: Flake; highlightId?: string | null }) {
   const box = useRef<HTMLDivElement>(null)
+  const phase = usePhase()
 
   useEffect(() => {
     const el = box.current
@@ -54,19 +55,19 @@ export default function Flake3D({ flake, highlightId }: { flake: Flake; highligh
     const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100)
     camera.position.set(0, -R * 1.2, R * 3.4)
 
-    scene.add(new THREE.AmbientLight(0xbfd8ff, 0.7))
+    scene.add(new THREE.AmbientLight(0xffffff, 0.9))
     const key = new THREE.DirectionalLight(0xffffff, 1.6)
     key.position.set(2, 3, 4)
     scene.add(key)
-    const warm = new THREE.PointLight(0xffcf5a, 1.2, 0, 0)
+    const warm = new THREE.PointLight(0xfff1d6, 0.8, 0, 0)
     warm.position.set(-2, -1, 2)
     scene.add(warm)
 
     const ice = flake.branches.filter((b) => b.id !== highlightId).flatMap((b) => b.segs)
     const gold = flake.branches.find((b) => b.id === highlightId)?.segs ?? []
     const group = new THREE.Group()
-    group.add(buildMesh(symmetricSegments(ice), ICE, 1, 0.18))
-    if (gold.length) group.add(buildMesh(symmetricSegments(gold), GOLD, 1.15, 0.35))
+    group.add(buildMesh(symmetricSegments(ice), token('--c-flake') || '#8d939d', 1, phase === 'night' ? 0.15 : 0))
+    if (gold.length) group.add(buildMesh(symmetricSegments(gold), token('--c-flake-mine') || '#bd1834', 1.15, 0.1))
     scene.add(group)
 
     const controls = new OrbitControls(camera, renderer.domElement)
@@ -108,7 +109,7 @@ export default function Flake3D({ flake, highlightId }: { flake: Flake; highligh
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [flake, highlightId])
+  }, [flake, highlightId, phase])
 
   return <div ref={box} className="flake flake-3d" />
 }
