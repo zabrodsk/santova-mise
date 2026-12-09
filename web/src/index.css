@@ -114,6 +114,8 @@ a { color: var(--ice); }
 }
 @keyframes globe-hint-in { from { opacity: 0; transform: translate(-50%, 4px); } }
 .mapboxgl-ctrl-top-right { top: 8px; right: 8px; }
+.globe-map .mapboxgl-canvas-container .mapboxgl-canvas { cursor: grab; }
+.globe-map.is-orbiting .mapboxgl-canvas { cursor: grabbing; }
 .mapboxgl-ctrl-group { border-radius: 12px; overflow: hidden; background: var(--sky-surface, rgba(255, 255, 255, 0.9)); box-shadow: 0 4px 14px rgba(35, 38, 43, 0.08); border: 1px solid var(--sky-rule, #DCE0E5); }
 [data-sky='night'] .mapboxgl-ctrl-group button .mapboxgl-ctrl-icon { filter: invert(1); }
 .globe-mine { pointer-events: none; }

@@ -42,6 +42,8 @@ export interface FollowOptions {
   state: () => FlightState | null
   compact: () => boolean
   reducedMotion: boolean
+  /** počítač s myší: ve volném režimu levé tažení otáčí (desktop.ts), posun tažením je vypnutý */
+  mouseOrbit: boolean
   onChange: (mode: FollowMode) => void
 }
 
@@ -67,6 +69,7 @@ export class CameraFollow {
   constructor(map: MapboxMap, opts: FollowOptions) {
     this.map = map
     this.opts = opts
+    this.handlers('free')
     map.on('movestart', this.onUserMove)
     map.on('zoom', this.onUserZoom)
     const el = map.getCanvasContainer()
@@ -126,7 +129,7 @@ export class CameraFollow {
     const free = mode === 'free'
     const ride = mode === 'ride'
     for (const h of [m.dragPan, m.dragRotate, m.touchPitch, m.boxZoom, m.keyboard]) {
-      if (free) h.enable()
+      if (free && !(h === m.dragPan && this.opts.mouseOrbit)) h.enable()
       else h.disable()
     }
     if (ride) {

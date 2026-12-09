@@ -6,7 +6,7 @@ export const t = {
   followSanta: 'Follow Santa',
   rideAboard: 'Ride aboard',
   cameraControls: 'Globe camera',
-  navHint: 'Drag or two-finger swipe to move · scroll or pinch to zoom · right-drag to tilt · W A S D to fly',
+  navHint: 'Scroll to move · drag to turn and tilt · pinch or ⌘ + scroll to zoom · W A S D to fly',
   followHint: 'Drag to circle around Santa · scroll to zoom · Esc to stop',
   followHintTouch: 'Drag to circle around Santa · pinch to zoom',
   rideHint: "You're in Santa's seat · drag to look around · Esc to land",

@@ -18,12 +18,11 @@ const EARTH_CIRCUMFERENCE_M = 40075016.686
 const rad = (d: number) => (d * Math.PI) / 180
 
 /** Na obrazovce: délka spřežení (px) podle zoomu. Od zoomu 6 už se mapa zvětšuje rychleji než saně. */
-const SLEIGH_PX: [number, number][] = [[2.2, 34], [2.8, 48], [3.4, 62], [4.2, 78], [5, 88], [8, 96], [12, 104], [16, 112]]
+const SLEIGH_PX: [number, number][] = [[2.2, 34], [2.8, 52], [3.4, 84], [4.2, 150], [5, 210], [7, 260], [11, 300], [16, 330]]
 /** Na obrazovce: šířka ikony místa (px); 3D diorama je 1,5× širší (sněhová podstava). */
-/** px na jednotku dioramatu (podstava má 1,5 jednotky); od zoomu ~16 přebírá skutečná velikost */
-const PLACE_PX: [number, number][] = [[9.6, 42], [12, 50], [14, 56], [16, 62]]
-/** do tohoto zoomu jsou místa ploché odznaky, pak se prolnou do 3D */
-const PLACE_3D_ZOOM: [number, number] = [9.6, 10.6]
+const PLACE_PX: [number, number][] = [[2.4, 64], [3.5, 96], [5, 140], [8, 180], [12, 230], [16, 280]]
+/** Elfí vesnička je o tolik větší než dílna (domky jsou drobné, celek musí být čitelný jako vesnice). */
+const VILLAGE_SCALE = 2
 /** Skutečná velikost dioramat: metrů na jednotku modelu (sněhová podstava ~90 m). Uplatní se až zblízka. */
 const PLACE_M_PER_UNIT = 60
 
@@ -232,6 +231,9 @@ export class SleighLayer implements CustomLayerInterface {
   /** ikony vesničky a dílny: posun dílny doprava od jejího místa (px, vesnička opačně) a šířka ikony (px), podle toho se kladou popisky */
   placeShiftPx = 0
   placeSizePx = 0
+  /** totéž pro Elfí vesničku, která je ve 3D větší */
+  villageSizePx = 0
+  villageBelowPx = 0
   /** o kolik px pod místem začíná popisek, když je pod ikonou (mobil) */
   placeBelowPx = 0
   private places!: Places
@@ -594,23 +596,26 @@ export class SleighLayer implements CustomLayerInterface {
   ) {
     const compact = inp.compact ? 0.75 : 1
     const px = interp(PLACE_PX, zoom) * compact
-    const badgePx = interp([[0, 56], [2.4, 52], [6, 48], [10, 46]], zoom) * compact
-    const badgeA = ride ? 0 : interp([[PLACE_3D_ZOOM[0], 1], [PLACE_3D_ZOOM[1], 0]], zoom)
-    const show3d = ride || zoom > PLACE_3D_ZOOM[0]
+    const badgePx = interp([[0, 56], [2.4, 54], [3.1, 46]], zoom) * compact
+    const badgeA = ride ? 0 : interp([[2.4, 1], [3.1, 0]], zoom)
+    const show3d = ride || zoom > 2.4
     const t = inp.reducedMotion ? 0 : time
     const vg = sp.at(VILLAGE, 0), wg = sp.at(WORKSHOP, 0)
     // rozestup do stran: polovina chybějící vodorovné vzdálenosti na obrazovce. Odznaky nechají mezi sebou
     // místo pro Santu, 3D diorama (sněhová podstava má průměr 1,5 jednotky) jen malou mezeru.
     const size = badgeA * badgePx + (1 - badgeA) * px * 1.5
+    const vSize = badgeA * badgePx + (1 - badgeA) * px * 1.5 * VILLAGE_SCALE
     const cv = this.map.getCanvas()
     const dx = ((wg.clone().project(cam).x - vg.clone().project(cam).x) * cv.clientWidth) / 2
     const dir = dx >= 0 ? 1 : -1 // vesnička jde na svou stranu, i když je mapa natočená
     // na mobilu jsou popisky pod ikonami, takže potřebují aspoň 128 px mezi středy
-    const k = ride ? 0 : Math.max(inp.compact ? 64 : 0, 0.5 * (size * (badgeA * 2.1 + (1 - badgeA) * 1.1) - Math.abs(dx)))
+    const k = ride ? 0 : Math.max(inp.compact ? 64 : 0, 0.5 * (((size + vSize) / 2) * (badgeA * 2.1 + (1 - badgeA) * 1.1) - Math.abs(dx)))
     this.placeShiftPx = k * dir
     this.placeSizePx = size
     // 3D podstava je při náklonu zploštělá, popisek stačí kousek pod její střed
     this.placeBelowPx = badgeA * (badgePx / 2 + 2) + (1 - badgeA) * px * 0.45
+    this.villageSizePx = vSize
+    this.villageBelowPx = badgeA * (badgePx / 2 + 2) + (1 - badgeA) * px * 0.45 * VILLAGE_SCALE
     const side = camRight.clone().normalize()
     const m = new THREE.Matrix4()
     const vi = this.places.village
@@ -644,7 +649,7 @@ export class SleighLayer implements CustomLayerInterface {
       }
       bm.opacity = badgeA
     }
-    put(vi, VILLAGE, -k * dir, true, PLACE_M_PER_UNIT, px, 'village')
+    put(vi, VILLAGE, -k * dir, true, PLACE_M_PER_UNIT * VILLAGE_SCALE, px * VILLAGE_SCALE, 'village')
     put(this.places.workshop, WORKSHOP, k * dir, true, PLACE_M_PER_UNIT, px, 'workshop')
     const mine = inp.highlightStopId ? inp.plan.route.stops.find(([id]) => id === inp.highlightStopId) : undefined
     const stopPx = interp([[0, 40], [2.4, 56], [5, 110], [10, 150]], zoom) * compact

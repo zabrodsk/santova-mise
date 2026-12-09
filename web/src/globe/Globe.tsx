@@ -191,7 +191,8 @@ export default function Globe(props: GlobeProps) {
       const shift = Math.round(layer?.placeShiftPx ?? 0), size = Math.round(layer?.placeSizePx ?? 0)
       const below = compact()
       const belowPx = Math.round(layer?.placeBelowPx ?? 0)
-      const lk = `${shift}:${size}:${belowPx}:${below}`
+      const vSize = Math.round(layer?.villageSizePx ?? 0), vBelowPx = Math.round(layer?.villageBelowPx ?? 0)
+      const lk = `${shift}:${size}:${belowPx}:${vSize}:${vBelowPx}:${below}`
       if (lk !== labelKey) {
         labelKey = lk
         // dílna bývá vpravo od vesničky; když je mapa natočená obráceně, popisky se prohodí
@@ -205,9 +206,9 @@ export default function Globe(props: GlobeProps) {
           shopMarker = makeMarker(shop, shopAnchor, WORKSHOP)
         }
         const out = below ? 0 : (size / 2 + 6) * (flip ? -1 : 1)
-        const down = below ? belowPx : 0
-        elvesMarker.setOffset([-shift - out, down])
-        shopMarker.setOffset([shift + out, down])
+        const vOut = below ? 0 : (vSize / 2 + 6) * (flip ? -1 : 1)
+        elvesMarker.setOffset([-shift - vOut, below ? vBelowPx : 0])
+        shopMarker.setOffset([shift + out, below ? belowPx : 0])
       }
       const next = skyAt(s.departed)
       if (next !== skyRef.current) {
@@ -416,6 +417,7 @@ export default function Globe(props: GlobeProps) {
       state: () => layer?.sample() ?? null,
       compact,
       reducedMotion,
+      mouseOrbit: !window.matchMedia('(pointer: coarse)').matches,
       onChange: setMode,
     })
 

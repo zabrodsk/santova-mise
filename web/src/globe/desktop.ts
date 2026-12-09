@@ -1,6 +1,7 @@
-// Pohyb po mapě na počítači, ve volném režimu kamery:
-// - trackpad: dvěma prsty posun (Mapbox by místo toho zoomoval), štípnutí zoom
-// - kolečko myši: zoom (jak to dělá Mapbox)
+// Pohyb po mapě na počítači, ve volném režimu kamery (jako ve 3D prohlížečích):
+// - kolečko myši i dva prsty na trackpadu: posun po mapě
+// - štípnutí, nebo ⌘/Ctrl + kolečko: zoom (to nechává Mapboxu)
+// - tažení levým tlačítkem: otáčení a náklon kolem středu pohledu (posun tažením je vypnutý v follow.ts)
 // - klávesnice: W A S D let, Q E otáčení, R F náklon (šipky a +/− obsluhuje Mapbox)
 import type { Map as MapboxMap } from 'mapbox-gl'
 
@@ -8,13 +9,7 @@ const PAN_PX_S = 720
 const TURN_DEG_S = 70
 const TILT_DEG_S = 45
 
-/** Kolečko myši posílá celé „zuby“, trackpad jemné kroky. Chrome a Safari to prozradí přes wheelDeltaY. */
-function isTrackpad(e: WheelEvent): boolean {
-  if (e.deltaX !== 0) return true
-  const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY
-  if (legacy) return Math.abs(legacy) === Math.abs(e.deltaY) * 3
-  return e.deltaMode === 0 && !Number.isInteger(e.deltaY)
-}
+const ORBIT_DEG_PX = 0.3
 
 function typing(t: EventTarget | null): boolean {
   const el = t as HTMLElement | null
@@ -28,8 +23,9 @@ export function installDesktopNav(map: MapboxMap, opts: { free: () => boolean; o
   let last = 0
 
   const onWheel = (e: WheelEvent) => {
-    if (!opts.free() || e.ctrlKey || !isTrackpad(e)) return
-    // dřív než Mapbox (zachytávací fáze na rodiči plátna), jinak by dvouprstý posun zoomoval
+    // štípnutí na trackpadu posílá ctrlKey; ⌘ + kolečko je zoom pro myš
+    if (!opts.free() || e.ctrlKey || e.metaKey) return
+    // dřív než Mapbox (zachytávací fáze na rodiči plátna), jinak by kolečko zoomovalo
     e.preventDefault()
     e.stopPropagation()
     const k = e.deltaMode === 1 ? 16 : 1
@@ -66,13 +62,44 @@ export function installDesktopNav(map: MapboxMap, opts: { free: () => boolean; o
     }
   }
   const onKeyUp = (e: KeyboardEvent) => held.delete(e.key.toLowerCase())
+
+  // tažení levým tlačítkem = orbit kolem středu pohledu
+  let drag: { id: number; x: number; y: number } | null = null
+  const onDown = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target !== map.getCanvas() || !opts.free()) return
+    map.stop()
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
+    host.classList.add('is-orbiting')
+  }
+  const onMove = (e: PointerEvent) => {
+    if (!drag || drag.id !== e.pointerId) return
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y
+    if (!dx && !dy) return
+    drag.x = e.clientX
+    drag.y = e.clientY
+    map.jumpTo({ bearing: map.getBearing() - dx * ORBIT_DEG_PX, pitch: Math.max(0, Math.min(85, map.getPitch() - dy * ORBIT_DEG_PX)) })
+    opts.onUse()
+  }
+  const onUp = (e: PointerEvent) => {
+    if (drag?.id !== e.pointerId) return
+    drag = null
+    host.classList.remove('is-orbiting')
+  }
   const onBlur = () => held.clear()
 
   host.addEventListener('wheel', onWheel, { capture: true, passive: false })
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onBlur)
+  host.addEventListener('pointerdown', onDown)
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
   return () => {
+    host.removeEventListener('pointerdown', onDown)
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
     cancelAnimationFrame(raf)
     host.removeEventListener('wheel', onWheel, { capture: true })
     window.removeEventListener('keydown', onKeyDown)
