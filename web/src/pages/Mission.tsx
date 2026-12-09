@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getFlake, getMission } from '../api'
-import { CopyField } from '../components/CopyButton'
+import { MessageCopy } from '../components/CopyButton'
 import Countdown from '../components/Countdown'
 import Header from '../components/Header'
 import { ErrorBox } from '../components/Status'
@@ -9,7 +9,7 @@ import { ToastStack, useToasts } from '../components/Toasts'
 import FlakeSvg from '../flake/FlakeSvg'
 import type { TrackInfo } from '../globe/Globe'
 import { TrackerCard } from '../globe/TrackerCard'
-import { t } from '../i18n'
+import { agentMessage, t } from '../i18n'
 import { useEvents } from '../live'
 import { useData } from '../useData'
 
@@ -48,7 +48,7 @@ export default function Mission() {
   const faq = t.faq.filter((_, i) => !(closed && t.faqHiddenAfterClose.includes(i + 1)))
   const cta = (
     <div className="home-cta">
-      <CopyField text={rootLink} label={t.missionCta} />
+      <MessageCopy text={agentMessage(rootLink)} label={t.missionCta} />
     </div>
   )
 

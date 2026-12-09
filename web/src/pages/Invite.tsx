@@ -1,12 +1,12 @@
 import { Fragment, useState } from 'react'
 import { useParams } from 'react-router'
 import { getFlake, getInvite } from '../api'
-import CopyButton from '../components/CopyButton'
+import { MessageCopy } from '../components/CopyButton'
 import Header from '../components/Header'
 import Snow from '../components/Snow'
 import { ErrorBox, Loading } from '../components/Status'
 import FlakeSvg from '../flake/FlakeSvg'
-import { AGENTS, t } from '../i18n'
+import { AGENTS, agentMessage, t } from '../i18n'
 import { useEvents } from '../live'
 import { useData } from '../useData'
 
@@ -46,7 +46,7 @@ export default function Invite() {
                 <li>{t.step2}</li>
                 <li>{t.step3}</li>
               </ol>
-              <CopyButton text={link} label={t.copyForAgent} className="btn btn--primary btn--block" />
+              <MessageCopy text={agentMessage(link)} />
               <p className="agents">
                 {/* mezera mezi jmény = místo pro zalomení; tečka visí za jménem, nezačíná řádek */}
                 {AGENTS.map((a, i) => (
