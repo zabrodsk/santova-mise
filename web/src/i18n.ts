@@ -224,6 +224,7 @@ const cs = {
   villageHint: 'Tažením se rozhlížíš. Elfové chystají Vánoce.',
   seeElvesFlake: 'Prohlédnout vločku elfů',
   liveTracker: 'Sledovat Santu naživo',
+  liveShort: 'Živě',
 }
 
 type Dict = typeof cs
@@ -411,6 +412,7 @@ const en: Dict = {
   villageHint: 'Drag to look around. The elves are getting ready for Christmas.',
   seeElvesFlake: "See the elves' snowflake",
   liveTracker: 'Track Santa live',
+  liveShort: 'Live',
 }
 
 export const t: Dict = lang === 'cs' ? cs : en

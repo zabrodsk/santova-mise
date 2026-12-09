@@ -95,10 +95,15 @@ export default function Mission() {
         <div className="wrap hq-bar__in">
           <Link to="/" className="hq-logo" aria-current="page">
             <img src={phase === 'night' ? logoNight : logoDay} alt="" width={26} height={26} />
-            {t.appName}
+            <span className="hq-logo__name">{t.appName}</span>
           </Link>
           <nav className="hq-nav" aria-label={t.navLabel}>
-            <Link to="/track">{t.liveTracker}</Link>
+            <Link to="/track" className="hq-nav__live" aria-label={t.liveTracker}>
+              <span className="hq-nav__full">{t.liveTracker}</span>
+              <span className="hq-nav__short" aria-hidden>
+                {t.liveShort}
+              </span>
+            </Link>
             <a href="#gift">{t.giftNav}</a>
             <a href="#faq">{t.navFaq}</a>
             <a className="hq-nav__agents" href="/llms.txt">
