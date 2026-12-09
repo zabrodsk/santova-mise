@@ -11,7 +11,9 @@ import { LandIndex } from "./core/land.js";
 import { openDb } from "./db.js";
 import { Store } from "./store.js";
 import { apiError, originOf } from "./http.js";
+import { injectInviteHtml } from "./pages/html.js";
 import { renderInviteMd, resolveInvite, wantsMarkdown } from "./pages/invite.js";
+import { RateLimit } from "./ratelimit.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -46,6 +48,19 @@ export function createApp(opts: AppOptions = {}): Hono {
     "/api/*",
     bodyLimit({ maxSize: 16 * 1024, onError: (c) => apiError(c, 413, "too_large", "Body must be at most 16 kB.") }),
   );
+  // 30 requests per minute per bot token (brief, section 9.2). No limits by IP.
+  const limiter = new RateLimit(Number(process.env.RATE_LIMIT_PER_MIN ?? 30), 60_000);
+  app.use("/api/*", async (c, next) => {
+    const m = /^Bearer\s+(\S+)$/i.exec(c.req.header("authorization") ?? "");
+    if (m && !c.req.path.startsWith("/api/public/")) {
+      const wait = limiter.hit(m[1]);
+      if (wait) {
+        c.header("Retry-After", String(wait));
+        return apiError(c, 429, "rate_limited", `Too many requests. Wait ${wait} s and try again.`, { hint: { retryAfterSec: wait } });
+      }
+    }
+    await next();
+  });
   app.route("/api/public", publicApi({ store }));
   app.route("/api", botApi({ store, land }));
   app.all("/api/*", (c) => apiError(c, 404, "not_found", "Unknown endpoint."));
@@ -58,7 +73,8 @@ export function createApp(opts: AppOptions = {}): Hono {
       if (!inv) return c.body("# Invite not found\n\nThis invite code does not exist. Ask the person who sent it for a new link.\n", 404);
       return c.body(renderInviteMd(inv, originOf(c)));
     }
-    return c.html(readFileSync(indexPath, "utf8"), inv ? 200 : 404);
+    const mdUrl = `${originOf(c)}/i/${encodeURIComponent(c.req.param("code"))}?format=md`;
+    return c.html(injectInviteHtml(readFileSync(indexPath, "utf8"), mdUrl), inv ? 200 : 404);
   });
 
   if (hasWeb) {
