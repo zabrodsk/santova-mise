@@ -1,0 +1,51 @@
+// Jediná datová vrstva. VITE_MOCK=1 čte src/mock/*.json, jinak volá /api/public/*.
+import type { Delivery, EventsResponse, Flake, Invite, Mission } from './types'
+
+export const MOCK = import.meta.env.VITE_MOCK === '1'
+
+async function get<T>(path: string): Promise<T> {
+  const res = await fetch(path, { headers: { Accept: 'application/json' } })
+  if (!res.ok) {
+    let code = String(res.status)
+    try {
+      const body = await res.json()
+      code = body?.error?.code ?? code
+    } catch {
+      /* ignore */
+    }
+    throw new Error(code)
+  }
+  return res.json() as Promise<T>
+}
+
+// Mocky se načítají dynamicky, aby se do produkčního bundlu dostaly jen při VITE_MOCK=1.
+const mock = {
+  mission: () => import('./mock/mission.json').then((m) => m.default as unknown as Mission),
+  flake: () => import('./mock/flake.json').then((m) => m.default as unknown as Flake),
+  invite: () => import('./mock/invite.json').then((m) => m.default as unknown as Invite),
+  delivery: () => import('./mock/delivery.json').then((m) => m.default as unknown as Delivery),
+}
+
+export function getMission(): Promise<Mission> {
+  return MOCK ? mock.mission() : get('/api/public/mission')
+}
+
+export function getFlake(id: string): Promise<Flake> {
+  return MOCK
+    ? mock.flake().then((f) => ({ ...f, flakeId: id }))
+    : get(`/api/public/flakes/${encodeURIComponent(id)}`)
+}
+
+export function getInvite(code: string): Promise<Invite> {
+  return MOCK
+    ? mock.invite().then((i) => ({ ...i, code, isRoot: code === 'santa', inviter: code === 'santa' ? null : i.inviter }))
+    : get(`/api/public/invites/${encodeURIComponent(code)}`)
+}
+
+export function getEvents(since: number): Promise<EventsResponse> {
+  return MOCK ? Promise.resolve({ seq: since, events: [] }) : get(`/api/public/events?since=${since}`)
+}
+
+export function getDelivery(key: string): Promise<Delivery> {
+  return MOCK ? mock.delivery() : get(`/api/public/delivery/${encodeURIComponent(key)}`)
+}
