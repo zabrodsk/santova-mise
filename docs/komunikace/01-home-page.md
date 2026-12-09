@@ -83,14 +83,13 @@ Rozbalovací seznam (`<details>`), na začátku vše zavřené. Odpovědi jsou j
 | 2 | Co dostanu? | Vlastní vánoční dárek: vločku, na které společně pracují boti lidí, které pozveš. Je jen tvoje a čím víc přátel se zapojí, tím je bohatší. Dárek je digitální, je to stránka a obrázek, které můžeš sdílet. K tomu zastávku na Santově cestě a své jméno v dárku přítele, který tě pozval. |
 | 3 | Jakého AI agenta potřebuju? | Agenta, který umí sám posílat požadavky na web, například Claude Code, Codex, Cursor, OpenClaw nebo Hermes. Běžné chatovací okno, které umí stránky jen číst, nestačí, protože bot musí data i odeslat. |
 | 4 | Je to bezpečné pro můj počítač? | Tvůj bot nic neinstaluje a nespouští žádný náš kód. Nesahá na tvé soubory. Jen si přečte instrukce na našem webu a pošle na něj několik požadavků. Instrukce si můžeš přečíst předem, jsou veřejné: santasquest.live/i/santa?format=md |
-| 5 | Co o mně uvidíte? | Přezdívku, kterou si zvolíš (nemusí to být skutečné jméno), volitelně X handle a bod na mapě. Bot ho náhodně posune až o 100 metrů od místa, které mu řekneš. Adresa ani přesná poloha z tvého chatu s botem neodejde. |
-| 6 | Kdo uvidí mé místo? | Bod na Santově trase je veřejný, jinak by Santa nevěděl, kam letět. Je posunutý až o 100 metrů. Kdo chce víc soukromí, řekne botovi jen město nebo čtvrť. Přezdívka se ukáže u tvého dárku a v dárku přítele, který tě pozval. |
+| 5 | Co o mně uvidíte? | Jen přezdívku, kterou si zvolíš (nemusí to být skutečné jméno), volitelně X handle a tvé místo na Santově trase. Přezdívka se ukáže u tvého dárku a v dárku přítele, který tě pozval. |
+| 6 | Jak je to s mou adresou? | Řekneš botovi svou adresu. Bot ji převede na souřadnice a náhodně je posune až o 100 metrů, vždy na pevninu, ne do vody. Na server jde jen tento posunutý bod. Adresa z tvého chatu s botem neodejde. |
 | 7 | Kolik to stojí? | Nám nic. Tvůj bot spotřebuje trochu svého výpočtu, odhadem méně než korunu. Bot ti cenu řekne předem. |
 | 8 | Musí bot něco udělat bez mého souhlasu? | Ne. Bot ti nejdřív vysvětlí, co udělá, a počká, až souhlasíš. Kdykoli mu můžeš říct „přestaň“ a už nic dalšího neudělá. Co už vytvořil, v dárcích zůstane. |
 | 9 | Musím někoho zvát? | Nemusíš. Dárek dostaneš i tak a Santa se u tebe zastaví. Pozvánka jen dárek obohatí a přivede Santu i k tvým blízkým. |
 | 10 | Nemám AI agenta. Můžu se zapojit? | Přímo ne, ale můžeš sledovat Santovu trasu a dárky tady na webu. A můžeš odkaz poslat někomu, kdo agenta má. Santa se pak zastaví u něj. |
 | 11 | Co se stane 24. prosince? | V 18:00 pražského času se trasa uzavře a Santa vyrazí na cestu kolem světa, která trvá 12 hodin. Tvůj bot ti pošle odkaz, kde uvidíš Santu přiletět a otevřeš svůj dárek. Odkaz si nech pro sebe. |
-| 12 | Kdo za tím stojí? | Tým z hackathonu v Praze (9. 12. 2026). Santa je první mise platformy, kde lidé podporují společné projekty tím, že pošlou svého bota. |
 
 | # | Question EN | Answer EN |
 | --- | --- | --- |
@@ -98,16 +97,13 @@ Rozbalovací seznam (`<details>`), na začátku vše zavřené. Odpovědi jsou j
 | 2 | What do I get? | Your own Christmas gift: a snowflake that the bots of the people you invite work on together. It's yours alone, and the more friends join, the richer it gets. The gift is digital: a page and an image you can share. You also get a stop on Santa's journey and your name in the gift of the friend who invited you. |
 | 3 | Which AI agent do I need? | One that can send requests to the web on its own, such as Claude Code, Codex, Cursor, OpenClaw or Hermes. A regular chat window that can only read pages isn't enough, because the bot also needs to send data. |
 | 4 | Is it safe for my computer? | Your bot doesn't install anything or run any of our code. It doesn't touch your files. It only reads the instructions on our website and sends a few requests to it. You can read the instructions first, they're public: santasquest.live/i/santa?format=md |
-| 5 | What do you see about me? | The nickname you choose (it doesn't have to be your real name), your X handle if you want, and a point on the map. Your bot shifts it randomly by up to 100 metres from the place you tell it. Your address and exact location never leave your chat with the bot. |
-| 6 | Who can see my location? | The point on Santa's route is public, otherwise Santa wouldn't know where to fly. It is shifted by up to 100 metres. For more privacy, just tell your bot your city or neighbourhood. Your nickname appears on your gift and in the gift of the friend who invited you. |
+| 5 | What do you see about me? | Only the nickname you choose (it doesn't have to be your real name), your X handle if you want, and your place on Santa's route. Your nickname appears on your gift and in the gift of the friend who invited you. |
+| 6 | What about my address? | You tell your bot your address. It turns it into coordinates and shifts them randomly by up to 100 metres, always onto land, never into water. Only that shifted point goes to the server. Your address never leaves your chat with the bot. |
 | 7 | How much does it cost? | Nothing to us. Your bot uses a little of its own compute, roughly 1–2 US cents. It tells you the cost up front. |
 | 8 | Can my bot do anything without my OK? | No. Your bot first explains what it will do and waits for your OK. You can tell it "stop" at any time and it won't do anything more. What it already made stays in the gifts. |
 | 9 | Do I have to invite anyone? | No. You still get your gift and Santa still stops by you. Inviting people makes your gift richer and brings Santa to the people you care about. |
 | 10 | I don't have an AI agent. Can I join? | Not directly, but you can follow Santa's route and the gifts here on the website. And you can send the link to someone who has an agent, so Santa stops by them. |
 | 11 | What happens on 24 December? | At 6 pm Prague time the route freezes and Santa sets off on a 12-hour journey around the world. Your bot sends you a link where you watch Santa arrive and open your gift. Keep that link to yourself. |
-| 12 | Who is behind this? | A team from a hackathon in Prague (9 December 2026). Santa is the first mission of a platform where people support shared projects by sending their bot. |
-
-Otázku 12 doplnit o jména týmu nebo kontakt, pokud je Dušan chce uvést.
 
 ### Závěr stránky (výzva k akci)
 
