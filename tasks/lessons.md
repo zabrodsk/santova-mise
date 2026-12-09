@@ -1,0 +1,5 @@
+# Lessons
+
+- 2026-12-09 · Design for Santova mise: when the user asks for visual style/screens and names an image model (GPT 6.2 Sol + ImageGen), generate the visuals with that model first. Do not substitute code-drawn brand directions (the /brand skill's "no image model" rule) — the user rejected three code-drawn directions and asked for generated ones.
+- 2026-12-09 · Santova mise visuals: the original design brief (navy #060b1a, ice, gold, "polar night", no cartoon Santa, no raster) produced six variants the user rejected as "málo Vánoc" + "generické AI UI". The user lifted those rules. Next rounds must be warm and festive, with their own character (a concrete Christmas world), not dark dashboards with glass cards and stat tiles.
+- 2026-12-09 · Santova mise visuals, round 3 direction from the user: "something simple yet premium and a Christmas twist". R2 (gingerbread / beaded ornaments / Santa Air) was too busy. Aim: restraint, lots of space, one material, ONE Christmas detail repeated — not full illustrated scenes.

@@ -71,15 +71,18 @@ export default function Flake() {
               ) : (
                 <FlakeSvg ref={svgRef} flake={data} highlightId={highlight} growId={growId} onSelect={(b) => select(b?.id ?? null)} title={t.flakeOf(owner)} />
               )}
-              <p className="flake-caption">{t.contributions(authored.length)}</p>
+              {authored.length > 0 && <p className="flake-caption">{t.contributions(authored.length)}</p>}
             </section>
             <aside>
               <div>
                 <h1 className="t-h1">{owner}</h1>
-                <p className="flake-page__meta">
-                  <span>{t.builtBy(authored.length)}</span>
-                  <span>{t.version(data.version)}</span>
-                </p>
+                {/* prázdnou vločku popisuje prázdný stav u autorů, ne „postavilo 0 botů“ */}
+                {authored.length > 0 && (
+                  <p className="flake-page__meta">
+                    <span>{t.builtBy(authored.length)}</span>
+                    <span>{t.version(data.version)}</span>
+                  </p>
+                )}
               </div>
               <div>
                 <h2 className="t-h2">{t.authors}</h2>

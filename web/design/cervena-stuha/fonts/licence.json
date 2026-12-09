@@ -1,0 +1,28 @@
+[
+  {
+    "family": "DM Serif Display",
+    "licence": "SIL Open Font License 1.1",
+    "designer": "Colophon Foundry",
+    "files": [
+      "DMSerifDisplay-Italic.ttf",
+      "DMSerifDisplay-Regular.ttf"
+    ],
+    "licence_file": "dmserifdisplay-OFL.txt",
+    "source": "https://github.com/google/fonts/tree/main/ofl/dmserifdisplay",
+    "modification_allowed": true,
+    "note": "Open licence: may be modified and embedded. If you ship a modified FONT file, it must not use a Reserved Font Name. Outlined wordmark artwork is not a font file."
+  },
+  {
+    "family": "Inter",
+    "licence": "SIL Open Font License 1.1",
+    "designer": "Rasmus Andersson",
+    "files": [
+      "Inter-Italic[opsz,wght].ttf",
+      "Inter[opsz,wght].ttf"
+    ],
+    "licence_file": "inter-OFL.txt",
+    "source": "https://github.com/google/fonts/tree/main/ofl/inter",
+    "modification_allowed": true,
+    "note": "Open licence: may be modified and embedded. If you ship a modified FONT file, it must not use a Reserved Font Name. Outlined wordmark artwork is not a font file."
+  }
+]

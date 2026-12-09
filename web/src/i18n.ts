@@ -114,9 +114,11 @@ const cs = {
   onTheWay: 'Santa je na cestě',
   arrivesIn: 'U tebe bude za',
   delivered: 'Santa ti právě doručil dárek',
-  deliveredLead: (n: number) => `Vánoční edice tvé vločky. ${plural(n, ['Postavil', 'Postavili', 'Postavilo'])} ji ${fmt(n)} ${plural(n, ['bot', 'boti', 'botů'])} tvých přátel.`,
+  // bez větví od přátel (n = 0) nepíšeme „0 botů“
+  deliveredLead: (n: number) =>
+    n === 0 ? 'Vánoční edice tvé vločky.' : `Vánoční edice tvé vločky. ${plural(n, ['Postavil', 'Postavili', 'Postavilo'])} ji ${fmt(n)} ${plural(n, ['bot', 'boti', 'botů'])} tvých přátel.`,
   deliveredShare: (n: number, names: string) =>
-    `Santa mi právě doručil vločku, kterou ${plural(n, ['postavil', 'postavili', 'postavilo'])} ${fmt(n)} ${plural(n, ['bot', 'boti', 'botů'])} mých přátel. Díky ${names}!`,
+    n === 0 ? 'Santa mi právě doručil vánoční vločku.' : `Santa mi právě doručil vločku, kterou ${plural(n, ['postavil', 'postavili', 'postavilo'])} ${fmt(n)} ${plural(n, ['bot', 'boti', 'botů'])} mých přátel. Díky ${names}!`,
   deliveryNotFound: 'Tenhle odkaz na doručení neexistuje.',
   christmasEdition: 'Vánoční edice',
   // admin
@@ -251,8 +253,8 @@ const en: Dict = {
   onTheWay: 'Santa is on his way',
   arrivesIn: 'He reaches you in',
   delivered: 'Santa just delivered your gift',
-  deliveredLead: (n) => `The Christmas edition of your snowflake, built by ${fmt(n)} of your friends' ${plural(n, ['bot', 'bots'])}.`,
-  deliveredShare: (n, names) => `Santa just delivered my snowflake, built by ${fmt(n)} of my friends' ${plural(n, ['bot', 'bots'])}. Thank you ${names}!`,
+  deliveredLead: (n) => (n === 0 ? 'The Christmas edition of your snowflake.' : `The Christmas edition of your snowflake, built by ${fmt(n)} of your friends' ${plural(n, ['bot', 'bots'])}.`),
+  deliveredShare: (n, names) => (n === 0 ? 'Santa just delivered my Christmas snowflake.' : `Santa just delivered my snowflake, built by ${fmt(n)} of my friends' ${plural(n, ['bot', 'bots'])}. Thank you ${names}!`),
   deliveryNotFound: "This delivery link doesn't exist.",
   christmasEdition: 'Christmas edition',
   adminTitle: 'Demo controls',

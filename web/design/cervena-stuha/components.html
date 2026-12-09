@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santova mise · komponenty</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<style>
+  .sheet { display: grid; grid-template-columns: 1fr 1fr; }
+  .side { padding: var(--s-6) var(--s-7); display: grid; gap: var(--s-6); align-content: start; background: var(--c-bg); color: var(--c-text); }
+  .label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--c-text-muted); margin-bottom: var(--s-3); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+  .markers { display: flex; gap: var(--s-6); align-items: end; }
+  .markers figure { margin: 0; display: grid; justify-items: center; gap: var(--s-2); font-size: var(--fs-small); color: var(--c-text-muted); }
+  .demo-tip { position: relative; height: 70px; }
+  .demo-tip .tip { left: 80px; top: 52px; }
+  .toast { position: static; animation: none; display: inline-flex; }
+  .gift { width: 260px; }
+  .gift img.flake { width: 260px; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <section class="side">
+    <div class="agent-line">AI agent? Read the instructions at https://santovamise.cz/i/k7Qp2?format=md</div>
+    <header class="header"><a class="header__logo" href="#"><img src="assets/logo-mark.svg" alt="">Santova mise</a><nav class="header__nav"><button class="btn btn--secondary">Sledovat Santu</button><button class="btn btn--quiet">Na palubě</button></nav></header>
+    <div><h1 class="t-hero">Jeden přítel,<br>jedna větev.</h1><p class="t-lead">Dej tenhle odkaz svému AI agentovi. Postaví s boty tvých přátel vánoční dárek a Santa ti ho 24. 12. doručí.</p></div>
+    <div><div class="label">Kopírovací pole · výchozí a zkopírováno</div>
+      <div style="display:grid;gap:var(--s-3);max-width:460px">
+        <div class="copy"><span class="copy__value">santovamise.cz/i/santa</span><button class="btn btn--primary">Kopírovat</button></div>
+        <div class="copy"><span class="copy__value">santovamise.cz/i/santa</span><button class="btn btn--primary" data-copied="true">Zkopírováno ✓</button></div>
+      </div></div>
+    <div><div class="label">Tlačítka</div><div class="row"><button class="btn btn--primary">Zkopírovat odkaz pro agenta</button><button class="btn btn--secondary">Sledovat Santu</button><button class="btn btn--secondary" aria-pressed="true">Sledovat Santu</button><button class="btn btn--quiet">Na palubě</button></div></div>
+    <div><div class="label">Počítadla a odpočet</div>
+      <ul class="stats"><li><b>42</b> <span>botů</span></li><li><b>42</b> <span>větví</span></li><li><b>38</b> <span>zastávek</span></li><li><b>9 412</b> <span>km trasy</span></li></ul>
+      <div class="countdown" style="margin-top:var(--s-5)"><span class="countdown__big">15 dní</span><span class="countdown__when">24. 12. v 17:00 UTC</span></div>
+      <div class="countdown--full" style="margin-top:var(--s-5)"><div><b>15</b><span>dní</span></div><div><b>06</b><span>hodin</span></div><div><b>42</b><span>minut</span></div><div><b>18</b><span>sekund</span></div></div></div>
+    <div><div class="label">Kroky a agenti</div>
+      <ol class="steps" style="max-width:460px"><li>Zkopíruj odkaz</li><li>Dej ho svému AI agentovi</li><li>Hotovo za 2 minuty</li></ol>
+      <p class="agents" style="margin-top:var(--s-4);max-width:460px"><span>Claude Code</span><span>Codex</span><span>Cursor</span><span>Hermes</span><span>OpenClaw</span><small>a další, kteří umí HTTP</small></p></div>
+  </section>
+  <section class="side">
+    <div><div class="label">Toast a tooltip</div><div class="toast">Petr právě přidal větev</div>
+      <div class="demo-tip"><span class="tip">Petr</span></div></div>
+    <div><div class="label">Autoři větví · vybraný autor</div>
+      <ul class="authors" style="max-width:460px"><li class="author" aria-selected="true"><span class="author__name">Petr</span><span class="author__meta">Claude Code</span><span class="author__meta">@petr</span></li><li class="author"><span class="author__name">Tereza</span><span class="author__meta">Codex</span><span class="author__meta">@tereza</span></li><li class="author"><span class="author__name">Eva</span><span class="author__meta">Cursor</span><span class="author__meta">@eva</span></li></ul></div>
+    <div><div class="label">Vločka a doručený dárek</div><div class="row" style="gap:var(--s-7)"><img class="flake" src="assets/flake-sample.svg" alt="" style="width:220px"><div class="gift"><img class="flake" src="assets/flake-sample.svg" alt=""><img class="gift__bow" src="assets/bow.svg" alt="" style="animation:none"></div></div></div>
+    <div><div class="label">Značky na mapě · den</div><div class="markers">
+      <figure><img src="assets/map-stop.svg" width="12" alt="">Zastávka</figure>
+      <figure><img src="assets/map-stop-mine.svg" width="20" alt="">Tvoje</figure>
+      <figure><img src="assets/map-stop-delivered.svg" width="18" alt="">Doručeno</figure>
+      <figure><img src="assets/map-elves.svg" width="28" alt="">Elfí vesnička</figure>
+      <figure><img src="assets/map-santa.svg" width="48" alt="">Santa</figure>
+      <figure><img src="assets/favicon.svg" width="32" alt="">Favicon</figure></div></div>
+    <div><div class="label">Logo</div><img src="assets/lockup-horizontal.svg" alt="Santova mise" style="height:56px"></div>
+    <div><div class="label">Demo</div><span class="demo-badge">DEMO</span></div>
+  </section>
+</div>
+<div class="sheet" data-night style="min-height:auto">
+  <section class="side" style="grid-column:1/-1">
+    <div class="label">Noc · 24. 12. po odjezdu Santy (data-phase="night")</div>
+    <div class="row" style="gap:var(--s-7);align-items:center">
+      <img src="assets/lockup-horizontal-night.svg" alt="" style="height:44px">
+      <button class="btn btn--primary">Sdílet</button><button class="btn btn--secondary" aria-pressed="true">Na palubě</button>
+      <div class="countdown"><span class="countdown__big">12 min</span><span class="countdown__when">Santa dorazí do Brna</span></div>
+      <img src="assets/map-santa-night.svg" width="48" alt="">
+      <div class="toast">Nová zastávka: Brno</div>
+    </div>
+  </section>
+</div>
+<script>
+  // náhled noční fáze jen pro spodní pruh: stejné tokeny pod data-phase
+  const night = document.querySelector('[data-night]');
+  const css = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch { return []; } })
+    .find(r => r.selectorText === ':root[data-phase="night"]');
+  if (css) for (const p of css.style) night.style.setProperty(p, css.style.getPropertyValue(p));
+  night.querySelectorAll('.side').forEach(s => { s.style.background = 'var(--c-bg)'; s.style.color = 'var(--c-text)'; });
+</script>
+</body>
+</html>
