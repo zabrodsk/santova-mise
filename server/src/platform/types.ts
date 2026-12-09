@@ -110,6 +110,8 @@ export interface ArtifactModule<S = unknown> {
   view(ctx: Ctx, state: S): ViewResult;
   publicView(ctx: Ctx, state: S): unknown;
   apply(ctx: Ctx, state: S, kind: string, payload: unknown): ApplyResult<S>;
+  /** Preview image (SVG) for link cards, rendered to PNG by the platform. Query: e.g. a highlighted item. */
+  image?(ctx: Ctx, state: S, query: Record<string, string>): string;
   serialize?(state: S): unknown;
   deserialize?(data: unknown): S;
 }
@@ -193,8 +195,31 @@ export interface ShareInput {
 export interface PresentModule {
   join?(view: JoinView, p: ParticipantInfo): unknown;
   me?(view: MeView, p: ParticipantInfo): unknown;
+  delivery?(view: DeliveryView, p: ParticipantInfo): unknown;
   /** Returns a Hono app mounted under /api before the generic endpoints. */
   aliases?(platform: unknown): { fetch: (req: Request, ...rest: unknown[]) => Response | Promise<Response> };
+}
+
+/** Frozen copy of all public views of a mission's artifacts at the deadline (or an early freeze). */
+export interface Edition {
+  mission: string;
+  createdAt: string;
+  artifacts: Record<string, { type: string; version: number; view: unknown }>;
+}
+
+/** Generic answer of GET /api/public/delivery/:key. */
+export interface DeliveryView {
+  participant: { name: string };
+  mission: string;
+  /** Writes are closed (deadline or early freeze). */
+  closed: boolean;
+  closedAt: string;
+  deliveryAt: string | null;
+  /** True when `views` come from the edition, false when they are live (before the deadline). */
+  fromEdition: boolean;
+  /** Public views of the participant's own artifacts and of all singletons, by artifact id. */
+  views: Record<string, { type: string; version: number; view: unknown }>;
+  own: Record<string, string>;
 }
 
 export interface ShareModule {
@@ -206,11 +231,15 @@ export interface ShareModule {
 export interface MissionJson {
   id: string;
   title: Record<string, string>;
+  /** One sentence for link cards. */
+  description?: Record<string, string>;
   brief: string;
   /** Root invite code (no inviter). */
   rootInvite: string;
   deadline: string;
-  delivery?: { at?: string };
+  delivery?: { at?: string; [setting: string]: unknown };
+  /** Font files (relative to the mission folder) for preview images. */
+  fonts?: string[];
   share?: string;
   present?: string;
   limits?: { requestsPerMinute?: number; maxBodyBytes?: number; retriesPerContribution?: number; holdSeconds?: number };

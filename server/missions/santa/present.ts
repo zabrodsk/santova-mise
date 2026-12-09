@@ -8,7 +8,9 @@ import { bearer, notJson, readJson, send, unauthorized } from "../../src/platfor
 import { clock } from "../../src/platform/clock.js";
 import { originOf } from "../../src/platform/http.js";
 import type { Out, Platform } from "../../src/platform/platform.js";
-import type { JoinView, MeView, ParticipantInfo } from "../../src/platform/types.js";
+import type { DeliveryView, JoinView, MeView, ParticipantInfo } from "../../src/platform/types.js";
+import { haversineKm, type LatLon } from "./core/route.js";
+import missionJson from "./mission.json" with { type: "json" };
 
 const MISSION = "santa";
 const ROUTE_ID = "route";
@@ -47,6 +49,40 @@ export function me(v: MeView, p: ParticipantInfo) {
     deliveryUrl: v.deliveryUrl,
     departureAt: v.deliveryAt,
     shareTexts: v.shareTexts,
+  };
+}
+
+/** Santa flies the whole route in TRIP_HOURS (default from mission.json), at a constant speed. */
+const tripMs = () => Number(process.env.TRIP_HOURS ?? missionJson.delivery.tripHours) * 3600_000;
+
+type PublicRoute = { version: number; lengthKm: number; stops: [string, number, number][] };
+
+/** Time Santa reaches `stopId`: departure + trip × (km flown to the stop / route length). Not in the route: at the end. */
+export function arrivalAt(route: PublicRoute, stopId: string, departure: Date, trip = tripMs()): string {
+  let total = 0;
+  let at: number | null = null;
+  for (let i = 0; i < route.stops.length; i++) {
+    if (i > 0) total += haversineKm(route.stops[i - 1].slice(1) as LatLon, route.stops[i].slice(1) as LatLon);
+    if (route.stops[i][0] === stopId) at = total;
+  }
+  const share = at === null || total === 0 ? 1 : at / total;
+  return new Date(departure.getTime() + Math.round(trip * share)).toISOString();
+}
+
+/** Contract 1.2: { participant, phase, departureAt, edition, stop, route, arrivalAt }. Before the close: live views. */
+export function delivery(v: DeliveryView, p: ParticipantInfo) {
+  const departure = new Date(v.deliveryAt ?? v.closedAt);
+  const now = clock.now();
+  const route = v.views[ROUTE_ID].view as PublicRoute;
+  const stopId = p.data.stopId as string;
+  return {
+    participant: v.participant,
+    phase: now >= departure ? "departed" : v.closed ? "frozen" : "preparing",
+    departureAt: departure.toISOString(),
+    edition: v.views[v.own.flake].view,
+    stop: { id: stopId, lat: p.data.lat, lon: p.data.lon },
+    route,
+    arrivalAt: arrivalAt(route, stopId, departure),
   };
 }
 
@@ -109,9 +145,11 @@ export function aliases(platformHandle: unknown) {
     const m = pf.mission(MISSION);
     const now = clock.now();
     const departureAt = m.deliveryAt ?? m.deadline;
-    const route = pf.publicRead(ROUTE_ID, originOf(c)).body as { version: number; lengthKm: number; stops: unknown[] };
+    // After the close the route is the one of the edition.
+    const edition = pf.edition(m);
+    const route = (edition?.artifacts[ROUTE_ID]?.view ?? pf.publicRead(ROUTE_ID, originOf(c)).body) as PublicRoute;
     return c.json({
-      phase: now >= departureAt ? "departed" : now >= m.deadline ? "frozen" : "preparing",
+      phase: now >= departureAt ? "departed" : pf.isClosed(m) ? "frozen" : "preparing",
       now: now.toISOString(),
       departureAt: departureAt.toISOString(),
       demo: process.env.DEMO_MODE === "1",

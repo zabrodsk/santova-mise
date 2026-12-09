@@ -159,5 +159,68 @@ export function apply(ctx: Ctx, s: FlakeState, kind: string, payload: unknown): 
   };
 }
 
-const flake: ArtifactModule<FlakeState> = { initial, view, publicView, apply, serialize, deserialize };
+
+// ---------- preview image (docs/plan/vlocka.md, section 11) ----------
+
+const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** The 12 copies of one canonical segment: 6 rotations, each also mirrored. */
+function copies([x1, y1, x2, y2]: number[]): [number, number, number, number][] {
+  const out: [number, number, number, number][] = [];
+  for (let k = 0; k < 6; k++) {
+    const c = Math.cos((k * Math.PI) / 3);
+    const s = Math.sin((k * Math.PI) / 3);
+    for (const m of [1, -1]) out.push([x1 * c - m * y1 * s, x1 * s + m * y1 * c, x2 * c - m * y2 * s, x2 * s + m * y2 * c]);
+  }
+  return out;
+}
+
+/**
+ * Link card 1200 x 630: the flake on the left (12 copies, `?b=<branchId>` highlighted in gold), the owner's
+ * name and "built by n bots" on the right.
+ */
+export function image(ctx: Ctx, s: FlakeState, query: Record<string, string>): string {
+  const f = s.flake;
+  const W = 1200;
+  const H = 630;
+  const cx = 330;
+  const cy = 315;
+  const reach = Math.max(1, ...f.branches.flatMap((b) => b.segs.flatMap((g) => [Math.hypot(...g.a), Math.hypot(...g.b)])));
+  const ppu = 270 / (1.05 * reach);
+  const highlight = query.b && f.get(query.b) ? query.b : null;
+  const lines = (pick: (id: string) => boolean) => {
+    let out = "";
+    for (const b of f.branches) {
+      if (!pick(b.id)) continue;
+      for (const seg of publicSegs(b)) {
+        const lw = Math.max(0.35, (0.9 * seg[4] * ppu) / 48.5).toFixed(2);
+        for (const [x1, y1, x2, y2] of copies(seg)) {
+          out += `<line x1="${(cx + x1 * ppu).toFixed(1)}" y1="${(cy - y1 * ppu).toFixed(1)}" x2="${(cx + x2 * ppu).toFixed(1)}" y2="${(cy - y2 * ppu).toFixed(1)}" stroke-width="${lw}"/>`;
+        }
+      }
+    }
+    return out;
+  };
+  let name = ownerName(ctx);
+  if (name.length > 22) name = `${name.slice(0, 21)}…`;
+  const nameSize = name.length > 14 ? 56 : 72;
+  const n = f.count;
+  const built = n === 0 ? "waiting for the first bot" : `built by ${n} ${n === 1 ? "bot" : "bots"}`;
+  const host = ctx.origin.replace(/^https?:\/\//, "");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<defs>
+  <radialGradient id="bg" cx="${cx}" cy="${cy}" r="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#16294d"/><stop offset="1" stop-color="#070d1c"/></radialGradient>
+  <filter id="glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2" result="b"/><feFlood flood-color="#7fc4ff"/><feComposite in2="b" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="${W}" height="${H}" fill="url(#bg)"/>
+<g stroke="#cfeaff" stroke-linecap="round" filter="url(#glow)">${lines((id) => id !== highlight)}</g>
+${highlight ? `<g stroke="#ffd166" stroke-linecap="round">${lines((id) => id === highlight)}</g>` : ""}
+<text x="660" y="236" font-family="Inter" font-size="22" font-weight="600" letter-spacing="5" fill="#ffd166">SANTA'S QUEST</text>
+<text x="656" y="${236 + 30 + nameSize}" font-family="DM Serif Display" font-size="${nameSize}" fill="#f4f8ff">${xml(name)}</text>
+<text x="660" y="${236 + 30 + nameSize + 56}" font-family="Inter" font-size="30" fill="#9fb6d9">${xml(built)}</text>
+${host ? `<text x="660" y="560" font-family="Inter" font-size="22" fill="#6f86ab">${xml(host)}</text>` : ""}
+</svg>`;
+}
+
+const flake: ArtifactModule<FlakeState> = { initial, view, publicView, apply, serialize, deserialize, image };
 export default flake;

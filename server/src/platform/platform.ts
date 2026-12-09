@@ -14,6 +14,8 @@ import type {
   ArtifactModule,
   ContributionInfo,
   Ctx,
+  DeliveryView,
+  Edition,
   EventOut,
   Hold,
   JoinView,
@@ -90,6 +92,7 @@ export class Platform {
   private readonly people = new Map<string, ParticipantInfo>();
   private readonly artifacts = new Map<string, ArtifactRec>();
   private readonly holds = new Map<string, HoldRec>();
+  private readonly frozen = new Map<string, Date>();
 
   constructor(
     readonly db: DB,
@@ -99,6 +102,9 @@ export class Platform {
     for (const r of db.prepare("SELECT * FROM pf_participants").all() as Record<string, unknown>[]) {
       const p = rowToParticipant(r);
       this.people.set(p.id, p);
+    }
+    for (const r of db.prepare("SELECT id, frozen_at FROM pf_missions WHERE frozen_at IS NOT NULL").all() as { id: string; frozen_at: string }[]) {
+      this.frozen.set(r.id, new Date(r.frozen_at));
     }
     for (const m of missions) this.seed(m);
   }
@@ -111,8 +117,103 @@ export class Platform {
     return m;
   }
 
+  /** Writes close at the deadline, or earlier after a freeze (demo). */
+  closedAt(m: Mission): Date {
+    const frozen = this.frozen.get(m.id);
+    return frozen && frozen < m.deadline ? frozen : m.deadline;
+  }
+
   isClosed(m: Mission): boolean {
-    return clock.now().getTime() >= m.deadline.getTime();
+    return clock.now().getTime() >= this.closedAt(m).getTime();
+  }
+
+  // ---------- editions (freeze) ----------
+
+  /** Close writes now and create the edition. */
+  freeze(m: Mission): Edition {
+    if (!this.isClosed(m)) {
+      const at = clock.now();
+      this.db.prepare("INSERT INTO pf_missions (id, frozen_at) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET frozen_at = excluded.frozen_at").run(m.id, at.toISOString());
+      this.frozen.set(m.id, at);
+    }
+    return this.edition(m)!;
+  }
+
+  /**
+   * The edition of a closed mission: public views of all its artifacts, created on first use after the
+   * close (writes are closed, so the state equals the state at the close). Null while the mission is open.
+   */
+  edition(m: Mission): Edition | null {
+    if (!this.isClosed(m)) return null;
+    const row = this.db.prepare("SELECT created_at, manifest FROM pf_editions WHERE mission = ?").get(m.id) as { created_at: string; manifest: string } | undefined;
+    if (row) return { mission: m.id, createdAt: row.created_at, artifacts: JSON.parse(row.manifest) };
+    const ids = this.db.prepare("SELECT id FROM pf_artifacts WHERE mission = ? ORDER BY rowid").all(m.id) as { id: string }[];
+    const artifacts: Edition["artifacts"] = {};
+    for (const { id } of ids) {
+      const a = this.artifact(id)!;
+      artifacts[id] = { type: a.type, version: a.version, view: this.module(a).publicView(this.ctx(a, null), a.state) };
+    }
+    const createdAt = this.closedAt(m).toISOString();
+    this.db.prepare("INSERT INTO pf_editions (mission, created_at, manifest) VALUES (?, ?, ?)").run(m.id, createdAt, JSON.stringify(artifacts));
+    return { mission: m.id, createdAt, artifacts };
+  }
+
+  /**
+   * After the clock moved (demo only): a freeze or an edition from the "future" did not happen yet.
+   */
+  clockChanged(): void {
+    const now = clock.now();
+    for (const m of this.missions.values()) {
+      const frozen = this.frozen.get(m.id);
+      if (frozen && now < frozen) {
+        this.db.prepare("UPDATE pf_missions SET frozen_at = NULL WHERE id = ?").run(m.id);
+        this.frozen.delete(m.id);
+      }
+      if (!this.isClosed(m)) this.db.prepare("DELETE FROM pf_editions WHERE mission = ?").run(m.id);
+    }
+  }
+
+  // ---------- delivery ----------
+
+  delivery(key: string): Out {
+    const p = this.participantByDeliveryKey(key);
+    if (!p) return err(404, "delivery_not_found", "Unknown delivery link.");
+    const m = this.mission(p.mission);
+    const edition = this.edition(m);
+    const own = this.ownArtifacts(p);
+    const singletons = Object.entries(m.json.artifacts)
+      .filter(([, a]) => a.scope === "singleton")
+      .map(([type, a]) => a.id ?? type);
+    const views: DeliveryView["views"] = {};
+    for (const id of [...Object.values(own), ...singletons]) {
+      if (edition?.artifacts[id]) views[id] = edition.artifacts[id];
+      else {
+        const a = this.artifact(id);
+        if (a) views[id] = { type: a.type, version: a.version, view: this.module(a).publicView(this.ctx(a, null), a.state) };
+      }
+    }
+    const view: DeliveryView = {
+      participant: { name: p.name },
+      mission: m.id,
+      closed: this.isClosed(m),
+      closedAt: this.closedAt(m).toISOString(),
+      deliveryAt: m.deliveryAt?.toISOString() ?? null,
+      fromEdition: !!edition,
+      views,
+      own,
+    };
+    return { status: 200, body: m.present?.delivery ? m.present.delivery(view, p) : view };
+  }
+
+  // ---------- preview images ----------
+
+  /** SVG preview of an artifact from its module, or null when the module has none. */
+  image(artifactId: string, query: Record<string, string>, origin = ""): { svg: string; version: number; mission: Mission } | null {
+    const a = this.artifact(artifactId);
+    if (!a) return null;
+    const mod = this.module(a);
+    if (!mod.image) return null;
+    return { svg: mod.image(this.ctx(a, null, { query }, origin), a.state, query), version: a.version, mission: this.mission(a.mission) };
   }
 
   private module(a: { mission: string; type: string }): ArtifactModule {

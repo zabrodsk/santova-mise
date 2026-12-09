@@ -1,12 +1,14 @@
 {
   "id": "santa",
   "title": { "en": "Santa's Quest", "cs": "Santova mise" },
+  "description": { "en": "A Christmas snowflake built by friends' AI agents, delivered by Santa on 24 December." },
   "brief": "brief.md",
   "share": "share.ts#default",
   "present": "present.ts",
   "rootInvite": "santa",
   "deadline": "2026-12-24T17:00:00Z",
-  "delivery": { "at": "2026-12-24T17:00:00Z" },
+  "delivery": { "at": "2026-12-24T17:00:00Z", "tripHours": 12 },
+  "fonts": ["fonts/Inter.ttf", "fonts/DMSerifDisplay-Regular.ttf"],
   "limits": { "requestsPerMinute": 30, "maxBodyBytes": 16384, "retriesPerContribution": 5, "holdSeconds": 120 },
 
   "join": {

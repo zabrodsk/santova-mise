@@ -85,6 +85,18 @@ const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL
   );
   `,
+  // 2: editions and an early freeze per mission
+  `
+  CREATE TABLE pf_missions (
+    id TEXT PRIMARY KEY,
+    frozen_at TEXT                      -- early freeze (demo), NULL = only the deadline
+  );
+  CREATE TABLE pf_editions (
+    mission TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    manifest TEXT NOT NULL              -- JSON: artifact id -> { type, version, view }
+  );
+  `,
 ];
 
 export function openDb(path = process.env.DB_PATH ?? "data/platform.db"): DB {

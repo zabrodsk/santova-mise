@@ -1,4 +1,5 @@
 /** Generic HTTP API of the platform (docs/plan/platforma.md, section 5) and the brief page. */
+import { createHash, timingSafeEqual } from "node:crypto";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { cors } from "hono/cors";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -181,4 +182,60 @@ export function renderBrief(pf: Platform, code: string, origin: string): string 
   const fill = (s: string) => s.replace(/\{\{([A-Za-z_.]+)\}\}/g, (all, k: string) => vars[k] ?? all);
   for (const [k, v] of Object.entries(m.json.briefVars ?? {})) vars[k] = fill(typeof v === "string" ? v : inviter ? v.invited : v.root);
   return fill(m.brief);
+}
+
+// ---------- delivery, demo controls ----------
+
+/** GET /api/public/delivery/:key (no token: the key itself is the secret). */
+export function deliveryApi(pf: Platform): Hono {
+  const api = new Hono();
+  api.use("*", cors({ origin: "*" }));
+  api.get("/:key", (c) => {
+    c.header("Cache-Control", "no-store");
+    return send(c, pf.delivery(c.req.param("key")));
+  });
+  return api;
+}
+
+/**
+ * Demo controls, only with DEMO_MODE=1 and an ADMIN_TOKEN in the environment, sent as X-Admin-Token.
+ * POST /clock { offsetMs } or { jumpTo: ISO }, POST /freeze { mission? } (all missions by default).
+ */
+export function adminApi(pf: Platform): Hono {
+  const api = new Hono();
+  api.use("*", async (c, next) => {
+    if (process.env.DEMO_MODE !== "1") return apiError(c, 404, "not_found", "Unknown endpoint.");
+    const want = process.env.ADMIN_TOKEN ?? "";
+    const got = c.req.header("x-admin-token") ?? "";
+    const a = createHash("sha256").update(got).digest();
+    const b = createHash("sha256").update(want).digest();
+    if (!want || !timingSafeEqual(a, b)) return apiError(c, 403, "forbidden", "Send X-Admin-Token with the demo admin token.");
+    await next();
+  });
+
+  api.post("/clock", async (c) => {
+    const body = await readJson(c);
+    const b = (body.ok ? body.value : {}) as { offsetMs?: unknown; jumpTo?: unknown };
+    if (typeof b.jumpTo === "string" && !Number.isNaN(Date.parse(b.jumpTo))) clock.setOffset(Date.parse(b.jumpTo) - Date.now());
+    else if (typeof b.offsetMs === "number" && Number.isFinite(b.offsetMs)) clock.setOffset(b.offsetMs);
+    else return apiError(c, 422, "invalid", 'Send { "offsetMs": <number> } or { "jumpTo": "<ISO time>" }.');
+    pf.clockChanged();
+    console.log(`admin clock offsetMs=${clock.getOffset()} now=${clock.now().toISOString()}`);
+    return c.json({ now: clock.now().toISOString(), offsetMs: clock.getOffset() });
+  });
+
+  api.post("/freeze", async (c) => {
+    const body = await readJson(c);
+    const id = body.ok ? (body.value as { mission?: unknown })?.mission : undefined;
+    const missions = typeof id === "string" ? [pf.missions.get(id)].filter((m) => !!m) : [...pf.missions.values()];
+    if (!missions.length) return apiError(c, 404, "mission_not_found", "Unknown mission id.");
+    const editions = missions.map((m) => {
+      const e = pf.freeze(m);
+      console.log(`admin freeze mission=${m.id} edition=${e.createdAt}`);
+      return { mission: m.id, createdAt: e.createdAt, artifacts: Object.keys(e.artifacts).length };
+    });
+    return c.json({ now: clock.now().toISOString(), editions });
+  });
+
+  return api;
 }
