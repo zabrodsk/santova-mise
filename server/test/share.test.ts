@@ -110,6 +110,39 @@ Santa leaves on Dec 24 at 6 pm.`);
   });
 });
 
+describe("the gift is a surprise until 24 December", () => {
+  const SNOW = /snowflake|vločk/i;
+
+  it("human-facing parts of the brief never say snowflake", async () => {
+    const d = await joinOk(app, { name: "Dušan" });
+    for (const code of ["santa", d.inviteUrl.split("/i/")[1]]) {
+      const md = await (await app.request(`https://santasquest.live/i/${code}?format=md`)).text();
+      // What the bot says to its human: section 1 (the first paragraph), the quoted templates, the fallback posts.
+      const section1 = md.split("## 1. What this is")[1].split("\n\n")[1];
+      const quotes = md.split("\n").filter((l) => l.startsWith("> "));
+      const fallback = [...md.matchAll(/```text\n([\s\S]*?)```/g)].map((m) => m[1]);
+      expect(quotes.length).toBeGreaterThanOrEqual(3);
+      expect(fallback).toHaveLength(2);
+      for (const t of [section1, ...quotes, ...fallback]) expect(t, t).not.toMatch(SNOW);
+      expect(md).toContain("**The gift is a surprise.**");
+    }
+    const md = await (await app.request(`https://santasquest.live/i/${d.inviteUrl.split("/i/")[1]}?format=md`)).text();
+    expect(md).toContain("I'd help make Dušan's Christmas gift");
+    expect(md).toContain("Done! I helped make Dušan's Christmas gift:");
+  });
+
+  it("posts before delivery never say snowflake", () => {
+    const helpers = Array.from({ length: 4 }, (_, k) => ({ name: `P${k}`, xHandle: null }));
+    for (const n of [0, 4]) {
+      const i: ShareInput = { inviter: { name: "Dušan", xHandle: null }, inviteUrl: "https://santasquest.live/i/x", myFlakeUrl: "https://santasquest.live/f/f_x", helpers: helpers.slice(0, n) };
+      const all = (o: unknown): string[] => (typeof o === "string" ? [o] : o && typeof o === "object" ? Object.values(o).flatMap(all) : []);
+      const st = shareTexts(i);
+      const pre = [...(["cs", "en"] as const).flatMap((l) => all(posts(l, "joined", i))), ...(["cs", "en"] as const).flatMap((l) => [st[l].xAfterJoin, st[l].xInvite, st[l].friendMessage])];
+      for (const t of pre) expect(t, t).not.toMatch(SNOW);
+    }
+  });
+});
+
 describe("share texts", () => {
   const URL_ = "https://santasquest.live/i/abcd1234";
   const FLAKE = "https://santasquest.live/f/f_abcdefghij";
