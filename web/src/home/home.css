@@ -79,8 +79,16 @@
 .hq-nums b { font: 400 clamp(1.75rem, 1.35rem + 1.1vw, 2.5rem)/1 var(--font-display); letter-spacing: -0.015em; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .hq-nums li > span { font-size: var(--fs-small); color: var(--c-text-muted); }
 .hq-hero__facts .tracker { margin-top: 0; }
-.hq-hero__track { position: absolute; right: 0; bottom: 6%; z-index: 3; background: var(--c-bg); box-shadow: var(--shadow-1); }
-.hq-hero__track:hover { background: var(--c-ribbon-soft); }
+/* lupa vedle glóbu (vpravo nahoře, mimo kouli) = vstup do sledování Santy; stejná řeč jako lupa nad dárkem */
+.hq-loupe { --lens: 24%; position: absolute; z-index: 3; width: var(--lens); aspect-ratio: 1; left: calc(50% + (50% + var(--lens) / 2 + 2%) * 0.7071 - var(--lens) / 2); top: calc(50% - (50% + var(--lens) / 2 + 2%) * 0.7071 - var(--lens) / 2); border-radius: 50%; border: 3px solid var(--c-text); background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 55%), var(--map-water, var(--c-surface-2)); box-shadow: 0 12px 30px rgb(35 38 43 / 0.22), inset 0 0 0 6px rgb(255 255 255 / 0.55); -webkit-backdrop-filter: saturate(1.3) contrast(1.06); backdrop-filter: saturate(1.3) contrast(1.06); transition: transform 0.5s var(--ease-out); }
+.hq-loupe::before { content: ""; position: absolute; left: 17%; top: 15%; width: 36%; height: 20%; border-radius: 50%; border-top: 3px solid rgb(255 255 255 / 0.9); transform: rotate(-32deg); }
+.hq-loupe::after { content: ""; position: absolute; left: 84%; top: 16%; width: 44%; height: clamp(9px, 9%, 14px); border-radius: 99px; background: var(--c-text); transform-origin: 0 50%; transform: translateY(-50%) rotate(-45deg); transition: background-color var(--t-base); }
+.hq-loupe__live { position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; border-radius: 50%; background: var(--c-ribbon); translate: -50% -50%; animation: hq-live 2.2s var(--ease-out) infinite; }
+@keyframes hq-live { 0% { box-shadow: 0 0 0 0 rgb(189 24 52 / 0.45); } 70%, 100% { box-shadow: 0 0 0 1.1em rgb(189 24 52 / 0); } }
+.hq-loupe:hover, .hq-loupe:focus-visible { transform: scale(1.05) rotate(-6deg); }
+.hq-loupe:hover::after, .hq-loupe:focus-visible::after { background: var(--c-ribbon); }
+.hq-loupe:focus-visible { outline: 3px solid var(--c-ribbon); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .hq-loupe, .hq-loupe:hover, .hq-loupe:focus-visible { transition: none; transform: none; } .hq-loupe__live { animation: none; } }
 
 /* pás, kterým stuha přejde stránku */
 .hq-band { position: relative; height: clamp(170px, 23vw, 320px); }
@@ -172,8 +180,8 @@
   .present { width: min(74%, 320px); margin-top: var(--s-6); }
   .present__tag { left: 44%; rotate: 9deg; }
   .hq-hero__facts { padding-top: var(--s-7); }
-  .hq-hero__track { bottom: 2%; }
-  .hq-hero__globe { width: min(100%, 420px); margin: var(--s-7) auto 0; }
+  /* vpravo nahoře vedle koule zbývá místo na lupu */
+  .hq-hero__globe { width: min(76%, 360px); margin: var(--s-8) auto 0 max(0px, calc((100% - min(76%, 360px)) / 2 - 9%)); }
 }
 .rb-a--m1 { left: calc(-1 * var(--page-pad) - 48px); top: -46px; }
 .rb-a--m2 { left: 20%; top: -18px; }

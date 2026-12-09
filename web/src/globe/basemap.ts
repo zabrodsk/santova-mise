@@ -158,9 +158,9 @@ function treeImage(gift: boolean, mine: boolean): ImageData {
   g.strokeStyle = '#FFFFFF'
   g.lineWidth = 1.5
   g.stroke()
-  if (gift) {
-    // dárek pod stromkem: bílá krabice s červenou stuhou a mašlí
-    const bw = 26, bh = 18, bx = cx - bw / 2 + 9, by = H - bh - 3
+  // Dárek pod stromkem: krabice se stuhou a mašlí, s bílým lemem, ať je čitelná na mapě.
+  const present = (bx: number, bw: number, bh: number, body: string, ribbon: string) => {
+    const by = H - bh - 3
     g.save()
     g.shadowColor = 'rgba(10, 12, 16, 0.45)'
     g.shadowBlur = 5
@@ -170,11 +170,11 @@ function treeImage(gift: boolean, mine: boolean): ImageData {
     g.roundRect(bx - 2, by - 2, bw + 4, bh + 4, 5)
     g.fill()
     g.restore()
-    g.fillStyle = '#F7F5F0'
+    g.fillStyle = body
     g.beginPath()
     g.roundRect(bx, by, bw, bh, 3)
     g.fill()
-    g.fillStyle = '#BD1834'
+    g.fillStyle = ribbon
     g.fillRect(bx + bw / 2 - 2.5, by, 5, bh)
     g.fillRect(bx, by + bh / 2 - 2.5, bw, 5)
     g.beginPath()
@@ -182,10 +182,13 @@ function treeImage(gift: boolean, mine: boolean): ImageData {
     g.ellipse(bx + bw / 2 + 5, by - 2, 5, 3.4, 0.5, 0, Math.PI * 2)
     g.fill()
   }
+  // Pod každým stromkem leží dárek; kam už Santa doručil, přibyl vedle něj druhý (červený).
+  if (gift) present(cx - 30, 24, 18, '#BD1834', '#F7F5F0')
+  present(cx - 6, 32, 22, '#F7F5F0', '#BD1834')
   return g.getImageData(0, 0, W, H)
 }
 
-/** Ikony zastávek: stromek, stromek s dárkem; „mine“ = tvoje zastávka (červená hvězda). */
+/** Ikony zastávek: stromek s dárkem, po doručení se dvěma dárky; „mine“ = tvoje zastávka (červená hvězda). */
 export function addStopImages(map: MapboxMap) {
   for (const gift of [false, true]) {
     for (const mine of [false, true]) {

@@ -214,8 +214,8 @@ export default function Mission() {
                   />
                 </Suspense>
               )}
-              <Link className="btn btn--secondary hq-hero__track" to="/track">
-                {t.liveTracker}
+              <Link className="hq-loupe" to="/track" aria-label={t.liveTracker} title={t.liveTracker}>
+                <span className="hq-loupe__live" aria-hidden />
               </Link>
             </div>
           </div>
