@@ -169,17 +169,32 @@ export default function Globe(props: GlobeProps) {
     mapRef.current = map
     map.addControl(new mapboxgl.AttributionControl({ compact: true }), 'bottom-right')
 
-    let labelOffset = -1
+    let labelKey = ''
     let deliveredKey = ''
     let villageDone = false
     let lastDone = 0
     const onFrame = (s: FlightState) => {
-      // popisky vesničky a dílny drží krok s odsunutými 3D ikonami
-      const off = Math.round(layer?.placeOffsetPx ?? 0)
-      if (off !== labelOffset) {
-        labelOffset = off
-        elvesMarker.setOffset([-(off + 6), 0])
-        shopMarker.setOffset([off + 6, 0])
+      // popisky vesničky a dílny drží krok s odsunutými 3D ikonami: na mobilu pod nimi, jinak vedle
+      const shift = Math.round(layer?.placeShiftPx ?? 0), size = Math.round(layer?.placeSizePx ?? 0)
+      const below = compact()
+      const belowPx = Math.round(layer?.placeBelowPx ?? 0)
+      const lk = `${shift}:${size}:${belowPx}:${below}`
+      if (lk !== labelKey) {
+        labelKey = lk
+        // dílna bývá vpravo od vesničky; když je mapa natočená obráceně, popisky se prohodí
+        const flip = shift < 0
+        const elvesAnchor = below ? 'top' : flip ? 'left' : 'right'
+        const shopAnchor = below ? 'top' : flip ? 'right' : 'left'
+        if (elvesMarker.getElement().dataset.anchor !== elvesAnchor) {
+          elvesMarker.remove()
+          shopMarker.remove()
+          elvesMarker = makeMarker(elves, elvesAnchor, VILLAGE)
+          shopMarker = makeMarker(shop, shopAnchor, WORKSHOP)
+        }
+        const out = below ? 0 : (size / 2 + 6) * (flip ? -1 : 1)
+        const down = below ? belowPx : 0
+        elvesMarker.setOffset([-shift - out, down])
+        shopMarker.setOffset([shift + out, down])
       }
       const next = skyAt(s.departed)
       if (next !== skyRef.current) {
@@ -337,7 +352,11 @@ export default function Globe(props: GlobeProps) {
       e.stopPropagation()
       onElvesRef.current?.()
     })
-    const elvesMarker = new mapboxgl.Marker({ element: elves, anchor: 'right', offset: [-40, 0] }).setLngLat(VILLAGE).addTo(map)
+    const makeMarker = (el: HTMLElement, anchor: 'top' | 'left' | 'right', at: LngLat) => {
+      el.dataset.anchor = anchor
+      return new mapboxgl.Marker({ element: el, anchor }).setLngLat(at).addTo(map)
+    }
+    let elvesMarker = makeMarker(elves, compact() ? 'top' : 'right', VILLAGE)
 
     const shop = document.createElement('button')
     shop.type = 'button'
@@ -348,7 +367,7 @@ export default function Globe(props: GlobeProps) {
       e.stopPropagation()
       enterRef.current()
     })
-    const shopMarker = new mapboxgl.Marker({ element: shop, anchor: 'left', offset: [40, 0] }).setLngLat(WORKSHOP).addTo(map)
+    let shopMarker = makeMarker(shop, compact() ? 'top' : 'left', WORKSHOP)
 
     // přiblížení až na doraz u pólu = vstup do dílny
     map.on('zoomend', (e) => {

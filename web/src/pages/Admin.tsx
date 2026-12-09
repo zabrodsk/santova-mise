@@ -5,10 +5,10 @@ export default function Admin() {
   const { data, error } = useData(getMission, 'mission')
   return (
     <main className="page">
-      <h1>Demo ovládání</h1>
-      {error && <p className="muted">Chyba: {error}</p>}
-      {data && !data.demo && <p className="muted">Admin je dostupný jen na demo instanci.</p>}
-      {data?.demo && <p className="muted">Demo instance · čas serveru {data.now}</p>}
+      <h1>Demo controls</h1>
+      {error && <p className="muted">Error: {error}</p>}
+      {data && !data.demo && <p className="muted">Admin is only available on the demo instance.</p>}
+      {data?.demo && <p className="muted">Demo instance · server time {data.now}</p>}
     </main>
   )
 }

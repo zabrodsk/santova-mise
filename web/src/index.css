@@ -36,7 +36,7 @@ a { color: var(--ice); }
 /* Glóbus, mise, doručení a dílna: vizuál „Červená stuha“. Barvy jsou proměnné --sky-*,
    které Globe nastavuje z theme.ts (SKY.day / SKY.night); fallbacky níže jsou denní sada. */
 .mission, .delivery, .workshop {
-  --serif: 'DM Serif Display', Georgia, serif;
+  --serif: 'Fraunces', Georgia, serif;
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--sky-text, #23262B);
@@ -74,7 +74,7 @@ a { color: var(--ice); }
   box-shadow: 0 8px 28px rgba(35, 38, 43, 0.08); backdrop-filter: blur(10px);
   transition: background-color 1.8s ease, border-color 1.8s ease;
 }
-.mission-panel h1, .delivery-panel h1, .workshop-head h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 1.6rem; line-height: 1.15; }
+.mission-panel h1, .delivery-panel h1, .workshop-head h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 1.6rem; line-height: 1.15; letter-spacing: -0.01em; font-variation-settings: 'opsz' 72; }
 .mission-panel p, .delivery-panel p, .workshop-head p { margin: 6px 0 0; font-size: 0.95rem; }
 .globe-polar { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .globe-polar path { fill: none; stroke: var(--sky-route, #BD1834); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

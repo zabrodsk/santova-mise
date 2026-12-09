@@ -1,25 +1,6 @@
-// Texty rozhraní v češtině a angličtině. Jazyk podle prohlížeče, výchozí angličtina.
+// UI texts. The whole app is in English.
 
-const cs = {
-  elvesVillage: 'Elfí vesnička',
-  globeNoToken: 'Glóbus se načte, až bude nastavený Mapbox token.',
-  followSanta: 'Sledovat Santu',
-  rideAboard: 'Na palubě',
-  cameraControls: 'Kamera glóbu',
-  santaArrivesIn: (min: number) => (min < 1 ? 'Santa dorazí za chvilku' : `Santa dorazí za ${min} min`),
-  giftDelivered: 'Santa ti právě doručil dárek',
-  santaWaits: 'Santa čeká v dílně',
-  yourStop: 'Tvoje zastávka',
-  delivered: (n: number, total: number) => `Doručeno ${n} z ${total}`,
-  demoScrub: (pct: number) => `Ukázka: ${pct} % trasy`,
-  workshop: 'Santova dílna',
-  workshopEnter: 'Vstoupit do dílny',
-  workshopEntering: 'Letíme k dílně…',
-  workshopHint: 'Táhni a rozhlédni se. Elfové právě balí dárky.',
-  backToGlobe: 'Zpět na glóbus',
-}
-
-const en: typeof cs = {
+export const t = {
   elvesVillage: "Elves' village",
   globeNoToken: 'The globe will load once the Mapbox token is set.',
   followSanta: 'Follow Santa',
@@ -36,11 +17,7 @@ const en: typeof cs = {
   workshopEntering: 'Flying to the workshop…',
   workshopHint: 'Drag to look around. The elves are wrapping gifts.',
   backToGlobe: 'Back to the globe',
+  missionTitle: "Santa's Mission",
+  missionStats: (bots: number, branches: number, stops: number) => `${bots} bots · ${branches} branches · ${stops} stops`,
+  error: (msg: string) => `Error: ${msg}`,
 }
-
-export type Lang = 'cs' | 'en'
-
-export const lang: Lang =
-  typeof navigator !== 'undefined' && /^(cs|sk)\b/i.test(navigator.language ?? '') ? 'cs' : 'en'
-
-export const t = lang === 'cs' ? cs : en

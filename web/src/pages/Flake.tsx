@@ -19,12 +19,12 @@ export default function Flake() {
 
   return (
     <main className="page">
-      <h1>Vločka</h1>
-      {error && <p className="muted">Chyba: {error}</p>}
+      <h1>Snowflake</h1>
+      {error && <p className="muted">Error: {error}</p>}
       {data && (
         <>
           <p className="muted">
-            {data.owner?.name ?? 'Elfí vesnička'} · {data.branches.filter((b) => b.author).length} větví · verze {data.version}
+            {data.owner?.name ?? "Elves' village"} · {data.branches.filter((b) => b.author).length} branches · version {data.version}
           </p>
           <FlakeSvg
             flake={data}

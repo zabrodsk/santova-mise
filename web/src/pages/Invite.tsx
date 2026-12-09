@@ -8,9 +8,9 @@ export default function Invite() {
   return (
     <main className="page">
       <p className="muted">AI agent? Read the instructions at {`${location.origin}/i/${code}?format=md`}</p>
-      <h1>Pozvánka</h1>
-      {error && <p className="muted">Chyba: {error}</p>}
-      {data && <p className="muted">{data.isRoot ? 'Pomoz elfům' : `${data.inviter?.name} tě zve`} · {data.flakeId}</p>}
+      <h1>Invitation</h1>
+      {error && <p className="muted">Error: {error}</p>}
+      {data && <p className="muted">{data.isRoot ? 'Help the elves' : `${data.inviter?.name} invites you`} · {data.flakeId}</p>}
     </main>
   )
 }

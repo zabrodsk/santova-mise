@@ -48,7 +48,7 @@ export default function Delivery() {
         </Suspense>
       )}
       <div className={`delivery-panel ${delivered ? 'is-delivered' : ''}`} aria-live="polite">
-        {error && <p className="muted">Chyba: {error}</p>}
+        {error && <p className="muted">{t.error(error)}</p>}
         {data && (
           <>
             <h1>{delivered ? t.giftDelivered : data.participant.name}</h1>

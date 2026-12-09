@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo } from 'react'
 import { useNavigate } from 'react-router'
 import { getFlake, getMission } from '../api'
+import { t } from '../i18n'
 import { useData } from '../useData'
 
 // mapbox-gl je velký, načte se jen na stránkách s glóbem
@@ -30,12 +31,12 @@ export default function Mission() {
         </Suspense>
       )}
       <div className="mission-panel">
-        <h1>Santova mise</h1>
-        {error && <p className="muted">Chyba: {error}</p>}
+        <h1>{t.missionTitle}</h1>
+        {error && <p className="muted">{t.error(error)}</p>}
         {data && (
           <p className="muted">
-            {data.counts.participants} botů · {data.counts.branches} větví · {data.route.stops.length - 2} zastávek ·{' '}
-            {Math.round(data.route.lengthKm).toLocaleString('cs')} km
+            {t.missionStats(data.counts.participants, data.counts.branches, data.route.stops.length - 2)} ·{' '}
+            {Math.round(data.route.lengthKm).toLocaleString('en')} km
           </p>
         )}
       </div>

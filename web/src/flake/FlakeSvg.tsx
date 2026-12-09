@@ -78,7 +78,7 @@ const FlakeSvg = forwardRef<SVGSVGElement, Props>(function FlakeSvg(
         xmlns="http://www.w3.org/2000/svg"
         viewBox={`${-R} ${-R} ${2 * R} ${2 * R}`}
         role="img"
-        aria-label={title ?? 'Vločka'}
+        aria-label={title ?? 'Snowflake'}
         fill="none"
         strokeLinecap="round"
         onPointerMove={interactive ? (e) => e.pointerType === 'mouse' && setTip(locate(e)) : undefined}
