@@ -7,12 +7,26 @@ import FlakeSvg, { fitRadius } from './FlakeSvg'
 // Dárek je do 24. 12. překvapení: zabalená krabice a lupa. V lupě je skutečná vločka, zvětšená kolem
 // bodu pod lupou a oříznutá na malý kruh, takže je vidět vždy jen kousek, nikdy celý tvar.
 
-const LENS = 0.14 // poloměr lupy jako podíl strany dárku
 const ZOOM = 2.4
 const INSET = 0.08 // okraj krabice kolem vločky
 
+// Dárek roste s přáteli: milníky 1, 3, 5, 10 a 25 přátel. Každá úroveň je o kousek větší krabice,
+// větší lupa (víc je vidět) a jeden detail navíc. Směr odpovídá R(n), ale kroky jsou čitelné.
+export const GIFT_MILESTONES = [1, 3, 5, 10, 25]
+const SCALE = [0.7, 0.76, 0.82, 0.88, 0.94, 1] // šířka krabice vůči plné velikosti
+const LENS = [0.1, 0.12, 0.14, 0.16, 0.19, 0.22] // poloměr lupy jako podíl strany dárku
+
+export const giftLevel = (friends: number) => GIFT_MILESTONES.filter((m) => friends >= m).length
+/** Kolik přátel ještě chybí do další velikosti, null na nejvyšší úrovni. */
+export const friendsToNext = (friends: number) => {
+  const next = GIFT_MILESTONES.find((m) => friends < m)
+  return next == null ? null : next - friends
+}
+
 interface Props {
   flake: Flake
+  /** počet botů přátel, kteří na dárku pracují (úroveň dárku) */
+  friends: number
   /** id větve, nad kterou lupa začne (odkaz „můj kousek“) */
   highlightId?: string | null
   growId?: string | null
@@ -30,7 +44,8 @@ function branchPoint(flake: Flake, id: string, size: number): [number, number] |
   return [x, y]
 }
 
-export default function GiftPeek({ flake, highlightId, growId }: Props) {
+export default function GiftPeek({ flake, friends, highlightId, growId }: Props) {
+  const level = giftLevel(friends)
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState(0)
   const [pos, setPos] = useState<[number, number] | null>(null)
@@ -45,7 +60,7 @@ export default function GiftPeek({ flake, highlightId, growId }: Props) {
     return () => ro.disconnect()
   }, [])
 
-  const r = size * LENS
+  const r = size * LENS[level]
   const clamp = (x: number, y: number): [number, number] => {
     const m = r * 0.6
     return [Math.min(size - m, Math.max(m, x)), Math.min(size - m, Math.max(m, y))]
@@ -57,10 +72,10 @@ export default function GiftPeek({ flake, highlightId, growId }: Props) {
     setPos((p) => {
       if (p && touched) return clamp(p[0], p[1])
       const hit = highlightId ? branchPoint(flake, highlightId, size) : null
-      return clamp(...(hit ?? [size * 0.64, size * 0.36]))
+      return clamp(...(hit ?? [size * 0.72, size * 0.28]))
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size, highlightId])
+  }, [size, highlightId, level])
 
   function moveTo(e: PointerEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -83,7 +98,9 @@ export default function GiftPeek({ flake, highlightId, growId }: Props) {
     <div className="gift-peek-wrap">
       <div
         ref={box}
-        className="gift-peek"
+        className={`gift-peek gift-peek--l${level}`}
+        style={{ ['--gift-scale' as string]: SCALE[level] }}
+        data-level={level}
         role="img"
         aria-label={t.giftAria}
         tabIndex={0}
@@ -100,8 +117,10 @@ export default function GiftPeek({ flake, highlightId, growId }: Props) {
         onPointerUp={() => (dragging.current = false)}
         onPointerCancel={() => (dragging.current = false)}
       >
+        {level >= 3 && <div className="gift-peek__lid" aria-hidden="true" />}
         <div className="gift-peek__ribbon" aria-hidden="true" />
-        <img className="gift-peek__bow" src={bowUrl} alt="" />
+        {level >= 1 && <img className="gift-peek__bow" src={bowUrl} alt="" />}
+        {level >= 5 && <div className="gift-peek__tag" aria-hidden="true" />}
         {pos && size > 0 && (
           <>
             <div className="gift-peek__inside" style={{ clipPath: `circle(${r}px at ${x}px ${y}px)` }} aria-hidden="true">

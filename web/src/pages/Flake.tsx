@@ -8,7 +8,7 @@ import { ToastStack, useToasts } from '../components/Toasts'
 import { ErrorBox, Loading } from '../components/Status'
 import { downloadFlakePng } from '../flake/download'
 import FlakeSvg from '../flake/FlakeSvg'
-import GiftPeek from '../flake/GiftPeek'
+import GiftPeek, { friendsToNext } from '../flake/GiftPeek'
 import { useReveal } from '../flake/reveal'
 import { agentMessage, t } from '../i18n'
 import { useEvents } from '../live'
@@ -63,18 +63,19 @@ export default function Flake() {
         {data && ready && !revealed && (
           <div className="flake-page gift-page">
             <section>
-              <GiftPeek flake={data} highlightId={highlight} growId={growId} />
+              <GiftPeek flake={data} friends={authored.length} highlightId={highlight} growId={growId} />
             </section>
             <aside>
               <div>
                 <p className="kicker">{t.giftKicker}</p>
                 <h1 className="t-h1">{owner}</h1>
               </div>
+              <p className="t-lead">
+                {t.giftSeeMore} {t.giftReveal}
+              </p>
               <div className="gift-page__copy">
-                <p className="gift-page__count">{t.giftWorkers(authored.length)}</p>
-                <p className="t-lead">
-                  {t.giftGrows} {t.giftReveal}
-                </p>
+                <p className="gift-page__count">{t.giftWorkers(authored.length, !!inviteCode)}</p>
+                <p className="t-lead gift-page__next">{t.giftNext(authored.length, friendsToNext(authored.length))}</p>
               </div>
               {inviteCode ? (
                 <MessageCopy text={agentMessage(`${location.origin}/i/${encodeURIComponent(inviteCode)}`)} />

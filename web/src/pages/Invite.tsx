@@ -6,7 +6,7 @@ import Header from '../components/Header'
 import Snow from '../components/Snow'
 import { ErrorBox, Loading } from '../components/Status'
 import FlakeSvg from '../flake/FlakeSvg'
-import GiftPeek from '../flake/GiftPeek'
+import GiftPeek, { friendsToNext } from '../flake/GiftPeek'
 import { useReveal } from '../flake/reveal'
 import { AGENTS, agentMessage, t } from '../i18n'
 import { useEvents } from '../live'
@@ -68,13 +68,16 @@ export default function Invite() {
             </section>
             <div className="invite__flake">
               {flake.data && ready && revealed && <FlakeSvg flake={flake.data} interactive={false} growId={growId} />}
-              {flake.data && ready && !revealed && (
-                <div className="invite__gift">
-                  <GiftPeek flake={flake.data} growId={growId} />
-                  <p className="gift-page__count">{t.giftWorkers(flake.data.branches.filter((b) => b.author).length)}</p>
-                  <p className="t-small">{t.giftGrows}</p>
-                </div>
-              )}
+              {flake.data && ready && !revealed && (() => {
+                const friends = flake.data.branches.filter((b) => b.author).length
+                return (
+                  <div className="invite__gift">
+                    <GiftPeek flake={flake.data} friends={friends} growId={growId} />
+                    <p className="gift-page__count">{t.giftWorkers(friends)}</p>
+                    <p className="t-small">{t.giftNext(friends, friendsToNext(friends))}</p>
+                  </div>
+                )
+              })()}
             </div>
           </div>
         )}

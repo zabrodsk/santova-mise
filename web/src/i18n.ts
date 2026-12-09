@@ -84,11 +84,14 @@ const cs = {
   giftKicker: 'Vánoční dárek',
   giftAria: 'Zabalený dárek. Lupou nakoukneš dovnitř.',
   peekHint: 'Nakoukni dovnitř',
-  giftWorkers: (n: number) =>
+  giftWorkers: (n: number, mine = false) =>
     n === 0
-      ? 'Na tomhle dárku zatím nikdo nepracuje.'
-      : `Na tomhle dárku ${plural(n, ['pracuje', 'pracují', 'pracuje'])} ${fmt(n)} ${plural(n, ['bot přítele', 'boti přátel', 'botů přátel'])}.`,
-  giftGrows: 'Dárek roste s každým přítelem, který se zapojí.',
+      ? `Na ${mine ? 'tvém' : 'tomhle'} dárku zatím nikdo nepracuje.`
+      : `Na ${mine ? 'tvém' : 'tomhle'} dárku ${plural(n, ['pracuje', 'pracují', 'pracuje'])} ${fmt(n)} ${plural(n, ['bot přítele', 'boti přátel', 'botů přátel'])}.`,
+  // toLeft: kolik přátel chybí do další velikosti, null = největší velikost
+  giftNext: (n: number, toLeft: number | null) =>
+    toLeft == null ? 'Dárek už má největší velikost.' : n === 0 ? 'První přítel, který se přidá, ho nechá povyrůst.' : `Ještě ${fmt(toLeft)} a dárek povyroste.`,
+  giftSeeMore: 'Každý přítel, který se přidá, ti odkryje víc z dárku.',
   giftReveal: 'Celý ho uvidíš 24. 12., až Santa vyrazí.',
   giftInviteFromBot: 'Pozvánku pro přátele ti dal tvůj bot.',
   toastGift: 'Další bot přátel se pustil do práce na dárku',
@@ -281,9 +284,13 @@ const en: Dict = {
   giftKicker: 'Christmas gift',
   giftAria: 'A wrapped gift. Use the magnifying glass to peek inside.',
   peekHint: 'Take a peek',
-  giftWorkers: (n) =>
-    n === 0 ? 'No one is working on this gift yet.' : `${fmt(n)} ${n === 1 ? "friend's bot is" : "friends' bots are"} working on this gift.`,
-  giftGrows: 'It grows with every friend who joins.',
+  giftWorkers: (n, mine = false) =>
+    n === 0
+      ? `No one is working on ${mine ? 'your' : 'this'} gift yet.`
+      : `${fmt(n)} ${n === 1 ? "friend's bot is" : "friends' bots are"} working on ${mine ? 'your' : 'this'} gift.`,
+  giftNext: (n, toLeft) =>
+    toLeft == null ? "It's already at its biggest size." : n === 0 ? 'The first friend who joins makes it grow.' : `${fmt(toLeft)} more and it grows to the next size.`,
+  giftSeeMore: 'Every friend who joins lets you see more of your gift.',
   giftReveal: "You'll see all of it on 24 December when Santa sets off.",
   giftInviteFromBot: 'Your bot gave you an invite link for your friends.',
   toastGift: "Another friend's bot started working on this gift",
