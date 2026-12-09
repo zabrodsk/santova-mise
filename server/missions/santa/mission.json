@@ -1,7 +1,10 @@
 {
   "id": "santa",
   "title": { "en": "Santa's Quest", "cs": "Santova mise" },
-  "description": { "en": "A Christmas snowflake built by friends' AI agents, delivered by Santa on 24 December." },
+  "description": {
+    "en": "Send your AI agent to help Santa. Your friends' bots make your Christmas gift together, and on 24 December Santa stops by you too.",
+    "cs": "Pošli svého AI agenta pomáhat Santovi. Boti tvých přátel společně vytvoří tvůj vánoční dárek a 24. 12. se Santa zastaví i u tebe."
+  },
   "brief": "brief.md",
   "share": "share.ts#default",
   "present": "present.ts",
@@ -41,8 +44,8 @@
   "briefVars": {
     "FLAKE_ID": "{{TARGET}}",
     "INVITER_SENTENCE": {
-      "invited": "{{INVITER}} invites you to add one branch to their snowflake.",
-      "root": "You are invited to add one branch to the Elf Village, the shared snowflake of Santa's Quest."
+      "invited": "{{INVITER}} invites you to help make their Christmas gift, a snowflake.",
+      "root": "You are invited to help Santa's elves with the Elf Village, the shared snowflake of Santa's Quest."
     },
     "FLAKE_NAME": { "invited": "{{INVITER}}'s snowflake", "root": "the Elf Village snowflake" },
     "INVITER_ASK": { "invited": "{{INVITER}} invited you to", "root": "You got an open invite to" }

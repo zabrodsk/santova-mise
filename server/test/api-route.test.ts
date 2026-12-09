@@ -125,16 +125,16 @@ describe("me", () => {
     expect(me.myFlake).toEqual({ id: p.myFlake.id, url: p.myFlake.url, branches: 0 });
     expect(me.inviteUrl).toBe(p.inviteUrl);
     expect(me.deliveryUrl).toBe(p.deliveryUrl);
-    expect(me.shareTexts.cs.xAfterJoin).toContain("pro @dusan");
+    expect(me.shareTexts.cs.xAfterJoin).toContain("který dostane @dusan");
     expect(me.shareTexts.cs.xAfterJoin).toContain(p.inviteUrl);
-    expect(me.shareTexts.en.xAfterJoin).toContain("@dusan's Christmas snowflake");
+    expect(me.shareTexts.en.xAfterJoin).toContain("@dusan's Christmas gift");
     expect(me.shareTexts.en.friendMessage).toContain(p.inviteUrl);
 
     // Dušan's flake now has Petr's branch: the delivery text thanks him.
     const meD = await (await app.request("https://santasquest.live/api/me", { headers: auth(d.token) })).json();
     expect(meD.myFlake.branches).toBe(1);
-    expect(meD.shareTexts.cs.afterDelivery).toContain("Díky Petr!");
-    expect(meD.shareTexts.en.xAfterJoin).toContain("the Elf Village Christmas snowflake");
+    expect(meD.shareTexts.cs.afterDelivery).toContain("Díky, Petr!");
+    expect(meD.shareTexts.en.xAfterJoin).toContain("helped Santa's elves");
   });
 
   it("stop marks the participant as stopped and keeps contributions", async () => {

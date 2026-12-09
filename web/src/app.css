@@ -86,7 +86,7 @@ h1, h2, p { margin: 0; }
 /* ── Pozvánka ─────────────────────────────── */
 .invite { display: grid; gap: var(--s-6); padding-block: var(--s-6) var(--s-8); }
 .invite__copy { display: grid; gap: var(--s-5); align-content: start; }
-.invite__sub { font-size: var(--fs-h2); color: var(--c-text-muted); line-height: var(--lh-head); margin-top: calc(-1 * var(--s-3)); }
+.invite__sub { font-size: 1.1875rem; color: var(--c-text-muted); line-height: 1.5; max-width: 34em; }
 .invite__fine { border-top: 1px solid var(--c-line); padding-top: var(--s-4); }
 .invite__flake { order: -1; max-width: 420px; width: 100%; margin-inline: auto; }
 @media (max-width: 959px) { .invite__copy { text-align: center; } .invite__copy .steps { text-align: left; } }
@@ -145,3 +145,61 @@ h1, h2, p { margin: 0; }
 .mission .stats li:nth-child(odd) { padding-left: 0; border-left: 0; }
 @media (max-width: 480px) { .globe-elves-label { font-size: 11px; padding-inline: 8px; } }
 .admin .demo-badge { justify-self: start; }
+
+/* delší nadpis „Santa letos může navštívit i tebe." se vejde do 2–3 řádků */
+.mission .t-hero { font-size: clamp(2.5rem, 1.6rem + 2.2vw, 3.75rem); text-wrap: balance; }
+
+/* ── Home page: úvod, proč, jak, otázky, závěr (docs/komunikace/01-home-page.md) ── */
+.kicker { margin: 0; font-size: var(--fs-small); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--c-text-muted); }
+.mission__copy { gap: var(--s-4); }
+.mission__copy .t-lead { margin: 0; }
+.mission__hint, .mission__noagent { margin: 0; color: var(--c-text-muted); }
+.mission__live { margin: 0; padding-left: var(--s-3); border-left: 2px solid var(--c-ribbon); }
+.mission__status { display: grid; gap: var(--s-5); max-width: 36rem; align-content: start; }
+.home-cta { max-width: 36rem; }
+.home-cta .copy .btn { white-space: nowrap; }
+@media (max-width: 480px) { .home-cta .copy .btn { min-width: 0; padding-inline: var(--s-4); } }
+@media (min-width: 960px) {
+  .mission { grid-template-areas: "copy globe" "status globe"; grid-template-rows: auto 1fr; align-items: start; }
+  .mission__copy { grid-area: copy; align-self: end; }
+  .mission__status { grid-area: status; }
+  .mission .globe-box { grid-area: globe; align-self: center; }
+}
+
+.home { padding-bottom: var(--s-9); }
+.home-section { display: grid; gap: var(--s-6); padding-block: var(--s-8); border-top: 1px solid var(--c-line); }
+.why { display: grid; gap: var(--s-6) var(--s-8); }
+.why__item { display: grid; gap: var(--s-2); align-content: start; }
+.why__item p { margin: 0; color: var(--c-text-muted); max-width: 34em; }
+@media (min-width: 720px) { .why { grid-template-columns: 1fr 1fr; } }
+.home-claim { display: grid; gap: var(--s-4); padding-top: var(--s-6); border-top: 1px solid var(--c-line); }
+.home-claim .t-h2 { margin: 0; }
+.home-steps { max-width: 48rem; }
+.home-steps li { align-items: flex-start; }
+.home-steps li span { line-height: 1.5; }
+.faq { max-width: 48rem; border-top: 1px solid var(--c-line); }
+.faq details { border-bottom: 1px solid var(--c-line); }
+.faq summary {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-4);
+  padding: var(--s-4) 0; cursor: pointer; list-style: none; font-weight: 600;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; flex: none; color: var(--c-text-muted); font-weight: 400; }
+.faq details[open] summary::after { content: "–"; }
+.faq summary:hover { color: var(--c-ribbon); }
+.faq details p { margin: 0 0 var(--s-4); color: var(--c-text-muted); max-width: 40em; overflow-wrap: anywhere; }
+.home-closing { justify-items: start; }
+.home-closing .t-lead, .home-closing .t-small { margin: 0; }
+.home-closing .home-cta { width: 100%; }
+/* mobil: sloupec mřížky nesmí růst podle nezalomitelného tlačítka */
+@media (max-width: 959px) { .mission { grid-template-columns: minmax(0, 1fr); } }
+.home-cta .copy__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mission__status, .mission__copy { min-width: 0; }
+@media (max-width: 480px) { .mission .stats { width: 100%; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } .mission .stats li { padding-right: 0; min-width: 0; } }
+
+/* seznam agentů na pozvánce: zalomení jen mezi jmény, oddělovač je přímo v textu */
+.agents span { white-space: nowrap; }
+.agents span + span::before { content: none; }
+/* dlouhý odkaz (santasquest.live/i/santa) nesmí rozšířit mřížku: pole s odkazem má nulovou min-content šířku */
+.home-cta .copy__value { width: 0; }
+.mission__copy, .mission__status, .home-section, .home-claim { grid-template-columns: minmax(0, 1fr); }

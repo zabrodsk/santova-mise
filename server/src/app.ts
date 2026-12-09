@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { adminApi, deliveryApi, platformApi, publicPlatformApi, rateLimit, renderBrief, wantsMarkdown } from "./platform/api.js";
@@ -65,16 +65,21 @@ export function createApp(opts: AppOptions = {}): Hono {
     return c.body(new Uint8Array(png));
   });
 
-  /** Card tags for a page that shows an artifact with a preview image. */
-  const cardFor = (artifactId: string | null, pageUrl: string, origin: string): string => {
+  /** Card language: Czech when the client prefers it (crawlers usually send nothing: English). */
+  const cardLang = (c: Context): "cs" | "en" => (/^\s*cs\b/i.test(c.req.header("accept-language") ?? "") ? "cs" : "en");
+
+  /** Card tags for a page that shows an artifact with a preview image; `invite` titles it "{name} invites you". */
+  const cardFor = (artifactId: string | null, pageUrl: string, origin: string, lang: "cs" | "en", invite = false): string => {
     const a = artifactId ? pf.artifact(artifactId) : undefined;
     if (!a || !pf.mission(a.mission).artifacts[a.type].module.image) return "";
     const m = pf.mission(a.mission);
     const owner = pf.ownerName(a);
+    const title = m.json.title[lang] ?? m.json.title.en;
+    const who = owner && invite ? (lang === "cs" ? `${owner} tě zve` : `${owner} invites you`) : owner;
     return ogTags({
-      title: owner ? `${owner} · ${m.json.title.en}` : m.json.title.en,
-      description: m.json.description?.en ?? m.json.title.en,
-      image: `${origin}/og/${a.type}/${a.id}.png`,
+      title: who ? `${who} · ${title}` : title,
+      description: m.json.description?.[lang] ?? m.json.description?.en ?? title,
+      image: `${origin}/og/${a.type}/${a.id}.png${lang === "en" ? "" : `?lang=${lang}`}`,
       url: pageUrl,
     });
   };
@@ -89,7 +94,8 @@ export function createApp(opts: AppOptions = {}): Hono {
     }
     const mdUrl = `${originOf(c)}/i/${encodeURIComponent(c.req.param("code"))}?format=md`;
     const inv = pf.invite(c.req.param("code"));
-    const card = inv ? cardFor(pf.inviteTarget(inv), `${originOf(c)}/i/${inv.code}`, originOf(c)) : "";
+    const card = inv ? cardFor(pf.inviteTarget(inv), `${originOf(c)}/i/${inv.code}`, originOf(c), cardLang(c), !!inv.ownerId) : "";
+    c.header("Vary", "Accept-Language");
     return c.html(injectInviteHtml(readFileSync(indexPath, "utf8"), mdUrl, card), md === null ? 404 : 200);
   });
 
@@ -101,7 +107,7 @@ export function createApp(opts: AppOptions = {}): Hono {
         app.get(a.url.replace("{id}", ":id"), (c, next) => {
           const art = pf.artifact(c.req.param("id") ?? "");
           if (!art || art.type !== type) return next();
-          return c.html(injectHead(readFileSync(indexPath, "utf8"), cardFor(art.id, `${originOf(c)}${c.req.path}`, originOf(c))));
+          return c.html(injectHead(readFileSync(indexPath, "utf8"), cardFor(art.id, `${originOf(c)}${c.req.path}`, originOf(c), cardLang(c))));
         });
       }
     }

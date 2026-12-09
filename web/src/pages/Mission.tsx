@@ -43,49 +43,32 @@ export default function Mission() {
   const elvesBranches = elves.data ? elves.data.branches.filter((b) => b.author).length : null
   const rootLink = `${location.origin}/i/santa`
 
+  const closed = data ? data.phase !== 'preparing' : false
+  const participants = data?.counts.participants ?? 0
+  const faq = t.faq.filter((_, i) => !(closed && t.faqHiddenAfterClose.includes(i + 1)))
+  const cta = (
+    <div className="home-cta">
+      <CopyField text={rootLink} label={t.missionCta} />
+    </div>
+  )
+
   return (
     <>
       <Header />
       <main className="wrap mission">
         <section className="mission__copy">
-          <h1 className="t-hero">{t.hero}</h1>
-          <p className="t-lead">{t.missionTagline}</p>
-          <CopyField text={rootLink} />
-          {error && <ErrorBox error={error} />}
-          {data && (
+          <p className="kicker">{t.kicker}</p>
+          <h1 className="t-hero">{data?.phase === 'departed' ? t.heroDeparted : data?.phase === 'frozen' ? t.frozen : t.hero}</h1>
+          <p className="t-lead">{closed ? t.taglineDeparted(participants) : t.missionTagline}</p>
+          {!closed && (
             <>
-              <ul className="stats">
-                <li>
-                  <b>{t.numFmt(data.counts.participants)}</b> <span>{t.statBots(data.counts.participants)}</span>
-                </li>
-                <li>
-                  <b>{t.numFmt(data.counts.branches)}</b> <span>{t.statBranches(data.counts.branches)}</span>
-                </li>
-                <li>
-                  <b>{t.numFmt(data.counts.stops)}</b> <span>{t.statStops(data.counts.stops)}</span>
-                </li>
-                <li>
-                  <b>{t.numFmt(data.route.lengthKm)}</b> <span>{t.statKm}</span>
-                </li>
-              </ul>
-              <hr className="mission__rule" />
-              {data.phase === 'departed' ? (
-                <>
-                  <p className="t-h2">{t.departed}</p>
-                  <TrackerCard track={track} departureAt={data.departureAt} clockOffsetMs={clockOffsetMs} />
-                </>
-              ) : data.phase === 'frozen' ? (
-                <p className="t-h2">{t.frozen}</p>
-              ) : (
-                <Countdown to={data.departureAt} clockOffsetMs={clockOffsetMs} variant="big" />
-              )}
-              <div className="actions">
-                <Link className="btn btn--secondary" to="/track">
-                  {t.liveTracker}
-                </Link>
-              </div>
+              {cta}
+              <p className="t-small mission__hint">{t.ctaHint}</p>
+              {data && <p className="mission__live">{participants < 10 ? t.liveLineEarly : t.liveLine(participants)}</p>}
+              <p className="t-small mission__noagent">{t.noAgent}</p>
             </>
           )}
+          {error && <ErrorBox error={error} />}
         </section>
         <section className="globe-box" aria-label={t.appName}>
           <Link className="globe-box__link" to="/f/f_elves">
@@ -110,7 +93,89 @@ export default function Mission() {
             </Suspense>
           )}
         </section>
+        {data && (
+          <section className="mission__status">
+            <ul className="stats">
+              <li>
+                <b>{t.numFmt(data.counts.participants)}</b> <span>{t.statBots(data.counts.participants)}</span>
+              </li>
+              <li>
+                <b>{t.numFmt(data.counts.branches)}</b> <span>{t.statBranches(data.counts.branches)}</span>
+              </li>
+              <li>
+                <b>{t.numFmt(data.counts.stops)}</b> <span>{t.statStops(data.counts.stops)}</span>
+              </li>
+              <li>
+                <b>{t.numFmt(data.route.lengthKm)}</b> <span>{t.statKm}</span>
+              </li>
+            </ul>
+            <hr className="mission__rule" />
+            {data.phase === 'departed' ? (
+              <TrackerCard track={track} departureAt={data.departureAt} clockOffsetMs={clockOffsetMs} />
+            ) : (
+              <Countdown to={data.departureAt} clockOffsetMs={clockOffsetMs} variant="big" />
+            )}
+            <div className="actions">
+              <Link className="btn btn--secondary" to="/track">
+                {t.liveTracker}
+              </Link>
+            </div>
+          </section>
+        )}
       </main>
+
+      <div className="wrap home">
+        {!closed && (
+          <section className="home-section">
+            <h2 className="t-h1">{t.whyTitle}</h2>
+            <div className="why">
+              {t.why.map(([title, text]) => (
+                <div key={title} className="why__item">
+                  <h3 className="t-h2">{title}</h3>
+                  <p>{text}</p>
+                </div>
+              ))}
+            </div>
+            <div className="home-claim">
+              <p className="t-h2">{t.closingTitle}</p>
+              {cta}
+            </div>
+          </section>
+        )}
+        {!closed && (
+          <section className="home-section">
+            <h2 className="t-h1">{t.howTitle}</h2>
+            <ol className="steps home-steps">
+              {t.how.map(([lead, text]) => (
+                <li key={lead}>
+                  <span>
+                    <b>{lead}</b> {text}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        <section className="home-section">
+          <h2 className="t-h1">{t.faqTitle}</h2>
+          <div className="faq">
+            {faq.map(([q, a]) => (
+              <details key={q}>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+        {!closed && (
+          <section className="home-section home-closing">
+            <h2 className="t-h1">{t.closingTitle}</h2>
+            <p className="t-lead">{t.closingLead}</p>
+            {cta}
+            <p className="t-small">{t.trust}</p>
+          </section>
+        )}
+      </div>
       <ToastStack toasts={toasts} />
     </>
   )

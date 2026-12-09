@@ -181,14 +181,24 @@ export interface MeView {
   deliveryUrl: string;
   deliveryAt: string | null;
   shareTexts?: unknown;
+  /** Share posts of the mission's share module (current phase). */
+  share?: unknown;
 }
 
 export interface ShareInput {
   inviter: Person | null;
   inviteUrl: string;
   ownUrl: string | null;
-  /** Names of people who contributed to the participant's own artifacts. */
-  helpers: string[];
+  ownId: string | null;
+  /** People who contributed to the participant's own artifacts, oldest first. */
+  helpers: Person[];
+  /** `agent` the participant joined with. */
+  agent: string | null;
+  origin: string;
+  now: Date;
+  deliveryAt: Date | null;
+  /** The participant's accepted contributions. */
+  contributions: { kind: string; id: string; artifactId: string }[];
 }
 
 /** Optional HTTP presentation of a mission: reshapes generic answers and adds legacy URL aliases. */
@@ -224,6 +234,7 @@ export interface DeliveryView {
 
 export interface ShareModule {
   shareTexts(input: ShareInput): unknown;
+  share?(input: ShareInput): unknown;
 }
 
 // ---------- mission.json ----------

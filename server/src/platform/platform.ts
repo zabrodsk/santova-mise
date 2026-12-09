@@ -22,6 +22,7 @@ import type {
   MeView,
   ParticipantInfo,
   Person,
+  ShareInput,
   TaskOffer,
 } from "./types.js";
 
@@ -686,12 +687,20 @@ export class Platform {
     ).n;
   }
 
-  /** Names of participants who contributed to an artifact, oldest first. */
-  contributors(artifactId: string): string[] {
+  /** People who contributed to an artifact, oldest first, each once. */
+  contributors(artifactId: string): Person[] {
     const rows = this.db
       .prepare("SELECT participant_id FROM pf_contributions WHERE artifact_id = ? AND result = 'accepted' AND participant_id IS NOT NULL ORDER BY seq")
       .all(artifactId) as { participant_id: string }[];
-    return rows.map((r) => this.people.get(r.participant_id)?.name).filter((n): n is string => !!n);
+    const seen = new Set<string>();
+    const out: Person[] = [];
+    for (const r of rows) {
+      if (seen.has(r.participant_id)) continue;
+      seen.add(r.participant_id);
+      const p = this.person(r.participant_id);
+      if (p) out.push(p);
+    }
+    return out;
   }
 
   me(p: ParticipantInfo, origin: string): MeView {
@@ -709,7 +718,7 @@ export class Platform {
     }
     const inviteUrl = `${origin}/i/${p.ownInviteCode}`;
     const ownIds = Object.values(own);
-    return {
+    const view: MeView = {
       participant: { id: p.id, name: p.name, xHandle: p.xHandle, status: p.status },
       mission: m.id,
       contributions,
@@ -720,13 +729,24 @@ export class Platform {
       inviteUrl,
       deliveryUrl: `${origin}/d/${p.deliveryKey}`,
       deliveryAt: m.deliveryAt?.toISOString() ?? null,
-      shareTexts: m.share?.shareTexts({
+    };
+    if (m.share) {
+      const input: ShareInput = {
         inviter: this.person(p.invitedBy),
         inviteUrl,
         ownUrl: ownIds[0]?.url ?? null,
+        ownId: ownIds[0]?.id ?? null,
         helpers: ownIds.flatMap((o) => this.contributors(o.id)),
-      }),
-    };
+        agent: p.agent,
+        origin,
+        now: clock.now(),
+        deliveryAt: m.deliveryAt ?? null,
+        contributions: contributions.map((c) => ({ kind: c.kind, id: c.id, artifactId: c.artifactId })),
+      };
+      view.shareTexts = m.share.shareTexts(input);
+      if (m.share.share) view.share = m.share.share(input);
+    }
+    return view;
   }
 
   meBody(p: ParticipantInfo, origin: string): unknown {

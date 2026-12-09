@@ -143,6 +143,19 @@ describe("preview images", () => {
     const invite = await (await web.request("https://santasquest.live/i/santa", { headers: { Accept: "text/html" } })).text();
     expect(invite).toContain('<meta name="twitter:card" content="summary_large_image" />');
     expect(invite).toContain("/og/flake/f_elves.png");
+    // A person's invite: "{name} invites you", Czech by Accept-Language (title, description, image).
+    const pf = new Platform(openDb(":memory:"), MISSIONS);
+    const web2 = createApp({ webDist: dir, platform: pf });
+    const j = await (await web2.request("https://santasquest.live/api/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invite: "santa", lat: 50.08, lon: 14.42, name: "Dušan" }) })).json();
+    const en = await (await web2.request(j.inviteUrl, { headers: { Accept: "text/html" } })).text();
+    expect(en).toContain('content="Dušan invites you · Santa');
+    const cs = await web2.request(j.inviteUrl, { headers: { Accept: "text/html", "Accept-Language": "cs-CZ,cs;q=0.9,en;q=0.8" } });
+    expect(cs.headers.get("vary")).toContain("Accept-Language");
+    const csHtml = await cs.text();
+    expect(csHtml).toContain('content="Dušan tě zve · Santova mise"');
+    expect(csHtml).toContain("Pošli svého AI agenta pomáhat Santovi.");
+    expect(csHtml).toContain(`/og/flake/${j.myFlake.id}.png?lang=cs`);
+    expect((await web2.request(`/og/flake/${j.myFlake.id}.png?lang=cs`)).status).toBe(200);
     // Unknown flake: plain SPA page.
     expect(await (await web.request("https://santasquest.live/f/f_nope")).text()).not.toContain("og:image");
   });

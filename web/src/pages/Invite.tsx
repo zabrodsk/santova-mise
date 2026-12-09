@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useParams } from 'react-router'
 import { getFlake, getInvite } from '../api'
 import CopyButton from '../components/CopyButton'
@@ -40,7 +40,7 @@ export default function Invite() {
           <div className="invite">
             <section className="invite__copy">
               <h1 className="t-h1">{inviter ? t.invitedBy(inviter) : t.helpElves}</h1>
-              <p className="invite__sub">{t.hero}</p>
+              <p className="invite__sub">{inviter ? t.inviteSub(inviter) : t.inviteSubElves}</p>
               <ol className="steps">
                 <li>{t.step1}</li>
                 <li>{t.step2}</li>
@@ -48,8 +48,14 @@ export default function Invite() {
               </ol>
               <CopyButton text={link} label={t.copyForAgent} className="btn btn--primary btn--block" />
               <p className="agents">
-                {AGENTS.map((a) => (
-                  <span key={a}>{a}</span>
+                {/* mezera mezi jmény = místo pro zalomení; tečka visí za jménem, nezačíná řádek */}
+                {AGENTS.map((a, i) => (
+                  <Fragment key={a}>
+                    <span>
+                      {a}
+                      {i < AGENTS.length - 1 ? '\u00a0·' : ''}
+                    </span>{' '}
+                  </Fragment>
                 ))}
                 <small>{t.agentsMore}</small>
               </p>
