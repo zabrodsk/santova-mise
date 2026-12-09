@@ -6,6 +6,8 @@ import Header from '../components/Header'
 import Snow from '../components/Snow'
 import { ErrorBox, Loading } from '../components/Status'
 import FlakeSvg from '../flake/FlakeSvg'
+import GiftPeek from '../flake/GiftPeek'
+import { useReveal } from '../flake/reveal'
 import { AGENTS, agentMessage, t } from '../i18n'
 import { useEvents } from '../live'
 import { useData } from '../useData'
@@ -16,6 +18,7 @@ export default function Invite() {
   const flakeId = invite.data?.flakeId
   const flake = useData(() => (flakeId ? getFlake(flakeId) : Promise.resolve(null)), flakeId ?? '')
   const [growId, setGrowId] = useState<string | null>(null)
+  const { ready, revealed } = useReveal(flakeId)
   useEvents((events) => {
     const hit = events.filter((e) => e.type === 'branch_added' && e.flakeId === flakeId)
     if (!hit.length) return
@@ -63,7 +66,16 @@ export default function Invite() {
                 {t.cheap} {t.privacy}
               </p>
             </section>
-            <div className="invite__flake">{flake.data && <FlakeSvg flake={flake.data} interactive={false} growId={growId} />}</div>
+            <div className="invite__flake">
+              {flake.data && ready && revealed && <FlakeSvg flake={flake.data} interactive={false} growId={growId} />}
+              {flake.data && ready && !revealed && (
+                <div className="invite__gift">
+                  <GiftPeek flake={flake.data} growId={growId} />
+                  <p className="gift-page__count">{t.giftWorkers(flake.data.branches.filter((b) => b.author).length)}</p>
+                  <p className="t-small">{t.giftGrows}</p>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>

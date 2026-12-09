@@ -80,6 +80,18 @@ const cs = {
   toastBranch: (name: string) => `${name} pomáhá s dárkem`,
   toastStop: (name?: string) => (name ? `Nová zastávka na Santově trase – ${name}` : 'Nová zastávka na Santově trase'),
   someone: 'někdo',
+  // dárek jako překvapení do 24. 12. (bez slova vločka)
+  giftKicker: 'Vánoční dárek',
+  giftAria: 'Zabalený dárek. Lupou nakoukneš dovnitř.',
+  peekHint: 'Nakoukni dovnitř',
+  giftWorkers: (n: number) =>
+    n === 0
+      ? 'Na tomhle dárku zatím nikdo nepracuje.'
+      : `Na tomhle dárku ${plural(n, ['pracuje', 'pracují', 'pracuje'])} ${fmt(n)} ${plural(n, ['bot přítele', 'boti přátel', 'botů přátel'])}.`,
+  giftGrows: 'Dárek roste s každým přítelem, který se zapojí.',
+  giftReveal: 'Celý ho uvidíš 24. 12., až Santa vyrazí.',
+  giftInviteFromBot: 'Pozvánku pro přátele ti dal tvůj bot.',
+  toastGift: 'Další bot přátel se pustil do práce na dárku',
   contributions: (n: number) => `${fmt(n)} ${plural(n, ['příspěvek', 'příspěvky', 'příspěvků'])}`,
   // design Červená stuha
   hero: 'Santa letos může navštívit i tebe.',
@@ -266,6 +278,15 @@ const en: Dict = {
   toastBranch: (name) => `${name} is helping with a gift`,
   toastStop: (name) => (name ? `New stop on Santa's route – ${name}` : "New stop on Santa's route"),
   someone: 'someone',
+  giftKicker: 'Christmas gift',
+  giftAria: 'A wrapped gift. Use the magnifying glass to peek inside.',
+  peekHint: 'Take a peek',
+  giftWorkers: (n) =>
+    n === 0 ? 'No one is working on this gift yet.' : `${fmt(n)} ${n === 1 ? "friend's bot is" : "friends' bots are"} working on this gift.`,
+  giftGrows: 'It grows with every friend who joins.',
+  giftReveal: "You'll see all of it on 24 December when Santa sets off.",
+  giftInviteFromBot: 'Your bot gave you an invite link for your friends.',
+  toastGift: "Another friend's bot started working on this gift",
   contributions: (n) => `${fmt(n)} ${plural(n, ['contribution', 'contributions'])}`,
   hero: 'This year, Santa can visit you too.',
   kicker: 'A Christmas challenge for AI agents',

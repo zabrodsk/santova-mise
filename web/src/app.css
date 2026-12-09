@@ -212,3 +212,40 @@ h1, h2, p { margin: 0; }
 @media (min-width: 720px) { .how { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-7) var(--s-6); } }
 @media (min-width: 1100px) { .how { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .home-closing { gap: var(--s-5); }
+
+/* ── Dárek jako překvapení do 24. 12.: krabice, jedna stuha s mašlí, lupa ── */
+.gift-peek-wrap { display: grid; justify-items: center; gap: var(--s-3); width: 100%; }
+.gift-peek {
+  position: relative; width: min(100%, 440px); aspect-ratio: 1; border-radius: var(--r-sm);
+  background: var(--c-surface); border: 1px solid var(--c-line); box-shadow: var(--shadow-2);
+  cursor: none; user-select: none; -webkit-user-select: none; outline: none; overflow: visible;
+}
+.gift-peek:focus-visible { box-shadow: var(--shadow-2), 0 0 0 3px color-mix(in srgb, var(--c-ribbon) 35%, transparent); }
+/* stuha křížem přes krabici */
+.gift-peek__ribbon::before, .gift-peek__ribbon::after { content: ""; position: absolute; background: var(--c-ribbon); }
+.gift-peek__ribbon::before { left: calc(50% - 3.5%); width: 7%; top: 0; bottom: 0; }
+.gift-peek__ribbon::after { top: calc(50% - 3.5%); height: 7%; left: 0; right: 0; }
+.gift-peek__bow { position: absolute; left: 50%; top: 50%; width: 30%; transform: translate(-50%, -58%); pointer-events: none; filter: drop-shadow(0 2px 3px rgb(35 38 43 / 0.18)); }
+/* pohled dovnitř: skutečná vločka, zvětšená a oříznutá na kruh lupy */
+.gift-peek__inside { position: absolute; inset: 0; background: var(--c-surface); pointer-events: none; overflow: hidden; border-radius: var(--r-sm); }
+.gift-peek__flake { position: absolute; inset: 0; }
+.gift-peek__flake .flake { width: 100%; max-width: none; }
+.gift-peek__lens {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  border: 2px solid var(--c-ink); box-shadow: 0 6px 18px rgb(35 38 43 / 0.18), inset 0 0 0 4px rgb(255 255 255 / 0.55);
+}
+/* rukojeť lupy */
+.gift-peek__lens::after {
+  content: ""; position: absolute; width: 38%; height: 6px; border-radius: 3px; background: var(--c-ink);
+  left: 88%; top: 88%; transform-origin: 0 50%; transform: rotate(45deg);
+}
+.gift-peek__hint { margin: 0; font-size: var(--fs-small); color: var(--c-text-muted); letter-spacing: .04em; transition: opacity var(--t-slow, .4s) ease; }
+.gift-peek__hint.is-gone { opacity: 0; }
+@media (pointer: coarse) { .gift-peek { cursor: default; touch-action: none; } }
+
+.gift-page__copy { display: grid; gap: var(--s-3); }
+.gift-page__copy .t-lead, .gift-page__count, .gift-page__note { margin: 0; }
+.gift-page__count { font: 400 var(--fs-h2)/var(--lh-head) var(--font-display); color: var(--c-text); }
+.invite__gift { display: grid; gap: var(--s-3); justify-items: center; text-align: center; }
+.invite__gift p { margin: 0; }
+.invite__gift .gift-page__count { font-size: 1.375rem; }

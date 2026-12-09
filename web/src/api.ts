@@ -56,7 +56,10 @@ export function getFlake(id: string): Promise<Flake> {
 
 export function getInvite(code: string): Promise<Invite> {
   return MOCK
-    ? mock.invite().then((i) => ({ ...i, code, isRoot: code === 'santa', inviter: code === 'santa' ? null : i.inviter }))
+    ? mock.invite().then((i) =>
+        // kořenová pozvánka patří Elfí vesničce, osobní pozvánka osobnímu dárku zvoucího
+        code === 'santa' ? { ...i, code, isRoot: true, inviter: null, flakeId: 'f_elves' } : { ...i, code, isRoot: false, flakeId: `f_${code}` },
+      )
     : get(`/api/public/invites/${encodeURIComponent(code)}`)
 }
 

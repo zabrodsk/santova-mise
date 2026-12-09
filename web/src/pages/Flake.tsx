@@ -1,13 +1,16 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { getFlake } from '../api'
+import { MessageCopy } from '../components/CopyButton'
 import Header from '../components/Header'
 import Snow from '../components/Snow'
 import { ToastStack, useToasts } from '../components/Toasts'
 import { ErrorBox, Loading } from '../components/Status'
 import { downloadFlakePng } from '../flake/download'
 import FlakeSvg from '../flake/FlakeSvg'
-import { t } from '../i18n'
+import GiftPeek from '../flake/GiftPeek'
+import { useReveal } from '../flake/reveal'
+import { agentMessage, t } from '../i18n'
 import { useEvents } from '../live'
 import { useData } from '../useData'
 
@@ -23,6 +26,9 @@ export default function Flake() {
   const [growId, setGrowId] = useState<string | null>(null)
   const [view3d, setView3d] = useState(() => new URLSearchParams(location.search).get('view') === '3d')
   const { toasts, push } = useToasts()
+  const { ready, revealed } = useReveal(id)
+  // kód pozvánky vlastníka (?invite=…), aby šlo dárek sdílet dál; veřejná vločka ho neobsahuje
+  const inviteCode = new URLSearchParams(location.search).get('invite')
 
   useEvents((events) => {
     const mine = events.filter((e) => e.type === 'branch_added' && e.flakeId === id)
@@ -30,7 +36,8 @@ export default function Flake() {
     reload()
     const last = mine[mine.length - 1]
     setGrowId(last.branchId ?? null)
-    mine.forEach((e) => push(t.toastBranch(e.name ?? t.someone)))
+    // zabalený dárek neukazuje jména, jen že přibyl další bot
+    mine.forEach((e) => push(revealed ? t.toastBranch(e.name ?? t.someone) : t.toastGift))
   })
   const svgRef = useRef<SVGSVGElement>(null)
 
@@ -52,8 +59,32 @@ export default function Flake() {
       <Header />
       <main className="wrap">
         {error && <ErrorBox error={error} notFound={t.flakeNotFound} />}
-        {!data && !error && <Loading />}
-        {data && (
+        {(!data || !ready) && !error && <Loading />}
+        {data && ready && !revealed && (
+          <div className="flake-page gift-page">
+            <section>
+              <GiftPeek flake={data} highlightId={highlight} growId={growId} />
+            </section>
+            <aside>
+              <div>
+                <p className="kicker">{t.giftKicker}</p>
+                <h1 className="t-h1">{owner}</h1>
+              </div>
+              <div className="gift-page__copy">
+                <p className="gift-page__count">{t.giftWorkers(authored.length)}</p>
+                <p className="t-lead">
+                  {t.giftGrows} {t.giftReveal}
+                </p>
+              </div>
+              {inviteCode ? (
+                <MessageCopy text={agentMessage(`${location.origin}/i/${encodeURIComponent(inviteCode)}`)} />
+              ) : (
+                <p className="t-small gift-page__note">{t.giftInviteFromBot}</p>
+              )}
+            </aside>
+          </div>
+        )}
+        {data && ready && revealed && (
           <div className="flake-page">
             <section>
               <div className="view-toggle" role="group">
