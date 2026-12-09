@@ -5,6 +5,7 @@ const target = 'http://localhost:8787'
 
 export default defineConfig({
   plugins: [react()],
+  build: { chunkSizeWarningLimit: 2500 }, // mapbox-gl je ve vlastním lazy chunku
   server: {
     port: 5173,
     proxy: {

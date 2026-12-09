@@ -1,6 +1,6 @@
 // Syntetická velká vločka jen pro test výkonu v mocku (f_big500 apod.).
 // Náhodné segmenty, nejde o geometrii z receptu.
-import type { Flake, FlakeBranch, Seg } from '../types'
+import type { Flake, FlakeBranch, Mission, RouteStop, Seg } from '../types'
 
 function rng(seed: number) {
   return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32)
@@ -27,4 +27,17 @@ export function syntheticFlake(id: string, n: number): Flake {
     branches.push({ id: `b_syn${String(i).padStart(7, '0')}`, author: { name: `Bot ${i + 1}` }, acceptedAt: null, segs })
   }
   return { flakeId: id, owner: { name: 'Syntetická' }, version: n, maxRadius, branches }
+}
+
+// Syntetická světová trasa (?stops=N v mocku): body po celém světě, pořadí podle délky.
+export function syntheticMission(base: Mission, n: number): Mission {
+  const rand = rng(n + 7)
+  const pts: RouteStop[] = Array.from({ length: n }, (_, i) => [
+    `s_syn${String(i).padStart(7, '0')}`,
+    Math.round((-45 + rand() * 115) * 1e4) / 1e4,
+    Math.round((-180 + rand() * 360) * 1e4) / 1e4,
+  ])
+  pts.sort((a, b) => a[2] - b[2])
+  const stops: RouteStop[] = [['pole', 90, 0], ...pts, ['pole', 90, 0]]
+  return { ...base, counts: { participants: n, branches: n, stops: n }, route: { version: n, lengthKm: n * 900, stops } }
 }

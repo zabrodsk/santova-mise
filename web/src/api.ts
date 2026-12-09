@@ -27,7 +27,11 @@ const mock = {
 }
 
 export function getMission(): Promise<Mission> {
-  return MOCK ? mock.mission() : get('/api/public/mission')
+  if (!MOCK) return get('/api/public/mission')
+  // ?stops=300 → syntetická světová trasa pro test glóbu
+  const n = Number(new URLSearchParams(location.search).get('stops'))
+  if (n > 0) return Promise.all([mock.mission(), import('./mock/synthetic')]).then(([m, s]) => s.syntheticMission(m, n))
+  return mock.mission()
 }
 
 export function getFlake(id: string): Promise<Flake> {
