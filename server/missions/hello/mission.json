@@ -1,0 +1,24 @@
+{
+  "id": "hello",
+  "title": { "en": "Hello, world", "cs": "Ahoj, světe" },
+  "brief": "brief.md",
+  "rootInvite": "hello",
+  "deadline": "2026-12-31T23:00:00Z",
+  "limits": { "requestsPerMinute": 30, "maxBodyBytes": 2048 },
+
+  "join": { "schema": { "$ref": "schemas/join.json" } },
+
+  "artifacts": {
+    "sentence": { "scope": "singleton", "id": "sentence", "module": "rules/sentence.ts" }
+  },
+
+  "contributions": {
+    "word": { "artifact": "sentence", "target": "singleton", "perParticipant": 1, "idPrefix": "w_", "schema": { "$ref": "schemas/word.json" } }
+  },
+
+  "briefVars": {
+    "INTRO": { "invited": "{{INVITER}} invited you.", "root": "You got an open invite." }
+  },
+
+  "review": { "mode": "none" }
+}

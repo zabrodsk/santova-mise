@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["invite", "name"],
+  "properties": {
+    "invite": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "xHandle": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9_]{1,15}$" },
+    "agent": { "type": ["string", "null"], "maxLength": 40 }
+  },
+  "additionalProperties": false
+}

@@ -229,11 +229,18 @@ export class Platform {
     return r && this.missions.has(r.mission) ? { code: r.code, mission: r.mission, ownerId: r.owner_id } : undefined;
   }
 
-  /** Target artifact of an invite for the first contribution kind that goes to the inviter. */
+  /**
+   * Artifact an invite leads to: for the first contribution kind that goes to the inviter, the inviter's
+   * artifact (root invite: `extra[0]`); otherwise the artifact of the first singleton kind.
+   */
   inviteTarget(inv: { mission: string; ownerId: string | null }): string | null {
     const m = this.mission(inv.mission);
-    const kind = Object.values(m.json.contributions).find((c) => c.target === "inviter");
-    if (!kind) return null;
+    const kinds = Object.values(m.json.contributions);
+    const kind = kinds.find((c) => c.target === "inviter");
+    if (!kind) {
+      const single = kinds.find((c) => c.target === "singleton");
+      return single ? (m.json.artifacts[single.artifact].id ?? single.artifact) : null;
+    }
     if (!inv.ownerId) return m.json.artifacts[kind.artifact].extra?.[0]?.id ?? null;
     const row = this.db.prepare("SELECT id FROM pf_artifacts WHERE owner_id = ? AND type = ?").get(inv.ownerId, kind.artifact) as { id: string } | undefined;
     return row?.id ?? null;
