@@ -19,11 +19,17 @@ const rad = (d: number) => (d * Math.PI) / 180
 
 /** Na obrazovce: délka spřežení (px) podle zoomu. Od zoomu 6 už se mapa zvětšuje rychleji než saně. */
 const SLEIGH_PX: [number, number][] = [[2.2, 34], [2.8, 52], [3.4, 84], [4.2, 150], [5, 210], [7, 260], [11, 300], [16, 330]]
-/** Na obrazovce: šířka ikony místa (px); 3D diorama je 1,5× širší (sněhová podstava). */
-const PLACE_PX: [number, number][] = [[2.4, 64], [3.5, 96], [5, 140], [8, 180], [12, 230], [16, 280]]
 /** Elfí vesnička je o tolik větší než dílna (domky jsou drobné, celek musí být čitelný jako vesnice). */
 const VILLAGE_SCALE = 2
-/** Skutečná velikost dioramat: metrů na jednotku modelu (sněhová podstava ~90 m). Uplatní se až zblízka. */
+/**
+ * Velikost dílny a vesničky na mapě: metrů na jednotku modelu. Pevná velikost na zemi (dílna ~2,7 km,
+ * vesnička ~5,6 km), takže přiblížením rostou jako skutečné místo, ne jako ikona. Obě se vejdou vedle sebe
+ * na svá skutečná místa (4,7 km od sebe).
+ */
+const PLACE_MAP_M_PER_UNIT = 1900
+/** průměr dioramatu v jednotkách modelu */
+const PLACE_SPAN = 1.45
+/** Na palubě: skutečná velikost (metrů na jednotku). */
 const PLACE_M_PER_UNIT = 60
 
 export interface SleighInputs {
@@ -36,6 +42,8 @@ export interface SleighInputs {
   sky: Sky
   reducedMotion: boolean
   compact: boolean
+  /** glóbus je zakrytý (procházka dílnou nebo vesničkou): nekreslit každý snímek */
+  paused: boolean
 }
 
 interface Frame {
@@ -213,7 +221,10 @@ export class SleighLayer implements CustomLayerInterface {
   private envReady = false
   private disposables: { dispose(): void }[] = []
   private t0 = performance.now()
-  private lastFrame = 0
+  /** naplánovaný klidový snímek (když se nic nehýbe, kreslíme jednou za sekundu) */
+  private idleTimer = 0
+  /** 3D místa jsou na obrazovce: elfové chodí, z komínů jde kouř */
+  private placesLive = false
   /** poslední spočítaný stav letu (pro kameru a doručené zastávky) */
   state: FlightState | null = null
   private sampledAt = -1
@@ -230,6 +241,8 @@ export class SleighLayer implements CustomLayerInterface {
   }
   /** ikony vesničky a dílny: posun dílny doprava od jejího místa (px, vesnička opačně) a šířka ikony (px), podle toho se kladou popisky */
   placeShiftPx = 0
+  /** 1 = dílna je na obrazovce vpravo od vesničky, −1 = vlevo (podle toho jdou popisky ven na své strany) */
+  placeDir = 1
   placeSizePx = 0
   /** totéž pro Elfí vesničku, která je ve 3D větší */
   villageSizePx = 0
@@ -493,8 +506,9 @@ export class SleighLayer implements CustomLayerInterface {
     }
     root.scale.setScalar(S)
     const sleighPx = len * S * ppw
-    // v dioramatu dílny patří saně k modelu, i když jsou malé
-    root.visible = visible && (sleighPx > 22 || dock > 0.5)
+    // Pod 40 px saně úplně zakrývá odznak (52–68 px, neprůhledný): 3D model by se kreslil zbytečně
+    // (přes 180 sítí). V dioramatu dílny patří saně k modelu, i když jsou malé.
+    root.visible = visible && (sleighPx > 40 || dock > 0.5)
     this.model.santa.visible = !ride
     const flying = state.departed && state.airborne > 0
     this.model.update(inp.reducedMotion ? 0 : time, flying && !inp.reducedMotion)
@@ -568,21 +582,24 @@ export class SleighLayer implements CustomLayerInterface {
     this.renderer.render(this.scene, cam)
 
     this.onFrame?.(state)
-    // animace: každý snímek; při omezeném pohybu jen jednou za sekundu
-    if (inp.reducedMotion && !ride && inp.mode !== 'follow') {
-      if (now - this.lastFrame > 900) {
-        this.lastFrame = now
-        window.setTimeout(() => this.map?.triggerRepaint(), 1000)
-      }
-    } else {
-      this.map.triggerRepaint()
+    // Každý snímek jen tehdy, když se něco hýbe: let, kamera za Santou, chodící elfové, padající dárky.
+    // Jinak (typicky oddálený glóbus před odletem) stačí snímek za sekundu: odpočet, přechod do odletu.
+    // Tažení a zoom si snímky vyžádají samy, takže ovládání zůstává plynulé.
+    const moving = (state.departed && state.f < 1) || state.drops.length > 0
+    const busy = !inp.paused && (ride || inp.mode === 'follow' || (!inp.reducedMotion && (moving || this.placesLive)))
+    if (busy) this.map.triggerRepaint()
+    else if (!this.idleTimer) {
+      this.idleTimer = window.setTimeout(() => {
+        this.idleTimer = 0
+        this.map?.triggerRepaint()
+      }, 1000)
     }
   }
 
   /**
-   * Místa: oddáleně odznak na kotouči (stálá velikost v px), přiblíženě 3D diorama natočené podle mapy
-   * (vchod k jihu, takže při mapě severem nahoru se díváme do dveří). Vesnička a dílna se rozestoupí.
-   * Na palubě mají skutečnou velikost a stojí přesně na svém místě.
+   * Místa: oddáleně odznak (stálá velikost v px, odznaky se rozestoupí), přiblíženě 3D model v pevné
+   * velikosti na zemi na svém skutečném místě, natočený vchodem k jihu (při mapě severem nahoru se díváme
+   * do dveří). Odznak se prolne do modelu, když je model na obrazovce stejně velký. Na palubě skutečná velikost.
    */
   private updatePlaces(
     sp: Space,
@@ -597,33 +614,36 @@ export class SleighLayer implements CustomLayerInterface {
     ride: boolean,
   ) {
     const compact = inp.compact ? 0.75 : 1
-    const px = interp(PLACE_PX, zoom) * compact
     const badgePx = interp([[0, 56], [2.4, 54], [3.1, 46]], zoom) * compact
-    const badgeA = ride ? 0 : interp([[2.4, 1], [3.1, 0]], zoom)
-    const show3d = ride || zoom > 2.4
     const t = inp.reducedMotion ? 0 : time
     const vg = sp.at(VILLAGE, 0), wg = sp.at(WORKSHOP, 0)
-    // rozestup do stran: polovina chybějící vodorovné vzdálenosti na obrazovce. Odznaky nechají mezi sebou
-    // místo pro Santu, 3D diorama (sněhová podstava má průměr 1,5 jednotky) jen malou mezeru.
-    const size = badgeA * badgePx + (1 - badgeA) * px * 1.5
-    const vSize = badgeA * badgePx + (1 - badgeA) * px * 1.5 * VILLAGE_SCALE
+    // průměr 3D modelů na obrazovce při pevné velikosti na zemi
+    const shopPx = PLACE_SPAN * PLACE_MAP_M_PER_UNIT * sp.upm(WORKSHOP) * pxMesh(wg)
+    const villagePx = shopPx * VILLAGE_SCALE
+    const badgeA = ride ? 0 : 1 - smoothstep(badgePx * 0.8, badgePx * 1.4, shopPx)
+    const show3d = ride || badgeA < 1
+    const size = badgeA * badgePx + (1 - badgeA) * shopPx
+    const vSize = badgeA * badgePx + (1 - badgeA) * villagePx
     const cv = this.map.getCanvas()
     const dx = ((wg.clone().project(cam).x - vg.clone().project(cam).x) * cv.clientWidth) / 2
     const dir = dx >= 0 ? 1 : -1 // vesnička jde na svou stranu, i když je mapa natočená
-    // na mobilu jsou popisky pod ikonami, takže potřebují aspoň 128 px mezi středy
-    const k = ride ? 0 : Math.max(inp.compact ? 64 : 0, 0.5 * (((size + vSize) / 2) * (badgeA * 2.1 + (1 - badgeA) * 1.1) - Math.abs(dx)))
+    // Odznaky se rozestoupí (oddáleně leží obě místa na stejném pixelu); s prolnutím do 3D se vrátí na
+    // skutečná místa. Na mobilu jsou popisky pod ikonami, takže potřebují aspoň 128 px mezi středy.
+    const k = ride ? 0 : Math.max(inp.compact ? 64 : 0, 0.5 * (badgePx * 2.1 - Math.abs(dx))) * badgeA
     this.placeShiftPx = k * dir
+    this.placeDir = dir
     this.placeSizePx = size
-    // 3D podstava je při náklonu zploštělá, popisek stačí kousek pod její střed
-    this.placeBelowPx = badgeA * (badgePx / 2 + 2) + (1 - badgeA) * px * 0.45
+    // 3D model je při náklonu zploštělý, popisek stačí kousek pod jeho střed
+    this.placeBelowPx = badgeA * (badgePx / 2 + 2) + (1 - badgeA) * shopPx * 0.3
     this.villageSizePx = vSize
-    this.villageBelowPx = badgeA * (badgePx / 2 + 2) + (1 - badgeA) * px * 0.45 * VILLAGE_SCALE
+    this.villageBelowPx = badgeA * (badgePx / 2 + 2) + (1 - badgeA) * villagePx * 0.3
     const side = camRight.clone().normalize()
     const m = new THREE.Matrix4()
     const vi = this.places.village
     const vIdx = inp.plan.passes.findIndex((p) => p.id === VILLAGE_ID)
     vi.setDelivered(vIdx >= 0 && vIdx < state.deliveredCount)
-    const put = (place: Place, at: LngLat, offsetPx: number, show: boolean, mPerUnit: number, iconPx: number, badge?: 'workshop' | 'village') => {
+    /** mapM: metrů na jednotku na mapě; iconPx místo toho drží stálou velikost v px (značka zastávky) */
+    const put = (place: Place, at: LngLat, offsetPx: number, show: boolean, mPerUnit: number, scale: { mapM: number } | { iconPx: number }, badge?: 'workshop' | 'village') => {
       const g = sp.at(at, 0)
       const onSide = show && sp.faces(g)
       const root = place.root
@@ -631,7 +651,8 @@ export class SleighLayer implements CustomLayerInterface {
       if (root.visible) {
         const sPhys = mPerUnit * sp.upm(at)
         root.position.copy(g).addScaledVector(side, offsetPx / pxMesh(g))
-        root.scale.setScalar(ride ? sPhys : Math.max(iconPx / pxMesh(g), sPhys))
+        const sMap = 'mapM' in scale ? scale.mapM * sp.upm(at) : Math.max(scale.iconPx / pxMesh(g), sPhys)
+        root.scale.setScalar(ride ? sPhys : sMap)
         // pevně k mapě: +Z (vchod) k jihu
         const { up, north } = sp.frame(at)
         const front = north.negate()
@@ -659,11 +680,12 @@ export class SleighLayer implements CustomLayerInterface {
       }
       bm.opacity = badgeA
     }
-    put(vi, VILLAGE, -k * dir, true, PLACE_M_PER_UNIT * VILLAGE_SCALE, px * VILLAGE_SCALE, 'village')
-    put(this.places.workshop, WORKSHOP, k * dir, true, PLACE_M_PER_UNIT, px, 'workshop')
+    put(vi, VILLAGE, -k * dir, true, PLACE_M_PER_UNIT * VILLAGE_SCALE, { mapM: PLACE_MAP_M_PER_UNIT * VILLAGE_SCALE }, 'village')
+    put(this.places.workshop, WORKSHOP, k * dir, true, PLACE_M_PER_UNIT, { mapM: PLACE_MAP_M_PER_UNIT }, 'workshop')
     const mine = inp.highlightStopId ? inp.plan.route.stops.find(([id]) => id === inp.highlightStopId) : undefined
     const stopPx = interp([[0, 40], [2.4, 56], [5, 110], [10, 150]], zoom) * compact
-    put(this.places.stop, mine ? [mine[2], mine[1]] : [0, 0], 0, !!mine, 12, stopPx)
+    put(this.places.stop, mine ? [mine[2], mine[1]] : [0, 0], 0, !!mine, 12, { iconPx: stopPx })
+    this.placesLive = vi.root.visible || this.places.workshop.root.visible || this.places.stop.root.visible
   }
 
   private updateSparkles(
@@ -776,6 +798,7 @@ export class SleighLayer implements CustomLayerInterface {
   }
 
   onRemove() {
+    window.clearTimeout(this.idleTimer)
     this.model?.dispose()
     this.places?.dispose()
     for (const d of this.disposables) d.dispose()

@@ -10,7 +10,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Seg } from '../../types'
 import { PALETTE, SKY, SLEIGH, type Sky } from '../theme'
-import { BIG_TREE, FLAKE, HALL, POND, SQUARE_R, VILLAGE_LAYOUT, VILLAGE_R, type Walls } from './layout'
+import { BIG_TREE, CROSS_Z, FLAKE, HALL, POND, SQUARE_R, STREET_HW, VILLAGE_LAYOUT, VILLAGE_R, type Walls } from './layout'
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
@@ -216,30 +216,33 @@ export function createVillage(canvas: HTMLCanvasElement, opts: VillageOptions): 
   const rbox = (F: THREE.Matrix4, m: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, r = 0.05, segs = 1, rx = 0, ry = 0, rz = 0) =>
     put(G(new RoundedBoxGeometry(sx, sy, sz, segs, r)), m, at(F, x, y, z, rx, ry, rz))
 
-  // ------------------------------------------------------------ země: sníh, náves, cesty, stuha
+  // ------------------------------------------------------------ země: sníh, náves, ulice
   const ground = new THREE.Mesh(track(new THREE.CircleGeometry(220, 72).rotateX(-Math.PI / 2)), M.snow)
   ground.receiveShadow = true
   scene.add(ground)
-  const square = new THREE.Mesh(track(new THREE.CircleGeometry(SQUARE_R, 64).rotateX(-Math.PI / 2)), M.cobble)
+  const square = new THREE.Mesh(track(new THREE.PlaneGeometry(SQUARE_R * 2, SQUARE_R * 2).rotateX(-Math.PI / 2)), M.cobble)
   square.position.y = 0.02
   square.receiveShadow = true
   scene.add(square)
-  // obrubník návsi
-  put(G(new THREE.TorusGeometry(SQUARE_R, 0.16, 6, 72)), M.stone, mat(0, 0.03, 0, Math.PI / 2, 0, 0, 1, 1, 0.45))
-  // ušlapané cesty: ke vchodu na jihu a k Elfí síni na severu
-  const pathLen = VILLAGE_R + 3 - SQUARE_R
-  put(unitBox, M.path, mat(0, 0.005, SQUARE_R + pathLen / 2, 0, 0, 0, 3.4, 0.02, pathLen))
-  const hallFront = HALL.z + HALL.d / 2
-  put(unitBox, M.path, mat(0, 0.005, (hallFront - SQUARE_R) / 2, 0, 0, 0, 3.4, 0.02, -SQUARE_R - hallFront))
-  // červená stuha po obvodu vesničky a mašle u vchodu (jediný vánoční akcent navíc)
-  put(G(new THREE.TorusGeometry(VILLAGE_R, 0.09, 8, 200)), M.red, mat(0, 0.07, 0, Math.PI / 2, 0, 0))
-  const bow = mat(0, 0, VILLAGE_R + 0.15)
-  const loopGeo = G(new THREE.TorusGeometry(0.42, 0.1, 10, 28))
-  for (const s of [1, -1]) {
-    put(loopGeo, M.red, at(bow, s * 0.42, 0.62, 0, 0, 0, s * 0.35, 1, 0.62, 0.5))
-    box(bow, M.red, s * 0.3, 0.3, 0.05, 0.16, 0.6, 0.04, 0, 0, s * 0.45)
+  // obrubník návsi: čtyři strany s mezerou, kde do návsi vchází ulice
+  for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    const gapAt = sx ? CROSS_Z : 0
+    for (const side of [1, -1]) {
+      const end = side * SQUARE_R, start = gapAt + side * (STREET_HW + 0.2)
+      const len = Math.abs(end - start), mid = (start + end) / 2
+      if (sx) put(unitBox, M.stone, mat(sx * SQUARE_R, 0.06, mid, 0, 0, 0, 0.3, 0.12, len))
+      else put(unitBox, M.stone, mat(mid, 0.06, sz * SQUARE_R, 0, 0, 0, len, 0.12, 0.3))
+    }
   }
-  rbox(bow, M.red, 0, 0.62, 0, 0.26, 0.24, 0.2, 0.08, 2)
+  /** smyčka mašle (dárek pod stromem) */
+  const loopGeo = G(new THREE.TorusGeometry(0.42, 0.1, 10, 28))
+  // ušlapané ulice: hlavní ke vchodu na jihu a k Elfí síni na severu, příčná od západu k východu
+  const W = STREET_HW * 2
+  const pathLen = VILLAGE_R + 3 - SQUARE_R
+  put(unitBox, M.path, mat(0, 0.005, SQUARE_R + pathLen / 2, 0, 0, 0, W, 0.02, pathLen))
+  const hallFront = HALL.z + HALL.d / 2
+  put(unitBox, M.path, mat(0, 0.005, (hallFront - SQUARE_R) / 2, 0, 0, 0, W, 0.02, -SQUARE_R - hallFront))
+  for (const sx of [1, -1]) put(unitBox, M.path, mat((sx * (SQUARE_R + VILLAGE_R + 2)) / 2, 0.005, CROSS_Z, 0, 0, 0, VILLAGE_R + 2 - SQUARE_R, 0.02, W))
 
   // ------------------------------------------------------------ okna, dveře, střechy
   const windowAt = (F: THREE.Matrix4, x: number, y: number, z: number, ry: number, trim: THREE.Material, ww = 0.7, wh = 0.85) => {
@@ -765,18 +768,13 @@ export function createVillage(canvas: HTMLCanvasElement, opts: VillageOptions): 
     const a = (dir * i * Math.PI * 2) / 24
     return [Math.sin(a) * r, Math.cos(a) * r] as [number, number]
   }))
-  const spoke = (deg: number, r0: number, r1: number, hw: number) => {
-    const a = (deg * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a)
-    const p = (r: number, o: number): [number, number] => [s * r + c * o, c * r - s * o]
-    return loop([p(r0, hw), p(r1, hw), p(r1 + 0.7, 0), p(r1, -hw), p(r0, -hw), p(r0 - 0.7, 0)])
-  }
   const walkers = [
     { curve: circle(6.8, 1), speed: 0.95, phase: 0, gift: 2 },
     { curve: circle(6.8, -1), speed: 0.85, phase: 0.5, gift: -1 },
     { curve: loop([[0.8, 9.6], [0.8, 30], [-0.8, 30], [-0.8, 9.6]]), speed: 1, phase: 0.3, gift: 0 },
     { curve: loop([[-0.7, -12.4], [-0.7, -8.9], [0.7, -8.9], [0.7, -12.4]]), speed: 0.8, phase: 0.1, gift: -1 },
-    { curve: spoke(240, 9.6, 18.5, 0.5), speed: 0.9, phase: 0.6, gift: 3 },
-    { curve: spoke(120, 9.6, 18.5, 0.5), speed: 0.9, phase: 0.2, gift: -1 },
+    { curve: loop([[-9.6, CROSS_Z + 0.6], [-28, CROSS_Z + 0.6], [-28.7, CROSS_Z], [-28, CROSS_Z - 0.6], [-9.6, CROSS_Z - 0.6], [-8.9, CROSS_Z]]), speed: 0.9, phase: 0.6, gift: 3 },
+    { curve: loop([[9.6, CROSS_Z - 0.6], [28, CROSS_Z - 0.6], [28.7, CROSS_Z], [28, CROSS_Z + 0.6], [9.6, CROSS_Z + 0.6], [8.9, CROSS_Z]]), speed: 0.9, phase: 0.2, gift: -1 },
   ].map((w, i) => {
     const e = makeElf(i)
     const len = w.curve.getLength()
