@@ -36,6 +36,8 @@ export interface SleighInputs {
   sky: Sky
   reducedMotion: boolean
   compact: boolean
+  /** glóbus je zakrytý (procházka dílnou nebo vesničkou): nekreslit každý snímek */
+  paused: boolean
 }
 
 interface Frame {
@@ -213,7 +215,10 @@ export class SleighLayer implements CustomLayerInterface {
   private envReady = false
   private disposables: { dispose(): void }[] = []
   private t0 = performance.now()
-  private lastFrame = 0
+  /** naplánovaný klidový snímek (když se nic nehýbe, kreslíme jednou za sekundu) */
+  private idleTimer = 0
+  /** 3D místa jsou na obrazovce: elfové chodí, z komínů jde kouř */
+  private placesLive = false
   /** poslední spočítaný stav letu (pro kameru a doručené zastávky) */
   state: FlightState | null = null
   private sampledAt = -1
@@ -493,8 +498,9 @@ export class SleighLayer implements CustomLayerInterface {
     }
     root.scale.setScalar(S)
     const sleighPx = len * S * ppw
-    // v dioramatu dílny patří saně k modelu, i když jsou malé
-    root.visible = visible && (sleighPx > 22 || dock > 0.5)
+    // Pod 40 px saně úplně zakrývá odznak (52–68 px, neprůhledný): 3D model by se kreslil zbytečně
+    // (přes 180 sítí). V dioramatu dílny patří saně k modelu, i když jsou malé.
+    root.visible = visible && (sleighPx > 40 || dock > 0.5)
     this.model.santa.visible = !ride
     const flying = state.departed && state.airborne > 0
     this.model.update(inp.reducedMotion ? 0 : time, flying && !inp.reducedMotion)
@@ -568,14 +574,17 @@ export class SleighLayer implements CustomLayerInterface {
     this.renderer.render(this.scene, cam)
 
     this.onFrame?.(state)
-    // animace: každý snímek; při omezeném pohybu jen jednou za sekundu
-    if (inp.reducedMotion && !ride && inp.mode !== 'follow') {
-      if (now - this.lastFrame > 900) {
-        this.lastFrame = now
-        window.setTimeout(() => this.map?.triggerRepaint(), 1000)
-      }
-    } else {
-      this.map.triggerRepaint()
+    // Každý snímek jen tehdy, když se něco hýbe: let, kamera za Santou, chodící elfové, padající dárky.
+    // Jinak (typicky oddálený glóbus před odletem) stačí snímek za sekundu: odpočet, přechod do odletu.
+    // Tažení a zoom si snímky vyžádají samy, takže ovládání zůstává plynulé.
+    const moving = (state.departed && state.f < 1) || state.drops.length > 0
+    const busy = !inp.paused && (ride || inp.mode === 'follow' || (!inp.reducedMotion && (moving || this.placesLive)))
+    if (busy) this.map.triggerRepaint()
+    else if (!this.idleTimer) {
+      this.idleTimer = window.setTimeout(() => {
+        this.idleTimer = 0
+        this.map?.triggerRepaint()
+      }, 1000)
     }
   }
 
@@ -664,6 +673,7 @@ export class SleighLayer implements CustomLayerInterface {
     const mine = inp.highlightStopId ? inp.plan.route.stops.find(([id]) => id === inp.highlightStopId) : undefined
     const stopPx = interp([[0, 40], [2.4, 56], [5, 110], [10, 150]], zoom) * compact
     put(this.places.stop, mine ? [mine[2], mine[1]] : [0, 0], 0, !!mine, 12, stopPx)
+    this.placesLive = vi.root.visible || this.places.workshop.root.visible || this.places.stop.root.visible
   }
 
   private updateSparkles(
@@ -776,6 +786,7 @@ export class SleighLayer implements CustomLayerInterface {
   }
 
   onRemove() {
+    window.clearTimeout(this.idleTimer)
     this.model?.dispose()
     this.places?.dispose()
     for (const d of this.disposables) d.dispose()

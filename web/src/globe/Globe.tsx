@@ -178,6 +178,7 @@ export default function Globe(props: GlobeProps) {
   const planRef = useRef(plan)
   const [scrubPct, setScrubPct] = useState<number | null>(null)
   const [inside, setInside] = useState<Inside | null>(null)
+  const insideRef = useRef<Inside | null>(null)
   const [villageDelivered, setVillageDelivered] = useState(false)
   const enterRef = useRef<(place: Inside) => void>(() => {})
   const villageDoneRef = useRef(false)
@@ -199,6 +200,7 @@ export default function Globe(props: GlobeProps) {
     onElvesRef.current = onElvesClick
     modeRef.current = mode
     planRef.current = plan
+    insideRef.current = inside
   })
 
   // inicializace mapy (jednou)
@@ -231,6 +233,7 @@ export default function Globe(props: GlobeProps) {
     let deliveredKey = ''
     let villageDone = false
     let lastDone = 0
+    let lastDoneKey = ''
     const onFrame = (s: FlightState) => {
       // popisky vesničky a dílny drží krok s odsunutými 3D ikonami: na mobilu dílna nad ikonou a vesnička pod ní
       // (vedle sebe by se na úzké obrazovce překrývaly), jinak vedle
@@ -287,7 +290,12 @@ export default function Globe(props: GlobeProps) {
           const upto = stops.filter((_, i) => acc[i] <= target)
           done.push(...densifyRoute(upto, 50), s.pos)
         }
-        ;(map.getSource('route-done') as GeoJSONSource | undefined)?.setData(routeGeoJSON(s.f >= 1 ? lineRef.current : done))
+        // jen při změně: setData vyvolá nový snímek, takže by glóbus jinak kreslil pořád dokola
+        const doneKey = !s.departed || s.f <= 0 ? 'none' : s.f >= 1 ? `end:${planRef.current.route.version}` : `${s.f}`
+        if (doneKey !== lastDoneKey) {
+          lastDoneKey = doneKey
+          ;(map.getSource('route-done') as GeoJSONSource | undefined)?.setData(routeGeoJSON(s.f >= 1 ? lineRef.current : done))
+        }
         if (scrub) setScrubPct(Math.round(s.f * 100))
         const p = latest.current
         if (p.onTrack) {
@@ -321,6 +329,7 @@ export default function Globe(props: GlobeProps) {
         reducedMotion,
         compact: compact(),
         sky: skyRef.current,
+        paused: insideRef.current != null,
       }
     }
     // three.js a model saní se načtou až po glóbu, aby mapa naběhla rychle
@@ -520,6 +529,25 @@ export default function Globe(props: GlobeProps) {
       enterRef.current('workshop')
     })
     let shopMarker = makeMarker(shop, compact() ? 'bottom' : 'left', WORKSHOP)
+
+    // Přiblížením se glóbus sám nakloní do 3D a natočí k severu: dílna a vesnička mají vchody k jihu,
+    // takže jsou vidět zepředu. Kdo si náklon nastaví sám (pravé tažení), tomu ho necháme až do oddálení.
+    const tiltFor = (z: number) => Math.min(1, Math.max(0, (z - 2.4) / 2.4)) * 58
+    let ownTilt = false
+    map.on('pitchstart', (e) => {
+      if (e.originalEvent) ownTilt = true
+    })
+    map.on('zoomend', (e) => {
+      if (!e.originalEvent || modeRef.current !== 'free') return
+      const z = map.getZoom()
+      if (z <= 2.4) ownTilt = false
+      if (ownTilt) return
+      const pitch = tiltFor(z)
+      const b = map.getBearing()
+      const bearing = Math.abs(b) < 35 ? 0 : b
+      if (Math.abs(map.getPitch() - pitch) < 1 && bearing === b) return
+      map.easeTo({ pitch, bearing, duration: reducedMotion ? 0 : 650, essential: true })
+    })
 
     // přiblížení až na doraz u dílny nebo vesničky = vstup dovnitř
     map.on('zoomend', (e) => {

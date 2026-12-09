@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { PALETTE } from '../theme'
-import { BIG_TREE, FLAKE, HALL, POND, SQUARE_R, VILLAGE_LAYOUT, VILLAGE_R } from '../village/layout'
+import { BIG_TREE, CROSS_Z, FLAKE, HALL, POND, SQUARE_R, STREET_HW, VILLAGE_LAYOUT, VILLAGE_R } from '../village/layout'
 import { mergeStatic } from './model'
 
 export interface Place {
@@ -101,7 +101,6 @@ export function buildPlaces(): Places {
     return g
   }
 
-  const snowBase = (r: number) => mesh(track(new THREE.CylinderGeometry(r, r * 1.04, 0.05, 40)), M.snow, 0, 0.025, 0)
 
   /** Sněhem zapadlá jedle (výška h), kmen schovaný ve sněhu. */
   const pineGeo = {
@@ -230,7 +229,6 @@ export function buildPlaces(): Places {
   // vzadu stáj se soby v ohradě, vpředu rozjezdová dráha lemovaná lampami jako cukrové hole.
   const workshop = new THREE.Group()
   const shopStatic = new THREE.Group()
-  shopStatic.add(snowBase(0.72))
   // dráha ke vratům haly
   shopStatic.add(mesh(rbox(0.2, 0.012, 0.5), M.cream, 0, 0.056, 0.42))
   const hall = house(0.6, 0.4, 0.26, M.wood, M.red)
@@ -353,22 +351,21 @@ export function buildPlaces(): Places {
   }
 
   // ---------------------------------------------------------------- Elfí vesnička
-  // Půdorys sdílí s procházkou vesničkou (village/layout.ts): náves se stromem a vločkou, dva kruhy domů,
-  // Elfí síň se zvonicí, zamrzlý rybník, lucerny, jedle a červená stuha po obvodu.
+  // Půdorys sdílí s procházkou vesničkou (village/layout.ts): čtvercová náves se stromem a vločkou, domy volně
+  // podél dvou ulic, Elfí síň se zvonicí, zamrzlý rybník, lucerny a jedle v hájcích. Bez podstavce: stojí přímo na mapě.
   const village = new THREE.Group()
   const vStatic = new THREE.Group()
-  vStatic.add(snowBase(0.74))
-  const ring = mesh(track(new THREE.TorusGeometry(0.71, 0.018, 8, 96)), M.red, 0, 0.055, 0)
-  ring.rotation.x = -Math.PI / 2
-  vStatic.add(ring)
   /** metry půdorysu → jednotky ikony; výšky o čtvrtinu vyšší, ať se domy čtou i z nadhledu */
   const S = 0.7 / VILLAGE_R
   const town = new THREE.Group()
   town.scale.set(S, S * 1.25, S)
   town.position.y = 0.05
   vStatic.add(town)
-  town.add(mesh(track(new THREE.CylinderGeometry(SQUARE_R, SQUARE_R, 0.25, 48)), M.cream, 0, 0.12, 0))
-  town.add(mesh(rbox(3.2, 0.2, VILLAGE_R - SQUARE_R), M.cream, 0, 0.1, (VILLAGE_R + SQUARE_R) / 2))
+  // náves (čtverec) a ulice: hlavní od vchodu k Elfí síni, příčná od západu k východu
+  town.add(mesh(rbox(SQUARE_R * 2, 0.25, SQUARE_R * 2), M.cream, 0, 0.12, 0))
+  town.add(mesh(rbox(STREET_HW * 2, 0.2, VILLAGE_R - SQUARE_R), M.cream, 0, 0.1, (VILLAGE_R + SQUARE_R) / 2))
+  town.add(mesh(rbox(STREET_HW * 2, 0.2, -SQUARE_R - (HALL.z + HALL.d / 2)), M.cream, 0, 0.1, (HALL.z + HALL.d / 2 - SQUARE_R) / 2))
+  for (const sx of [1, -1]) town.add(mesh(rbox(VILLAGE_R - SQUARE_R, 0.2, STREET_HW * 2), M.cream, (sx * (VILLAGE_R + SQUARE_R)) / 2, 0.1, CROSS_Z))
   const pond = mesh(track(new THREE.CylinderGeometry(POND.r, POND.r, 0.2, 40)), M.pond, POND.x, 0.12, POND.z)
   town.add(pond)
   const wallsMat = { cream: M.cream, wood: M.wood, red: M.red, charcoal: M.charcoal } as const
@@ -440,17 +437,18 @@ export function buildPlaces(): Places {
   villageGift.position.set(BIG_TREE.x * S + 0.06, 0.05, BIG_TREE.z * S + 0.07)
   villageGift.visible = false
   village.add(villageGift)
-  // elfové ve vesničce (živí, v metrech půdorysu jako domy): kolem návsi, mezi kruhy domů, po cestě a kolem rybníka
+  // elfové ve vesničce (živí, v metrech půdorysu jako domy): kolem stromu na návsi, po ulicích a kolem rybníka
   const walkers = new THREE.Group()
   walkers.scale.set(S, S, S)
   walkers.position.y = 0.05
   village.add(walkers)
   const ELF_M = 2.4
   const villageElves = [
-    circleWalkers(walkers, 6, 0, 0, SQUARE_R + 2.4, 0.12, ELF_M, 0.2, 0),
-    circleWalkers(walkers, 5, 0, 0, 18.5, -0.07, ELF_M, 0, 7),
+    circleWalkers(walkers, 6, 0, 0, SQUARE_R - 1.4, 0.12, ELF_M, 0.25, 0),
     circleWalkers(walkers, 2, POND.x, POND.z, POND.r - 1.6, 0.35, ELF_M, 0.2, 13),
     shuttleWalkers(walkers, 3, [0.9, SQUARE_R + 1], [0.9, VILLAGE_R - 2], 16, ELF_M, 0.2, 2),
+    shuttleWalkers(walkers, 2, [SQUARE_R + 1, CROSS_Z + 0.6], [VILLAGE_R - 3, CROSS_Z + 0.6], 14, ELF_M, 0.2, 5),
+    shuttleWalkers(walkers, 2, [-SQUARE_R - 1, CROSS_Z - 0.6], [-VILLAGE_R + 3, CROSS_Z - 0.6], 15, ELF_M, 0.2, 9),
   ]
   const chimneys = VILLAGE_LAYOUT.houses.filter((h) => h.chimney).slice(0, 4)
   const vSmoke = chimneys.map((h) => smoke(village, new THREE.Vector3(h.x * S, 0.05 + (h.h + h.d * 0.6) * S * 1.25 + 0.04, h.z * S), 2, 0.05))
