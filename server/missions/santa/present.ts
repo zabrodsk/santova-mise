@@ -49,6 +49,7 @@ export function me(v: MeView, p: ParticipantInfo) {
     deliveryUrl: v.deliveryUrl,
     departureAt: v.deliveryAt,
     shareTexts: v.shareTexts,
+    share: v.share,
   };
 }
 

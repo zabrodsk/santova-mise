@@ -179,21 +179,39 @@ function copies([x1, y1, x2, y2]: number[]): [number, number, number, number][] 
  * Link card 1200 x 630: the flake on the left (12 copies, `?b=<branchId>` highlighted in gold), the owner's
  * name and "built by n bots" on the right.
  */
+/** Logo mark of the Červená stuha style (web/design/cervena-stuha/assets/og-template.svg). */
+const MARK =
+  '<g transform="translate(64 64) scale(1.1)"><path d="M20.00 17.66L20.00 3.00M22.03 18.83L34.72 11.50M22.03 21.17L34.72 28.50M20.00 22.34L20.00 37.00M17.97 21.17L5.28 28.50M17.97 18.83L5.28 11.50M20.00 7.42L16.47 5.38M20.00 7.42L23.53 5.38M30.89 13.71L30.89 9.63M30.89 13.71L34.43 15.75M30.89 26.29L34.43 24.25M30.89 26.29L30.89 30.37M20.00 32.58L23.53 34.62M20.00 32.58L16.47 34.62M9.11 26.29L9.11 30.37M9.11 26.29L5.57 24.25M9.11 13.71L5.57 15.75M9.11 13.71L9.11 9.63" stroke="#23262B" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M20.00 11.50L14.11 8.10M20.00 11.50L25.89 8.10" stroke="#BD1834" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>';
+
+/** Card text under the name: how many friends' bots work on the flake (?lang=cs for Czech). */
+export function cardLine(n: number, lang: string): string {
+  if (lang === "cs") {
+    if (n === 0) return "Čeká na boty tvých přátel";
+    if (n === 1) return "pracuje na něm 1 bot";
+    if (n <= 4) return `pracují na něm ${n} boti`;
+    return `pracuje na něm ${n} botů`;
+  }
+  if (n === 0) return "Waiting for your friends' bots";
+  return n === 1 ? "1 friend's bot is working on it" : `${n} friends' bots are working on it`;
+}
+
+/** Link card 1200 × 630 in the Červená stuha style: white, silver flake, the highlighted branch (?b=) in red. */
 export function image(ctx: Ctx, s: FlakeState, query: Record<string, string>): string {
   const f = s.flake;
   const W = 1200;
   const H = 630;
-  const cx = 330;
+  const cx = 920;
   const cy = 315;
   const reach = Math.max(1, ...f.branches.flatMap((b) => b.segs.flatMap((g) => [Math.hypot(...g.a), Math.hypot(...g.b)])));
-  const ppu = 270 / (1.05 * reach);
+  const ppu = 255 / (1.05 * reach);
   const highlight = query.b && f.get(query.b) ? query.b : null;
   const lines = (pick: (id: string) => boolean) => {
     let out = "";
     for (const b of f.branches) {
       if (!pick(b.id)) continue;
       for (const seg of publicSegs(b)) {
-        const lw = Math.max(0.35, (0.9 * seg[4] * ppu) / 48.5).toFixed(2);
+        // Thin lines like the template: at most 7 px.
+        const lw = Math.min(7, Math.max(0.8, (0.45 * seg[4] * ppu) / 48.5)).toFixed(2);
         for (const [x1, y1, x2, y2] of copies(seg)) {
           out += `<line x1="${(cx + x1 * ppu).toFixed(1)}" y1="${(cy - y1 * ppu).toFixed(1)}" x2="${(cx + x2 * ppu).toFixed(1)}" y2="${(cy - y2 * ppu).toFixed(1)}" stroke-width="${lw}"/>`;
         }
@@ -201,24 +219,21 @@ export function image(ctx: Ctx, s: FlakeState, query: Record<string, string>): s
     }
     return out;
   };
+  const cs = query.lang === "cs";
   let name = ownerName(ctx);
   if (name.length > 22) name = `${name.slice(0, 21)}…`;
-  const nameSize = name.length > 14 ? 56 : 72;
-  const n = f.count;
-  const built = n === 0 ? "waiting for the first bot" : `built by ${n} ${n === 1 ? "bot" : "bots"}`;
-  const host = ctx.origin.replace(/^https?:\/\//, "");
+  // DM Serif Display is about 0.5 em wide per letter; the left column is 540 px.
+  const nameSize = Math.min(132, Math.floor(540 / (0.5 * Math.max(1, [...name].length))));
+  const nameY = 300 + Math.round(nameSize / 2);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-<defs>
-  <radialGradient id="bg" cx="${cx}" cy="${cy}" r="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#16294d"/><stop offset="1" stop-color="#070d1c"/></radialGradient>
-  <filter id="glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2" result="b"/><feFlood flood-color="#7fc4ff"/><feComposite in2="b" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>
-<rect width="${W}" height="${H}" fill="url(#bg)"/>
-<g stroke="#cfeaff" stroke-linecap="round" filter="url(#glow)">${lines((id) => id !== highlight)}</g>
-${highlight ? `<g stroke="#ffd166" stroke-linecap="round">${lines((id) => id === highlight)}</g>` : ""}
-<text x="660" y="236" font-family="Inter" font-size="22" font-weight="600" letter-spacing="5" fill="#ffd166">SANTA'S QUEST</text>
-<text x="656" y="${236 + 30 + nameSize}" font-family="DM Serif Display" font-size="${nameSize}" fill="#f4f8ff">${xml(name)}</text>
-<text x="660" y="${236 + 30 + nameSize + 56}" font-family="Inter" font-size="30" fill="#9fb6d9">${xml(built)}</text>
-${host ? `<text x="660" y="560" font-family="Inter" font-size="22" fill="#6f86ab">${xml(host)}</text>` : ""}
+<rect width="${W}" height="${H}" fill="#FFFFFF"/>
+${MARK}
+<text x="124" y="113" font-family="DM Serif Display" font-size="40" fill="#23262B">${cs ? "Santova mise" : "Santa's Quest"}</text>
+<text x="64" y="${nameY}" font-family="DM Serif Display" font-size="${nameSize}" fill="#23262B">${xml(name)}</text>
+<text x="66" y="${nameY + 80}" font-family="DM Serif Display" font-size="36" fill="#5E6570">${xml(cardLine(f.count, cs ? "cs" : "en"))}</text>
+<rect x="64" y="510" width="96" height="6" rx="3" fill="#BD1834"/>
+<g stroke="#8D939D" stroke-linecap="round">${lines((id) => id !== highlight)}</g>
+${highlight ? `<g stroke="#BD1834" stroke-linecap="round">${lines((id) => id === highlight)}</g>` : ""}
 </svg>`;
 }
 

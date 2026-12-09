@@ -87,6 +87,7 @@ for who in A B; do
   s=$(req "me$who" GET /api/me "$tok"); expect "$s" 200 "me $who" "me$who"
   [[ "$(json "$TMP/me$who" 'j.remaining.branch + j.remaining.stop')" == 0 ]] || fail "me $who: remaining work left: $(json "$TMP/me$who" j.remaining)"
   [[ -n "$(json "$TMP/me$who" j.shareTexts.en.xAfterJoin)" ]] || fail "me $who: no share texts"
+  [[ -n "$(json "$TMP/me$who" j.share.posts.cs.x.intentUrl)" ]] || fail "me $who: no share posts"
 done
 
 # --- public API
