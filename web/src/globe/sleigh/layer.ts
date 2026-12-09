@@ -24,12 +24,18 @@ const VILLAGE_SCALE = 2
 /**
  * Velikost dílny a vesničky na mapě: metrů na jednotku modelu. Pevná velikost na zemi, nadživotní jako
  * na obrázkové mapě (dílna ~26 km, vesnička ~52 km): od zoomu ~6 rostou s mapou jako skutečné místo.
- * Obě se vejdou vedle sebe na svá místa (49 km od sebe).
+ * Obě stojí volně vedle sebe na svých místech (~75 km od sebe).
  */
 const PLACE_MAP_M_PER_UNIT = 18000
-/** Zdálky, dokud je místo na mapě menší: 3D model dílny ve stálé velikosti (průměr v px), vesnička o něco větší. */
-const PLACE_ICON_PX = 60
-const VILLAGE_ICON = 1.5
+/**
+ * Zdálky, dokud je místo na mapě menší: průměr 3D modelu dílny v px podle zoomu. Úplně zdálky malý, ale
+ * pořád čitelný model (nikdy ikona); jak se přibližuje, roste pomaleji než mapa, a kolem zoomu 8,5 ho plynule
+ * převezme skutečná velikost na mapě. Vesnička je o něco větší.
+ */
+const PLACE_PX: [number, number][] = [[0.5, 30], [1.6, 40], [2.5, 54], [3.5, 76], [4.5, 100], [5.5, 120], [7, 140], [8.5, 152]]
+const VILLAGE_ICON = 1.35
+/** mezera mezi dílnou a vesničkou na obrazovce, dokud stojí na stejném místě mapy (podíl velikosti dílny) */
+const PLACE_GAP = 0.35
 /**
  * Zdálky se kamera dívá shora a z modelu by byly vidět jen střechy. Model se proto ke kameře nakloní tak,
  * aby byl vidět zepředu pod tímhle úhlem nad obzorem. Jak se kamera přiblížením sklání, náklon mizí a model
@@ -615,7 +621,7 @@ export class SleighLayer implements CustomLayerInterface {
     const compact = inp.compact ? 0.75 : 1
     const t = inp.reducedMotion ? 0 : time
     const vg = sp.at(VILLAGE, 0), wg = sp.at(WORKSHOP, 0)
-    const shopIconPx = PLACE_ICON_PX * compact, villageIconPx = shopIconPx * VILLAGE_ICON
+    const shopIconPx = interp(PLACE_PX, zoom) * compact, villageIconPx = shopIconPx * VILLAGE_ICON
     const size = Math.max(shopIconPx, PLACE_SPAN * PLACE_MAP_M_PER_UNIT * sp.upm(WORKSHOP) * pxMesh(wg))
     const vSize = Math.max(villageIconPx, PLACE_SPAN * PLACE_MAP_M_PER_UNIT * VILLAGE_SCALE * sp.upm(VILLAGE) * pxMesh(vg))
     const cv = this.map.getCanvas()
@@ -624,7 +630,7 @@ export class SleighLayer implements CustomLayerInterface {
     const dir = dx >= 0 ? 1 : -1 // vesnička jde na svou stranu, i když je mapa natočená
     // Ikony se rozestoupí jen o tolik, aby se nepřekrývaly; jakmile jsou místa na mapě dost daleko od sebe,
     // stojí každé na svém. (Na mobilu je popisek dílny nad ikonou a vesničky pod ní, takže si nepřekážejí.)
-    const need = (size + vSize) / 2 + 10
+    const need = (size + vSize) / 2 + Math.max(24, PLACE_GAP * size)
     const k = ride ? 0 : Math.max(0, 0.5 * (need - Math.hypot(dx, dy)))
     this.placeShiftPx = k * dir
     this.placeDir = dir

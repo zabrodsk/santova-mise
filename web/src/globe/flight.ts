@@ -13,10 +13,10 @@ export const RING_MS = 1800
  */
 export const WORKSHOP: LngLat = [25.847, 66.543]
 /**
- * Elfí vesnička na východ od dílny (~49 km, aby se na mapě vešla vedle dílny v nadživotní velikosti).
+ * Elfí vesnička na východ od dílny (~75 km, aby na mapě stála v nadživotní velikosti volně vedle dílny).
  * Dostane poslední dárek, než Santa přistane.
  */
-export const VILLAGE: LngLat = [26.95, 66.6]
+export const VILLAGE: LngLat = [27.55, 66.62]
 /** Kde Santa čeká před odjezdem a po návratu: na dvoře před dílnou (3D vrstva ho staví přímo před vrata). */
 export const PARKED: LngLat = [25.84657, 66.54273]
 /** id zastávky, kterou server dává na začátek a konec trasy (původně severní pól) */
@@ -102,7 +102,7 @@ export function makePlan(serverRoute: Route): FlightPlan {
     passes.push({ id, lat, lon, f: totalKm > 0 ? acc[i] / totalKm : 0 })
   })
   // poslední dárek patří sirotkům z Elfí vesničky: shodí ho těsně před přistáním u dílny
-  if (totalKm > 0) passes.push({ id: VILLAGE_ID, lat: VILLAGE[1], lon: VILLAGE[0], f: Math.max(passes.at(-1)?.f ?? 0, 1 - 45 / totalKm) })
+  if (totalKm > 0) passes.push({ id: VILLAGE_ID, lat: VILLAGE[1], lon: VILLAGE[0], f: Math.max(passes.at(-1)?.f ?? 0, 1 - 70 / totalKm) })
   return { route, acc, totalKm, passes }
 }
 
