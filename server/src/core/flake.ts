@@ -468,11 +468,18 @@ export class Flake {
     }
   }
 
-  /** Random sample of `n` spots from the top list; different per call. */
-  sampleSpots(n: number, rand: () => number = Math.random): FreeSpot[] {
+  /** The top list in random order; different per call. */
+  shuffledSpots(rand: () => number = Math.random): FreeSpot[] {
     const all = [...this.freeSpots()];
     shuffle(all, rand);
-    return all.slice(0, n).sort((a, b) => b.maxLengthRatio - a.maxLengthRatio);
+    return all;
+  }
+
+  /** Random sample of `n` spots from the top list, best first; different per call. */
+  sampleSpots(n: number, rand: () => number = Math.random): FreeSpot[] {
+    return this.shuffledSpots(rand)
+      .slice(0, n)
+      .sort((a, b) => b.maxLengthRatio - a.maxLengthRatio);
   }
 
   /** Advice after a collision / out-of-radius rejection. */

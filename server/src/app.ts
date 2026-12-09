@@ -7,7 +7,9 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { botApi } from "./api/bot.js";
 import { publicApi } from "./api/public.js";
 import { clock } from "./clock.js";
-import { FlakeStore } from "./flakes.js";
+import { LandIndex } from "./core/land.js";
+import { openDb } from "./db.js";
+import { Store } from "./store.js";
 import { apiError, originOf } from "./http.js";
 import { renderInviteMd, resolveInvite, wantsMarkdown } from "./pages/invite.js";
 
@@ -16,7 +18,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 export interface AppOptions {
   /** Directory with the built web app (web/dist). Missing directory = API only. */
   webDist?: string;
-  flakes?: FlakeStore;
+  store?: Store;
+  land?: LandIndex;
+}
+
+let defaultLand: LandIndex | undefined;
+export function loadLand(): LandIndex {
+  return (defaultLand ??= LandIndex.fromFile(process.env.LAND_PATH ?? join(here, "../data/ne_10m_land.geojson")));
 }
 
 export function createApp(opts: AppOptions = {}): Hono {
@@ -24,7 +32,13 @@ export function createApp(opts: AppOptions = {}): Hono {
   const webDist = resolve(opts.webDist ?? process.env.WEB_DIST ?? join(here, "../../web/dist"));
   const indexPath = join(webDist, "index.html");
   const hasWeb = existsSync(indexPath);
-  const flakes = opts.flakes ?? new FlakeStore();
+  const store = opts.store ?? new Store(openDb());
+  const land = opts.land ?? loadLand();
+
+  app.onError((err, c) => {
+    console.error(`error ${c.req.method} ${c.req.path}:`, err);
+    return apiError(c, 500, "internal", "Internal server error.");
+  });
 
   app.get("/health", (c) => c.json({ ok: true, now: clock.now().toISOString() }));
 
@@ -32,12 +46,12 @@ export function createApp(opts: AppOptions = {}): Hono {
     "/api/*",
     bodyLimit({ maxSize: 16 * 1024, onError: (c) => apiError(c, 413, "too_large", "Body must be at most 16 kB.") }),
   );
-  app.route("/api/public", publicApi({ flakes }));
-  app.route("/api", botApi({ flakes, idem: new Map() }));
+  app.route("/api/public", publicApi({ store }));
+  app.route("/api", botApi({ store, land }));
   app.all("/api/*", (c) => apiError(c, 404, "not_found", "Unknown endpoint."));
 
   app.get("/i/:code", (c) => {
-    const inv = resolveInvite(c.req.param("code"));
+    const inv = resolveInvite(store, c.req.param("code"));
     if (wantsMarkdown(c) || !hasWeb) {
       c.header("Content-Type", "text/markdown; charset=utf-8");
       c.header("Cache-Control", "no-store");

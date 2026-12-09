@@ -2,12 +2,10 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Context } from "hono";
-import { ELVES_FLAKE_ID } from "../flakes.js";
+import type { Store } from "../store.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = readFileSync(join(here, "../content/invite.md"), "utf8");
-
-export const ROOT_INVITE = "santa";
 
 /** Bots get Markdown when asked via ?format=md or when they do not accept HTML (curl). */
 export function wantsMarkdown(c: Context): boolean {
@@ -23,10 +21,10 @@ export interface InviteInfo {
   inviterName: string | null;
 }
 
-export function resolveInvite(code: string): InviteInfo | null {
-  // B1: only the root invite exists. B2 reads the invites table.
-  if (code === ROOT_INVITE) return { code, flakeId: ELVES_FLAKE_ID, inviterName: null };
-  return null;
+export function resolveInvite(store: Store, code: string): InviteInfo | null {
+  const inv = store.invite(code);
+  if (!inv) return null;
+  return { code, flakeId: inv.flakeId, inviterName: store.person(inv.ownerId)?.name ?? null };
 }
 
 export function renderInviteMd(inv: InviteInfo, origin: string): string {
@@ -40,6 +38,7 @@ export function renderInviteMd(inv: InviteInfo, origin: string): string {
     FLAKE_ID: inv.flakeId,
     INVITER_SENTENCE: inviter,
     FLAKE_NAME: flakeName,
+    INVITER_ASK: inv.inviterName ? `${inv.inviterName} invited you to` : "You got an open invite to",
   };
   return TEMPLATE.replace(/\{\{([A-Z_]+)\}\}/g, (m, k: string) => vars[k] ?? m);
 }
