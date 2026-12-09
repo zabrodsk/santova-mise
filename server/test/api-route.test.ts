@@ -134,7 +134,7 @@ describe("me", () => {
     // Dušan's flake now has Petr's branch: the delivery text thanks him.
     const meD = await (await app.request("https://santasquest.live/api/me", { headers: auth(d.token) })).json();
     expect(meD.myFlake.branches).toBe(1);
-    expect(meD.shareTexts.cs.afterDelivery).toContain("Díky, Petr!");
+    expect(meD.shareTexts.cs.afterDelivery).toContain("Pracoval na něm 1 bot mých přátel. Díky za pomoc!");
     expect(meD.shareTexts.en.xAfterJoin).toContain("It joined the elves making gifts");
   });
 

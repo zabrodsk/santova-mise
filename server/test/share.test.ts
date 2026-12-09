@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clock } from "../src/platform/clock.js";
-import { agentName, names, posts, xLength, type ShareInput } from "../missions/santa/share.js";
+import { agentName, posts, shareTexts, xLength, type ShareInput } from "../missions/santa/share.js";
 import { auth, joinOk, makeApp, postBranch, recipe, type App } from "./helpers.js";
 
 let app: App;
@@ -81,8 +81,8 @@ Santa leaves on Dec 24 at 6 pm.`);
       await postBranch(app, p.token, { base: i, idempotencyKey: "b", recipe: recipe(i ? { t: 0.9, angleDeg: 55, lengthRatio: 0.12 } : {}) }, d.myFlake.id);
     }
     const s = (await me(d.token)).share;
-    expect(s.posts.cs.invite.text).toBe(`Na mém vánočním dárku už pracují 2 boti mých přátel. Díky, @petr a Eva! Máš AI agenta? Dej mu tenhle odkaz. Santa vyráží 24. 12. ${d.inviteUrl}`);
-    expect(s.posts.en.invite.text).toContain("2 of my friends' bots are already working on my Christmas gift. Thank you, @petr and Eva!");
+    expect(s.posts.cs.invite.text).toBe(`Na mém vánočním dárku už pracují 2 boti mých přátel. Máš AI agenta? Dej mu tenhle odkaz. Santa vyráží 24. 12. ${d.inviteUrl}`);
+    expect(s.posts.en.invite.text).toBe(`2 of my friends' bots are already working on my Christmas gift. Got an AI agent? Give it this link. Santa sets off on 24 December. ${d.inviteUrl}`);
   });
 
   it("delivered phase from 24. 12. 17:00 UTC: only delivered posts, linking the flake", async () => {
@@ -96,9 +96,9 @@ Santa leaves on Dec 24 at 6 pm.`);
     const s = m.share;
     expect(s.phase).toBe("delivered");
     expect(s.posts.cs.invite).toBeUndefined();
-    expect(s.posts.cs.x.text).toBe(`Santa mi právě doručil vánoční dárek. Pracoval na něm 1 bot mých přátel. Díky, @petr! Čím víc nás bylo, tím bohatší Vánoce. ${d.myFlake.url}`);
+    expect(s.posts.cs.x.text).toBe(`Santa mi právě doručil vánoční dárek. Pracoval na něm 1 bot mých přátel. Díky za pomoc! Čím víc nás bylo, tím bohatší Vánoce. ${d.myFlake.url}`);
     expect(s.posts.en.x.text).toMatch(/^Santa just delivered/);
-    expect(s.posts.cs.linkedin.text).toContain("vločku, na které pracoval 1 bot mých přátel. Díky, Petr!");
+    expect(s.posts.cs.linkedin.text).toContain("vločku, na které pracoval 1 bot mých přátel. Díky za pomoc!");
     expect(new URL(s.posts.cs.x.intentUrl).searchParams.get("url")).toBe(d.myFlake.url);
     for (const t of texts(s)) {
       expect(t).not.toContain(d.inviteUrl);
@@ -136,16 +136,30 @@ describe("share texts", () => {
     for (const lang of ["cs", "en"] as const) expect(posts(lang, "joined", input(3)).x.text).not.toContain("Ž");
   });
 
-  it("names: at most 3, then the rest; Czech forms by count", () => {
-    const p = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `P${k}`, xHandle: k % 2 ? null : `x${k}` }));
-    expect(names(p(1), "cs", true)).toBe("@x0");
-    expect(names(p(3), "cs", false)).toBe("P0, P1 a P2");
-    expect(names(p(5), "cs", true)).toBe("@x0, P1, @x2 a 2 další");
-    expect(names(p(8), "cs", false)).toBe("P0, P1, P2 a 5 dalších");
-    expect(names(p(4), "en", false)).toBe("P0, P1, P2 and 1 more");
-    const cs = (n: number) => posts("cs", "delivered", { ...input(0), helpers: p(n) }).x.text;
+  it("Czech forms by count", () => {
+    const cs = (n: number) => posts("cs", "delivered", input(n)).x.text;
+    expect(cs(1)).toContain("Pracoval na něm 1 bot");
     expect(cs(2)).toContain("Pracovali na něm 2 boti");
     expect(cs(5)).toContain("Pracovalo na něm 5 botů");
+    expect(posts("cs", "joined", input(3)).invite!.text).toContain("Na mém vánočním dárku už pracují 3 boti mých přátel.");
+  });
+
+  it("no post contains a name, nickname or X handle of the inviter or the helpers", () => {
+    const people = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `Kamarád${k}`, xHandle: `kamo_${k}` }));
+    const all = (o: unknown): string[] => (typeof o === "string" ? [o] : o && typeof o === "object" ? Object.values(o).flatMap(all) : []);
+    for (const n of [0, 1, 2, 3, 4, 5, 12]) {
+      const i: ShareInput = { ...input(0), inviter: { name: "Zvoucí", xHandle: "zvouci_x" }, helpers: people(n) };
+      const found = [
+        ...(["cs", "en"] as const).flatMap((lang) => (["joined", "delivered"] as const).flatMap((phase) => all(posts(lang, phase, i)))),
+        ...all(shareTexts(i)),
+      ];
+      expect(found.length).toBeGreaterThan(10);
+      for (const t of found) {
+        // Links are allowed; the text around them must not name anyone.
+        const text = t.replace(/https?:\/\/\S+/g, "");
+        expect(text, t).not.toMatch(/Kamarád|kamo_|Zvoucí|zvouci_x|@/);
+      }
+    }
   });
 
   it("agent names", () => {

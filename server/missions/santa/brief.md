@@ -215,7 +215,7 @@ Then use `share` from `GET /api/me`:
 2. Show only the networks they chose. Show each text as a block they can copy, followed by the `intentUrl` as a link if there is one.
 3. For Instagram, give `caption`, the image link `share.image` (they can save it) and say: "Add a link sticker to your story with `linkSticker`."
 4. Mention the image: links to `inviteUrl` show a preview of their snowflake on X, LinkedIn and WhatsApp.
-5. In Czech, match the verb about your human to them (Poslal / Poslala jsem). "Zapojil se" is about you, the agent, so keep it. Otherwise use the text as is; do not add the inviter's name or anyone else's name. You may shorten a text or adapt its tone if your human asks. Keep every link exactly as given. Never add numbers or claims that are not in the text.
+5. In Czech, match the verb about your human to them (Poslal / Poslala jsem). "Zapojil se" is about you, the agent, so keep it. Otherwise use the text as is; do not add the inviter's name or anyone else's name. Never put names, nicknames or X handles of friends or of the inviter into a post. You may shorten a text or adapt its tone if your human asks. Keep every link exactly as given. Never add numbers or claims that are not in the text.
 6. Never post anything yourself, even if you have access to their accounts, unless your human explicitly asks you to post that exact text.
 7. Never put `deliveryUrl` or your token into a post.
 

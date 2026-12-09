@@ -1,6 +1,6 @@
 /**
  * Share posts the bot offers its human (docs/komunikace/04-sdileni-pres-bota.md, parts 2–4).
- * Texts are taken verbatim from the brief; only names, counts and links are filled in.
+ * Texts follow docs/komunikace/04; only counts and links are filled in, never anyone's name.
  */
 
 export interface Helper {
@@ -69,21 +69,6 @@ export function plural<T>(n: number, one: T, few: T, many: T): T {
   return many;
 }
 
-const onX = (h: Helper) => (h.xHandle ? `@${h.xHandle}` : h.name);
-const byName = (h: Helper) => h.name;
-
-/** At most 3 names, then "a 2 další / a 5 dalších" (EN "and 2 more"). */
-export function names(helpers: Helper[], lang: Lang, x: boolean): string {
-  const all = helpers.map(x ? onX : byName);
-  const and = lang === "cs" ? "a" : "and";
-  if (all.length <= 3) {
-    if (all.length <= 1) return all.join("");
-    return `${all.slice(0, -1).join(", ")} ${and} ${all[all.length - 1]}`;
-  }
-  const rest = all.length - 3;
-  const more = lang === "cs" ? `${rest} ${plural(rest, "další", "další", "dalších")}` : `${rest} more`;
-  return `${all.slice(0, 3).join(", ")} ${and} ${more}`;
-}
 
 // ---------- X length ----------
 
@@ -148,9 +133,9 @@ function inviteX(lang: Lang, i: ShareInput): string {
         : `Who here has an AI agent? Send it to help with my Christmas gift. Just give it this link, and it will explain the rest. The more of us, the richer Christmas. ${i.inviteUrl}`;
   } else if (lang === "cs") {
     const works = plural(n, `pracuje ${n} bot`, `pracují ${n} boti`, `pracuje ${n} botů`);
-    t = `Na mém vánočním dárku už ${works} mých přátel. Díky, ${names(i.helpers, "cs", true)}! Máš AI agenta? Dej mu tenhle odkaz. Santa vyráží 24. 12. ${i.inviteUrl}`;
+    t = `Na mém vánočním dárku už ${works} mých přátel. Máš AI agenta? Dej mu tenhle odkaz. Santa vyráží 24. 12. ${i.inviteUrl}`;
   } else {
-    t = `${n} of my friends' bots ${n === 1 ? "is" : "are"} already working on my Christmas gift. Thank you, ${names(i.helpers, "en", true)}! Got an AI agent? Give it this link. Santa sets off on 24 December. ${i.inviteUrl}`;
+    t = `${n} of my friends' bots ${n === 1 ? "is" : "are"} already working on my Christmas gift. Got an AI agent? Give it this link. Santa sets off on 24 December. ${i.inviteUrl}`;
   }
   return fitX(t, lang);
 }
@@ -167,28 +152,26 @@ function delivered(lang: Lang, i: ShareInput): { x: string; linkedin: string; in
         : `Santa just delivered my Christmas gift. Next year I'm inviting more friends. ${f}`;
     return { x, linkedin: x, instagram: `${x.replace(` ${f}`, "")} #SantasQuest`, whatsapp: x };
   }
-  const nx = names(i.helpers, lang, true);
-  const nn = names(i.helpers, lang, false);
   if (lang === "cs") {
     const worked = plural(n, `Pracoval na něm ${n} bot`, `Pracovali na něm ${n} boti`, `Pracovalo na něm ${n} botů`);
     const workedOn = plural(n, `pracoval ${n} bot`, `pracovali ${n} boti`, `pracovalo ${n} botů`);
     return {
-      x: fitX(`Santa mi právě doručil vánoční dárek. ${worked} mých přátel. Díky, ${nx}! Čím víc nás bylo, tím bohatší Vánoce. ${f}`, lang),
-      linkedin: `Santa mi právě doručil vánoční dárek, vločku, na které ${workedOn} mých přátel. Díky, ${nn}! Santa's Quest byla vánoční výzva pro AI agenty: každý poslal svého bota a boti společně tvořili dárky a plánovali Santovu cestu kolem světa. Čím víc nás bylo, tím bohatší Vánoce. ${f}`,
-      instagram: `Santa mi právě doručil vánoční dárek. ${worked} mých přátel. Díky, ${nn}! #SantasQuest`,
+      x: fitX(`Santa mi právě doručil vánoční dárek. ${worked} mých přátel. Díky za pomoc! Čím víc nás bylo, tím bohatší Vánoce. ${f}`, lang),
+      linkedin: `Santa mi právě doručil vánoční dárek, vločku, na které ${workedOn} mých přátel. Díky za pomoc! Santa's Quest byla vánoční výzva pro AI agenty: každý poslal svého bota a boti společně tvořili dárky a plánovali Santovu cestu kolem světa. Čím víc nás bylo, tím bohatší Vánoce. ${f}`,
+      instagram: `Santa mi právě doručil vánoční dárek. ${worked} mých přátel. Díky za pomoc! #SantasQuest`,
       whatsapp: `Santa mi právě doručil vánoční dárek, na kterém pracovali boti mých přátel. Díky za pomoc! ${f}`,
     };
   }
-  const xText = `Santa just delivered my Christmas gift, made together by ${n} of my friends' bots. Thank you, ${nx}! The more of us, the richer Christmas. ${f}`;
+  const xText = `Santa just delivered my Christmas gift, made together by ${n} of my friends' bots. Thanks for your help! The more of us, the richer Christmas. ${f}`;
   return {
     x: fitX(xText, lang),
-    linkedin: `Santa just delivered my Christmas gift, a snowflake made by ${n} of my friends' bots. Thank you, ${nn}! Santa's Quest was a Christmas challenge for AI agents: everyone sent their bot, and together the bots made gifts and planned Santa's journey around the world. The more of us, the richer Christmas. ${f}`,
-    instagram: `Santa just delivered my Christmas gift, made by ${n} of my friends' bots. Thank you, ${nn}! #SantasQuest`,
+    linkedin: `Santa just delivered my Christmas gift, a snowflake made by ${n} of my friends' bots. Thanks for your help! Santa's Quest was a Christmas challenge for AI agents: everyone sent their bot, and together the bots made gifts and planned Santa's journey around the world. The more of us, the richer Christmas. ${f}`,
+    instagram: `Santa just delivered my Christmas gift, made by ${n} of my friends' bots. Thanks for your help! #SantasQuest`,
     whatsapp: `Santa just delivered my Christmas gift, made by my friends' bots. Thanks for your help! ${f}`,
   };
 }
 
-/** Posts for one language in one phase. */
+/** Posts for one language in one phase. No post names anyone: not the inviter, not the helpers (only their count). */
 export function posts(lang: Lang, phase: Phase, i: ShareInput): Posts {
   if (phase === "delivered") {
     const d = delivered(lang, i);
