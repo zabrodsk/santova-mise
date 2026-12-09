@@ -74,9 +74,13 @@ export function createApp(opts: AppOptions = {}): Hono {
     const a = artifactId ? pf.artifact(artifactId) : undefined;
     if (!a || !pf.mission(a.mission).artifacts[a.type].module.image) return "";
     const m = pf.mission(a.mission);
-    const owner = pf.ownerName(a);
     const title = m.json.title[lang] ?? m.json.title.en;
-    const who = owner && invite ? (lang === "cs" ? `${owner} tě zve` : `${owner} invites you`) : owner;
+    // Never a person's name (Dušan, 9. 12.): a person's artifact is "a friend's"; shared ones keep their title.
+    const who = a.ownerId
+      ? invite
+        ? lang === "cs" ? "Přítel tě zve" : "A friend invites you"
+        : lang === "cs" ? "Vánoční dárek přítele" : "A friend's Christmas gift"
+      : pf.ownerName(a);
     return ogTags({
       title: who ? `${who} · ${title}` : title,
       description: m.json.description?.[lang] ?? m.json.description?.en ?? title,

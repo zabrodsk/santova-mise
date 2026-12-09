@@ -266,7 +266,8 @@ describe("GET /api/public/flakes/:id", () => {
     expect(body.branches[0]).toMatchObject({ id: "arm", author: null, acceptedAt: null });
     expect(body.branches[0].segs[0]).toEqual([0.06, 0, 1, 0, 3, 0]);
     const b = body.branches[1];
-    expect(b.author).toEqual({ name: "Bot0", xHandle: null });
+    // No names of people in public data: contributed branches keep an author object without a name.
+    expect(b.author).toEqual({ name: null, xHandle: null });
     expect(typeof b.acceptedAt).toBe("string");
     for (const s of b.segs) {
       expect(s).toHaveLength(6);
@@ -286,11 +287,15 @@ describe("GET /i/:code", () => {
     expect(md).not.toMatch(/\{\{[A-Z_]+\}\}/);
   });
 
-  it("personal invite names the inviter", async () => {
-    const p = await joinOk(app, { name: "Dušan" });
+  it("personal invite never names the inviter: \"a friend\"", async () => {
+    const p = await joinOk(app, { name: "Dušan", xHandle: "dusan_x" });
     const code = p.inviteUrl.split("/i/")[1];
     const md = await (await app.request(`/i/${code}?format=md`)).text();
-    expect(md).toContain("Dušan");
+    expect(md).not.toMatch(/Dušan|dusan_x/);
+    expect(md).toContain("A friend invites you to help make their Christmas gift.");
+    expect(md).toContain("I'd help make your friend's Christmas gift");
+    expect(md).toContain("Done! I helped make your friend's Christmas gift.");
+    expect(md).toContain("**No names.**");
   });
 
   it("browser gets the web app, ?format=md forces Markdown", async () => {

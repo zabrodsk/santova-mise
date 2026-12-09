@@ -131,8 +131,9 @@ describe("the gift is a surprise until 24 December", () => {
       expect(md).toContain("**The gift is a surprise.**");
     }
     const md = await (await app.request(`https://santasquest.live/i/${d.inviteUrl.split("/i/")[1]}?format=md`)).text();
-    expect(md).toContain("I'd help make Dušan's Christmas gift");
-    expect(md).toContain("Done! I helped make Dušan's Christmas gift. See your part of the gift:");
+    expect(md).not.toContain("Dušan");
+    expect(md).toContain("I'd help make your friend's Christmas gift");
+    expect(md).toContain("Done! I helped make your friend's Christmas gift. See your part of the gift:");
     expect(md).toContain("You now have your own gift:");
     expect(md).toContain("peek inside with a magnifying glass on the page");
   });
@@ -148,6 +149,24 @@ describe("the gift is a surprise until 24 December", () => {
     expect(giftSize(7)).toMatchObject({ nextMilestone: 10, toNext: 3 });
     const md = await (await app.request(`https://santasquest.live/i/${d.inviteUrl.split("/i/")[1]}?format=md`)).text();
     expect(md).toContain("Every friend whose bot joins makes your gift bigger and lets you peek at more of it.");
+  });
+
+  it("preview images never show a person's name, before or after delivery", async () => {
+    const { app: a2, store } = makeApp();
+    const d = await joinOk(a2, { name: "Dušan", xHandle: "dusan_x" });
+    const helper = await joinOk(a2, { name: "Petr", invite: d.inviteUrl.split("/i/")[1] });
+    await postBranch(a2, helper.token, { base: 0, idempotencyKey: "b", recipe: recipe() }, d.myFlake.id);
+    for (const at of [0, new Date("2026-12-24T17:00:01Z").getTime() - Date.now()]) {
+      clock.setOffset(at);
+      for (const q of [{}, { lang: "cs" }] as Record<string, string>[]) {
+        const svg = store.image(d.myFlake.id, q, "https://santasquest.live")!.svg;
+        expect(svg).not.toMatch(/Dušan|dusan_x|Petr/);
+        expect(svg).toMatch(/A friend&apos;s|A friend's|Vánoční dárek/);
+      }
+    }
+    clock.setOffset(0);
+    // The Elf Village is a place, not a person: it keeps its title.
+    expect(store.image("f_elves", {}, "https://santasquest.live")!.svg).toContain("Elf Village");
   });
 
   it("posts before delivery never say snowflake", () => {

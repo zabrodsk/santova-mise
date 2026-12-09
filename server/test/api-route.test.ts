@@ -185,7 +185,8 @@ describe("public API", () => {
     await postBranch(app, p.token, { base: 0, idempotencyKey: "b", recipe: recipe() });
     const all = await (await app.request("/api/public/events?since=0")).json();
     expect(all.seq).toBe(2);
-    expect(all.events[1]).toMatchObject({ seq: 2, type: "branch_added", flakeId: "f_elves", name: "A" });
+    expect(all.events[1]).toMatchObject({ seq: 2, type: "branch_added", flakeId: "f_elves" });
+    expect(JSON.stringify(all.events)).not.toContain('"name"');
     expect(typeof all.events[1].branchId).toBe("string");
     const none = await (await app.request("/api/public/events?since=2")).json();
     expect(none).toEqual({ seq: 2, events: [] });

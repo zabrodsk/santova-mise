@@ -44,7 +44,8 @@ describe("delivery", () => {
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ participant: { name: "Dušan" }, phase: "preparing", departureAt: "2026-12-24T17:00:00.000Z", stop: { id: d.stopId, lat: 50.0812, lon: 14.4277 } });
     expect(r.body.edition.flakeId).toBe(d.myFlake.id);
-    expect(r.body.edition.branches.map((b: { author: { name: string } | null }) => b.author?.name ?? null)).toEqual([null, "Petr"]);
+    expect(r.body.edition.branches.map((b: { author: { name: string } | null }) => b.author?.name ?? null)).toEqual([null, null]);
+    expect(JSON.stringify(r.body)).not.toContain("Petr");
     expect(r.body.route.stops).toHaveLength(3);
     // Prague -> pole is half of pole -> Prague -> pole: Santa arrives after 6 of 12 hours.
     expect(r.body.arrivalAt).toBe("2026-12-24T23:00:00.000Z");
@@ -182,11 +183,16 @@ describe("preview images", () => {
     const web2 = createApp({ webDist: dir, platform: pf });
     const j = await (await web2.request("https://santasquest.live/api/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invite: "santa", lat: 50.08, lon: 14.42, name: "Dušan" }) })).json();
     const en = await (await web2.request(j.inviteUrl, { headers: { Accept: "text/html" } })).text();
-    expect(en).toContain('content="Dušan invites you · Santa');
+    expect(en).toContain('content="A friend invites you · Santa');
+    expect(en).not.toContain("Dušan");
     const cs = await web2.request(j.inviteUrl, { headers: { Accept: "text/html", "Accept-Language": "cs-CZ,cs;q=0.9,en;q=0.8" } });
     expect(cs.headers.get("vary")).toContain("Accept-Language");
     const csHtml = await cs.text();
-    expect(csHtml).toContain('content="Dušan tě zve · Santova mise"');
+    expect(csHtml).toContain('content="Přítel tě zve · Santova mise"');
+    expect(csHtml).not.toContain("Dušan");
+    const page2 = await (await web2.request(`https://santasquest.live/f/${j.myFlake.id}`, { headers: { Accept: "text/html" } })).text();
+    expect(page2).toContain('content="A friend\'s Christmas gift · Santa');
+    expect(page2).not.toContain("Dušan");
     expect(csHtml).toContain("Pošli svého AI agenta pomáhat Santovi.");
     expect(csHtml).toContain(`/og/flake/${j.myFlake.id}.png?lang=cs`);
     expect((await web2.request(`/og/flake/${j.myFlake.id}.png?lang=cs`)).status).toBe(200);

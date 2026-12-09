@@ -99,7 +99,8 @@ export function publicView(ctx: Ctx, s: FlakeState) {
   const f = s.flake;
   return {
     flakeId: ctx.artifact.id,
-    owner: ctx.artifact.owner ?? { name: ownerName(ctx), xHandle: null },
+    // No names of people in public views (Dušan, 9. 12.): only shared places like the Elf Village keep a title.
+    owner: ctx.artifact.owner ? null : { name: ownerName(ctx), xHandle: null },
     version: f.version,
     maxRadius: Math.round(f.radius() * 1000) / 1000,
     // The gift is wrapped until Santa departs; the web shows a peek through a magnifying glass until then.
@@ -108,7 +109,8 @@ export function publicView(ctx: Ctx, s: FlakeState) {
     revealed: revealed(ctx.now),
     branches: f.branches.map((b) => {
       const meta = s.meta.get(b.id);
-      return { id: b.id, author: meta?.author ?? null, acceptedAt: meta?.acceptedAt ?? null, segs: publicSegs(b) };
+      // `author` stays an object for contributed branches (null for the arm), without any name.
+      return { id: b.id, author: meta?.author ? { name: null, xHandle: null } : null, acceptedAt: meta?.acceptedAt ?? null, segs: publicSegs(b) };
     }),
   };
 }
@@ -160,7 +162,7 @@ export function apply(ctx: Ctx, s: FlakeState, kind: string, payload: unknown): 
     ok: true,
     state: s,
     computed: { branchId: id, url: `${ctx.origin}/f/${ctx.artifact.id}#${id}` },
-    events: [{ type: "branch_added", flakeId: ctx.artifact.id, branchId: id, name: ctx.participant?.name ?? null }],
+    events: [{ type: "branch_added", flakeId: ctx.artifact.id, branchId: id }],
   };
 }
 
@@ -274,17 +276,18 @@ export function image(ctx: Ctx, s: FlakeState, query: Record<string, string>): s
 ${highlight ? `<g stroke="#BD1834" stroke-linecap="round">${flakeLines(f, (id) => id === highlight, 920, 315, ppu, 7)}</g>` : ""}`
     : wrapped(f, highlight, reach);
   const cs = query.lang === "cs";
-  let name = ownerName(ctx);
-  if (name.length > 22) name = `${name.slice(0, 21)}…`;
+  // Never a person's name on the card: a person's gift is "a friend's Christmas gift".
+  const title = ctx.artifact.owner ? (cs ? ["Vánoční dárek", "přítele"] : ["A friend's", "Christmas gift"]) : [ownerName(ctx).slice(0, 22)];
   // DM Serif Display is about 0.5 em wide per letter; the left column is 540 px.
-  const nameSize = Math.min(132, Math.floor(540 / (0.5 * Math.max(1, [...name].length))));
-  const nameY = 300 + Math.round(nameSize / 2);
+  const nameSize = Math.min(132, ...title.map((l) => Math.floor(540 / (0.5 * Math.max(1, [...l].length)))));
+  const lineH = Math.round(nameSize * 1.05);
+  const nameY = 300 + Math.round(nameSize / 2) - (title.length - 1) * lineH;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <rect width="${W}" height="${H}" fill="#FFFFFF"/>
 ${MARK}
 <text x="124" y="113" font-family="DM Serif Display" font-size="40" fill="#23262B">${cs ? "Santova mise" : "Santa's Quest"}</text>
-<text x="64" y="${nameY}" font-family="DM Serif Display" font-size="${nameSize}" fill="#23262B">${xml(name)}</text>
-<text x="66" y="${nameY + 80}" font-family="DM Serif Display" font-size="36" fill="#5E6570">${xml(cardLine(f.count, cs ? "cs" : "en"))}</text>
+<text x="64" y="${nameY}" font-family="DM Serif Display" font-size="${nameSize}" fill="#23262B">${title.map((l, k) => `<tspan x="64" dy="${k ? lineH : 0}">${xml(l)}</tspan>`).join("")}</text>
+<text x="66" y="${nameY + (title.length - 1) * lineH + 80}" font-family="DM Serif Display" font-size="36" fill="#5E6570">${xml(cardLine(f.count, cs ? "cs" : "en"))}</text>
 <rect x="64" y="510" width="96" height="6" rx="3" fill="#BD1834"/>
 ${art}
 </svg>`;

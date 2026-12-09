@@ -187,7 +187,9 @@ export function aliases(platformHandle: unknown) {
 
   api.get("/public/events", (c) => {
     const since = Math.max(0, Number(c.req.query("since") ?? 0) || 0);
-    return c.json(pf.events(MISSION, since));
+    // No names of people in public data; older events may still carry one.
+    const out = pf.events(MISSION, since);
+    return c.json({ ...out, events: out.events.map(({ name: _n, xHandle: _x, ...e }) => e) });
   });
 
   return api;
