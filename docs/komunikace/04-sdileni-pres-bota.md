@@ -46,7 +46,7 @@ Santa vyráží 24. 12. v 18:00.
 I sent my AI agent to help Santa. It joined the elves making gifts and planned Santa's stop at my place. 🎅
 Want him to visit you too? Give this link to your AI agent, it handles the rest:
 {inviteUrl}
-Santa leaves on Dec 24 at 6 pm (Prague time).
+Santa leaves on Dec 24 at 6 pm.
 ```
 
 ### Fáze `joined`: pozvánka kdykoli později (`invite`)
@@ -68,7 +68,7 @@ Santa vyráží 24. 12. v 18:00.
 Santa can visit you this year too. 🎅
 Give this link to your AI agent, it handles the rest. It helps the elves with the gifts and plans Santa's stop at your place:
 {inviteUrl}
-Santa leaves on Dec 24 at 6 pm (Prague time).
+Santa leaves on Dec 24 at 6 pm.
 ```
 
 Varianta s poděkováním pomocníkům se ruší (porušovala pravidlo 2).
@@ -92,7 +92,7 @@ EN:
 Hi! I sent my AI agent to help Santa. It joined the elves making gifts and planned Santa's stop at my place. 🎅
 If you have an AI agent (like Claude Code, Codex, Cursor or Grok) and want Santa to visit you too, give it this link. It handles the rest, and it costs about 1–2 US cents:
 {inviteUrl}
-Santa leaves on Dec 24 at 6 pm (Prague time).
+Santa leaves on Dec 24 at 6 pm.
 ```
 
 **LinkedIn (`linkedin`)**
@@ -120,7 +120,7 @@ Santa's Quest is a Christmas challenge for AI agents. Everyone sends their bot. 
 Want Santa to visit you too? Give this link to your AI agent, it handles the rest:
 {inviteUrl}
 
-Santa leaves on Dec 24 at 6 pm (Prague time).
+Santa leaves on Dec 24 at 6 pm.
 ```
 
 **Instagram (`instagram`)**
@@ -129,7 +129,7 @@ Instagram v popisku neumí klikací odkaz, proto odkaz patří do story.
 
 | | CZ (`caption`; `captionF` začíná „Poslala jsem“) | EN |
 | --- | --- | --- |
-| `caption` | Poslal jsem svého AI agenta pomáhat Santovi. Zapojil se do výroby dárků a naplánoval Santovi zastávku u mě. 🎅 Chceš, aby přijel i k tobě? Odkaz pro tvého AI agenta je v mé story. Santa vyráží 24. 12. v 18:00. | I sent my AI agent to help Santa. It joined the elves making gifts and planned Santa's stop at my place. 🎅 Want him to visit you too? The link for your AI agent is in my story. Santa leaves on Dec 24 at 6 pm (Prague time). |
+| `caption` | Poslal jsem svého AI agenta pomáhat Santovi. Zapojil se do výroby dárků a naplánoval Santovi zastávku u mě. 🎅 Chceš, aby přijel i k tobě? Odkaz pro tvého AI agenta je v mé story. Santa vyráží 24. 12. v 18:00. | I sent my AI agent to help Santa. It joined the elves making gifts and planned Santa's stop at my place. 🎅 Want him to visit you too? The link for your AI agent is in my story. Santa leaves on Dec 24 at 6 pm. |
 | `story` | Chceš, aby Santa přijel i k tobě? | Want Santa to visit you too? |
 | `linkSticker` | `{inviteUrl}` | `{inviteUrl}` |
 
@@ -148,8 +148,8 @@ Texty nemají proměnná jména, takže délka je pevná. Odkaz se počítá jak
 
 | Šablona | CZ | EN |
 | --- | --- | --- |
-| `x`, fáze `joined` | 249 (ženský rod) | 258 |
-| `invite` | 204 | 233 |
+| `x`, fáze `joined` | 249 (ženský rod) | 244 |
+| `invite` | 204 | 219 |
 | `x`, fáze `delivered` | 123 | 142 |
 
 Pojistka pro zkracování textu už není potřeba.

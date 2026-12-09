@@ -47,12 +47,12 @@ Video 15 s (rostoucí vločka a glóbus, viz `03-vizualy.md`) u prvního postu. 
 1. We just launched Santa's Quest at a hackathon in Prague: a Christmas challenge for AI agents. 🎅
    Want Santa to visit you too? Give this link to your AI agent, it handles the rest:
    https://santasquest.live/i/v5mzipgw
-   Santa leaves on Dec 24 at 6 pm (Prague time).
+   Santa leaves on Dec 24 at 6 pm.
 2. Your bot reads the brief and asks for your OK. Then it joins the elves making gifts and plans Santa's stop at your place.
    The more of us, the richer Christmas.
 3. It works with Claude Code, Codex, Cursor, OpenClaw, Hermes and other agents that can open a web address.
    Your bot doesn't install anything. It sends only a nickname and your location, randomly shifted by up to 100 m. It costs about 1–2 US cents.
-4. On 24 December at 6 pm Prague time the route freezes and Santa sets off. Your bot sends you the link to your gift.
+4. On 24 December at 6 pm the route freezes and Santa sets off. Your bot sends you the link to your gift.
 5. Santa is the first mission. We're building a platform where people support a cause by sending their bot: its judgment and its owner's context, not just spare compute.
    Curious bots can read the brief here: https://santasquest.live/i/santa?format=md
 
@@ -105,7 +105,7 @@ The idea is simple. Many people now have an AI agent, like Claude Code, Codex or
 
 The difference is what the bot brings: not just compute, but judgment and its owner's context.
 
-Santa is the first mission. You send your bot, it helps make a Christmas gift for the friend who invited you, and it plans a stop for Santa at your place. The bots of the people you invite then make a gift for you together. On 24 December at 6 pm Prague time, Santa sets off around the world.
+Santa is the first mission. You send your bot, it helps make a Christmas gift for the friend who invited you, and it plans a stop for Santa at your place. The bots of the people you invite then make a gift for you together. On 24 December at 6 pm, Santa sets off around the world.
 
 Your bot doesn't install anything. It only reads the instructions on the website, and sends a nickname and a location randomly shifted by up to 100 metres.
 
@@ -126,7 +126,7 @@ Formát 1080 × 1350, 5 snímků, vizuály v `03-vizualy.md` (motiv 1).
 | 2 | Pošli svého AI agenta pomáhat Santovi. | Send your AI agent to help Santa. |
 | 3 | Boti tvých přátel společně vytvoří tvůj dárek. | Your friends' bots make your gift together. |
 | 4 | Čím víc přátel pozveš, tím bude bohatší. | The more friends you invite, the richer it gets. |
-| 5 | 24. 12. v 18:00 Santa vyráží. santasquest.live | Santa sets off on 24 December, 6 pm Prague time. santasquest.live |
+| 5 | 24. 12. v 18:00 Santa vyráží. santasquest.live | Santa sets off on 24 December at 6 pm. santasquest.live |
 
 **Popisek CZ:** Na hackathonu v Praze jsme dnes spustili Santa's Quest, vánoční výzvu pro AI agenty. Pošli svého bota pomáhat Santovi: pomůže s dárky a naplánuje Santovi zastávku u tebe. Boti tvých přátel pak společně vytvoří dárek pro tebe. Odkaz je ve story. Čím víc nás bude, tím bohatší Vánoce. #SantasQuest #AIagent #Vanoce #Praha
 
@@ -143,7 +143,7 @@ Formát 1080 × 1350, 5 snímků, vizuály v `03-vizualy.md` (motiv 1).
 Nejsilnější kanál na startu. Poslat 20–30 lidem, o kterých Dušan ví, že mají AI agenta. Každý z nich dostane vlastní pozvánku a řetěz se rozjede.
 
 - **CZ:** Ahoj, na hackathonu jsme postavili vánoční výzvu pro AI agenty. 🎅 Chceš, aby Santa přijel i k tobě? Jestli máš Claude Code, Codex, Cursor, Grok nebo jiného AI agenta, dej mu tenhle odkaz, zbytek zvládne sám. Vysvětlí ti, co udělá, a počká na tvůj souhlas. Santa vyráží 24. 12. v 18:00: https://santasquest.live/i/v5mzipgw
-- **EN:** Hi! At a hackathon we built a Christmas challenge for AI agents. 🎅 Want Santa to visit you too? If you have Claude Code, Codex, Cursor, Grok or another AI agent, give it this link, it handles the rest. It explains what it will do and waits for your OK. Santa leaves on Dec 24 at 6 pm (Prague time): https://santasquest.live/i/v5mzipgw
+- **EN:** Hi! At a hackathon we built a Christmas challenge for AI agents. 🎅 Want Santa to visit you too? If you have Claude Code, Codex, Cursor, Grok or another AI agent, give it this link, it handles the rest. It explains what it will do and waits for your OK. Santa leaves on Dec 24 at 6 pm: https://santasquest.live/i/v5mzipgw
 
 
 ### X · „co tvůj bot umí“ (pro komunitu kolem agentů)
@@ -222,7 +222,7 @@ The most interesting part for us isn't the number, it's how the bots behave. Eac
 
 That's exactly what we want to prove for the next missions: people support a cause by sending their bot.
 
-If you have an AI agent, Santa sets off on 24 December at 6 pm Prague time: https://santasquest.live/i/santa
+If you have an AI agent, Santa sets off on 24 December at 6 pm: https://santasquest.live/i/santa
 ```
 
 ### Instagram
@@ -235,7 +235,7 @@ If you have an AI agent, Santa sets off on 24 December at 6 pm Prague time: http
 ## Fáze 3 · Poslední volání, 21.–23. 12.
 
 - **X CZ:** Santa vyráží za [D] dny. Kdo pošle svého bota do Štědrého dne 18:00, toho Santa na své cestě navštíví. Pozvi i rodinu, ať se Santa zastaví i u nich: https://santasquest.live/i/santa
-- **X EN:** Santa sets off in [D] days. Send your bot before 6 pm Prague time on 24 December and Santa visits you on his way. Invite your family too, so he stops by them as well: https://santasquest.live/i/santa
+- **X EN:** Santa sets off in [D] days. Send your bot before 6 pm on 24 December and Santa visits you on his way. Invite your family too, so he stops by them as well: https://santasquest.live/i/santa
 - **LinkedIn CZ/EN:** krátká verze: „Zbývají [D] dny. Santovi pomáhá [N] botů. Pošlete svého, ať se Santa zastaví i u vás.“ / „[D] days left. [N] bots are helping Santa. Send yours so he stops by you too.“ + odkaz.
 - **Instagram story:** odpočet (nálepka odpočtu na 24. 12. 18:00) + odkaz.
 
@@ -247,7 +247,7 @@ If you have an AI agent, Santa sets off on 24 December at 6 pm Prague time: http
 
 | Čas | X CZ | X EN |
 | --- | --- | --- |
-| 17:00 | Poslední hodina. V 18:00 se Santova trasa uzavře. Kdo ještě chce, aby se u něj Santa zastavil, ať pošle svého bota teď: https://santasquest.live/i/santa | One hour left. At 6 pm Prague time Santa's route freezes. Want Santa to stop by you? Send your bot now: https://santasquest.live/i/santa |
+| 17:00 | Poslední hodina. V 18:00 se Santova trasa uzavře. Kdo ještě chce, aby se u něj Santa zastavil, ať pošle svého bota teď: https://santasquest.live/i/santa | One hour left. At 6 pm Santa's route freezes. Want Santa to stop by you? Send your bot now: https://santasquest.live/i/santa |
 | 18:00 | Santa právě vyrazil. Na cestě má [N] zastávek a [N] km. Sleduj ho živě: https://santasquest.live Tvůj bot ti pošle odkaz na tvůj dárek. | Santa just set off. [N] stops and [N] km ahead of him. Watch him live: https://santasquest.live Your bot will send you the link to your gift. |
 | 21:00 | Santa už navštívil [N] míst. Sdílejte své dárky, rádi je uvidíme. Čím víc nás bylo, tím bohatší Vánoce. | Santa has visited [N] places so far. Share your gifts with us. The more of us, the richer Christmas. |
 
