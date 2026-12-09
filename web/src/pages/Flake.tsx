@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { getFlake } from '../api'
 import Header from '../components/Header'
+import Snow from '../components/Snow'
 import { ToastStack, useToasts } from '../components/Toasts'
 import { ErrorBox, Loading } from '../components/Status'
 import { downloadFlakePng } from '../flake/download'
@@ -10,6 +11,9 @@ import { t } from '../i18n'
 import { useEvents } from '../live'
 import { useData } from '../useData'
 
+// three.js se načte jen po přepnutí na 3D
+const Flake3D = lazy(() => import('../flake/Flake3D'))
+
 export default function Flake() {
   const { id = '' } = useParams()
   const { hash } = useLocation()
@@ -17,6 +21,7 @@ export default function Flake() {
   const { data, error, reload } = useData(() => getFlake(id), id)
   const [highlight, setHighlight] = useState<string | null>(null)
   const [growId, setGrowId] = useState<string | null>(null)
+  const [view3d, setView3d] = useState(() => new URLSearchParams(location.search).get('view') === '3d')
   const { toasts, push } = useToasts()
 
   useEvents((events) => {
@@ -42,6 +47,7 @@ export default function Flake() {
 
   return (
     <>
+      <Snow />
       <Header />
       <main className="page flake-page">
         {error && <ErrorBox error={error} notFound={t.flakeNotFound} />}
@@ -49,7 +55,21 @@ export default function Flake() {
         {data && (
           <div className="flake-layout">
             <section>
-              <FlakeSvg ref={svgRef} flake={data} highlightId={highlight} growId={growId} onSelect={(b) => select(b?.id ?? null)} title={t.flakeOf(owner)} />
+              <div className="view-toggle" role="group">
+                <button type="button" aria-pressed={!view3d} onClick={() => setView3d(false)}>
+                  2D
+                </button>
+                <button type="button" aria-pressed={view3d} onClick={() => setView3d(true)}>
+                  3D
+                </button>
+              </div>
+              {view3d ? (
+                <Suspense fallback={<div className="flake" />}>
+                  <Flake3D flake={data} highlightId={highlight} />
+                </Suspense>
+              ) : (
+                <FlakeSvg ref={svgRef} flake={data} highlightId={highlight} growId={growId} onSelect={(b) => select(b?.id ?? null)} title={t.flakeOf(owner)} />
+              )}
             </section>
             <aside>
               <h1>{t.flakeOf(owner)}</h1>
@@ -60,6 +80,7 @@ export default function Flake() {
                 <button
                   type="button"
                   className="btn btn-primary"
+                  disabled={view3d}
                   onClick={() => svgRef.current && void downloadFlakePng(svgRef.current, `${id}${highlight ? `-${highlight}` : ''}.png`)}
                 >
                   {t.download}

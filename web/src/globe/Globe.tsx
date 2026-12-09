@@ -271,10 +271,18 @@ export default function Globe(props: GlobeProps) {
       return
     }
     const acc = cumulativeKm(route.stops)
+    const el = santa.getElement()
     const tick = () => {
       const f = santaProgress(departureAt, Date.now() + clockOffsetMs, tripMs)
       const atPole = f <= 0 || f >= 1
-      santa.setLngLat(atPole ? POLE : pointAlong(route.stops, f, acc)).setOffset(atPole ? [26, -14] : [0, 0])
+      const pos = atPole ? POLE : pointAlong(route.stops, f, acc)
+      santa.setLngLat(pos).setOffset(atPole ? [26, -14] : [0, 0])
+      // saně míří po směru jízdy: porovnej polohu za chvíli na obrazovce
+      const map = mapRef.current
+      if (map && !atPole) {
+        const ahead = pointAlong(route.stops, Math.min(1, f + 0.002), acc)
+        el.classList.toggle('flip', map.project(ahead).x < map.project(pos).x)
+      }
     }
     tick()
     const t = window.setInterval(tick, 1000)

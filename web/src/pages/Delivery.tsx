@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { getDelivery, getMission } from '../api'
 import Countdown from '../components/Countdown'
 import Header from '../components/Header'
+import Snow from '../components/Snow'
 import { ErrorBox, Loading } from '../components/Status'
 import { downloadFlakePng } from '../flake/download'
 import FlakeSvg from '../flake/FlakeSvg'
@@ -94,6 +95,7 @@ export default function Delivery() {
   if (stage === 'before') {
     return (
       <>
+        <Snow />
         <Header />
         <main className="page delivery delivery-before">
           <h1>{t.deliveryBefore(d.participant.name)}</h1>
@@ -113,6 +115,7 @@ export default function Delivery() {
   const url = `${location.origin}/f/${d.edition.flakeId}`
   return (
     <>
+      <Snow />
       <Header />
       <main className="page delivery delivery-arrived">
         <p className="edition-badge">{t.christmasEdition}</p>

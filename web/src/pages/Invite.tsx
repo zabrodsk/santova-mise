@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { getFlake, getInvite } from '../api'
 import { CopyField } from '../components/CopyButton'
 import Header from '../components/Header'
+import Snow from '../components/Snow'
 import { ErrorBox, Loading } from '../components/Status'
 import FlakeSvg from '../flake/FlakeSvg'
 import { AGENTS, t } from '../i18n'
@@ -26,6 +27,7 @@ export default function Invite() {
 
   return (
     <>
+      <Snow />
       {/* Pro boty, které stáhnou HTML: musí být úplně nahoře a jako prostý text. */}
       <p className="agent-line">{t.agentLine(`${link}?format=md`)}</p>
       <Header />

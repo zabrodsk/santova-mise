@@ -76,3 +76,18 @@ export function hitTest(flake: Flake, x: number, y: number, tolerance: number): 
   }
   return best
 }
+
+/** Všech 12 kopií segmentů jako [x1, y1, x2, y2, w, kind, kopie] (pro 3D náhled). */
+export function symmetricSegments(segs: Seg[]): [number, number, number, number, number, number, number][] {
+  const out: [number, number, number, number, number, number, number][] = []
+  for (const [x1, y1, x2, y2, w, kind] of segs) {
+    for (let k = 0; k < 6; k++) {
+      const c = COS[k], s = SIN[k]
+      for (const m of [1, -1]) {
+        const ay = y1 * m, by = y2 * m
+        out.push([x1 * c - ay * s, x1 * s + ay * c, x2 * c - by * s, x2 * s + by * c, w, kind, k * 2 + (m === 1 ? 0 : 1)])
+      }
+    }
+  }
+  return out
+}
