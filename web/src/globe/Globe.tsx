@@ -27,6 +27,16 @@ const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
 const ENTER_ZOOM = 9.2
 /** kamera se při přiblížení sklání do 3D: od tohoto zoomu začíná, na druhém je skloněná naplno */
 const TILT_FROM = 2, TILT_FULL = 6
+/**
+ * Náklon kamery: na sledování Santy už od startu šikmo (ne shora), s přiblížením se sklání až k TILT_MAX.
+ * Glóbus v hero (embedded) je vystřižený do kruhu: zdálky zůstává čelně, nakloní se až přiblížením.
+ */
+const TILT_START = 45, TILT_MAX = 58
+function tiltFor(z: number, flat = false) {
+  const k = Math.min(1, Math.max(0, (z - TILT_FROM) / (TILT_FULL - TILT_FROM)))
+  const base = flat ? 0 : TILT_START
+  return base + k * k * (3 - 2 * k) * (TILT_MAX - base)
+}
 /** větší 3D model už popisek vedle sebe nepotřebuje */
 const LABEL_MAX_PX = 340
 /** Mapbox nevykreslí GeoJSON severněji než ~85,05°. Polární čepičku trasy kreslíme sami. */
@@ -142,10 +152,13 @@ function fitView<T extends { zoom: number }>(view: T, el: HTMLElement, fit?: num
   return { ...view, zoom: Math.max(0.5, Math.log2((Math.PI * fit * side) / 512)) }
 }
 
-function initialView(width: number, focus?: LngLat | null) {
+function initialView(width: number, focus?: LngLat | null, tilted = false) {
   if (focus) return { center: focus, zoom: width < 500 ? 1.9 : 2.4 }
-  // Evropa a severní pól musí být vidět i na telefonu.
-  return { center: [12, 60] as [number, number], zoom: width < 500 ? 0.85 : width < 1000 ? 1.25 : 1.6 }
+  const zoom = width < 500 ? 0.85 : width < 1000 ? 1.25 : 1.6
+  // Evropa a severní pól musí být vidět i na telefonu. Šikmá kamera se dívá přes střed k severu, proto střed
+  // leží výš (Laponsko) a je o kousek blíž: Evropa je uprostřed a okraj glóbu tvoří obzor.
+  if (tilted) return { center: [18, 72] as [number, number], zoom: zoom + 0.5 }
+  return { center: [12, 60] as [number, number], zoom }
 }
 
 const isMine = (id: string | null | undefined) => ['==', ['get', 'id'], id ?? '']
@@ -225,7 +238,7 @@ export default function Globe(props: GlobeProps) {
     if (!TOKEN || !box.current) return
     mapboxgl.accessToken = TOKEN
     const width = box.current.clientWidth
-    const view = fitView(initialView(width, latest.current.focus), box.current, latest.current.fit)
+    const view = fitView(initialView(width, latest.current.focus, !latest.current.embedded), box.current, latest.current.fit)
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const compact = () => (box.current?.clientWidth ?? 1000) < 600
     const map = new mapboxgl.Map({
@@ -234,6 +247,7 @@ export default function Globe(props: GlobeProps) {
       projection: 'globe',
       center: view.center,
       zoom: view.zoom,
+      pitch: tiltFor(view.zoom, latest.current.embedded === true),
       maxZoom: MAX_ZOOM,
       minZoom: 0.5,
       maxPitch: 85,
@@ -553,10 +567,6 @@ export default function Globe(props: GlobeProps) {
 
     // Přiblížením se glóbus sám nakloní do 3D a natočí k severu: dílna a vesnička mají vchody k jihu,
     // takže jsou vidět zepředu. Kdo si náklon nastaví sám (pravé tažení), tomu ho necháme až do oddálení.
-    const tiltFor = (z: number) => {
-      const k = Math.min(1, Math.max(0, (z - TILT_FROM) / (TILT_FULL - TILT_FROM)))
-      return k * k * (3 - 2 * k) * 58
-    }
     let ownTilt = false
     map.on('pitchstart', (e) => {
       if (e.originalEvent) ownTilt = true
@@ -569,7 +579,7 @@ export default function Globe(props: GlobeProps) {
       if (z <= TILT_FROM) ownTilt = false
       if (ownTilt) return
       const pitch = map.getPitch()
-      const step = Math.max(-4, Math.min(4, tiltFor(z) - pitch))
+      const step = Math.max(-4, Math.min(4, tiltFor(z, latest.current.embedded === true) - pitch))
       if (Math.abs(step) < 0.05) return
       map.transform.pitch = pitch + step
       map.fire('pitch')
@@ -578,7 +588,7 @@ export default function Globe(props: GlobeProps) {
       if (!e.originalEvent || modeRef.current !== 'free') return
       const z = map.getZoom()
       if (ownTilt) return
-      const pitch = tiltFor(z)
+      const pitch = tiltFor(z, latest.current.embedded === true)
       const b = map.getBearing()
       const bearing = Math.abs(b) < 35 ? 0 : b
       if (Math.abs(map.getPitch() - pitch) < 1 && bearing === b) return
@@ -730,8 +740,8 @@ export default function Globe(props: GlobeProps) {
     setInside(null)
     const map = mapRef.current
     if (!map) return
-    const v = fitView(initialView(map.getContainer().clientWidth, latest.current.focus), map.getContainer(), latest.current.fit)
-    map.flyTo({ ...v, pitch: 0, bearing: 0, duration: 2400, essential: true })
+    const v = fitView(initialView(map.getContainer().clientWidth, latest.current.focus, !latest.current.embedded), map.getContainer(), latest.current.fit)
+    map.flyTo({ ...v, pitch: tiltFor(v.zoom, latest.current.embedded === true), bearing: 0, duration: 2400, essential: true })
   }, [])
   const flakeSegs = useMemo<Seg[] | null>(() => props.elvesFlake?.branches.flatMap((b) => b.segs) ?? null, [props.elvesFlake])
 
