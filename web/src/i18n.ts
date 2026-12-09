@@ -6,6 +6,7 @@ export const t = {
   followSanta: 'Follow Santa',
   rideAboard: 'Ride aboard',
   cameraControls: 'Globe camera',
+  navHint: 'Drag or two-finger swipe to move · scroll or pinch to zoom · right-drag to tilt · W A S D to fly',
   followHint: 'Drag to circle around Santa · scroll to zoom · Esc to stop',
   followHintTouch: 'Drag to circle around Santa · pinch to zoom',
   rideHint: "You're in Santa's seat · drag to look around · Esc to land",
@@ -22,6 +23,6 @@ export const t = {
   workshopHint: 'Drag to look around. The elves are wrapping gifts.',
   backToGlobe: 'Back to the globe',
   missionTitle: "Santa's Mission",
-  missionStats: (bots: number, branches: number, stops: number) => `${bots} bots · ${branches} branches · ${stops} stops`,
+  missionStats: (bots: number, branches: number, stops: number) => `${bots}\u00a0bots · ${branches}\u00a0branches · ${stops}\u00a0stops`,
   error: (msg: string) => `Error: ${msg}`,
 }

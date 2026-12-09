@@ -5,6 +5,7 @@ import { t } from '../i18n'
 import type { Flake, Phase, Route, Seg } from '../types'
 import { addCityLights, addFlakeImages, addRelief, applySky } from './basemap'
 import { VILLAGE, VILLAGE_ID, WORKSHOP, makePlan, readClock, readScrub, type FlightState } from './flight'
+import { installDesktopNav } from './desktop'
 import { CameraFollow, MAX_ZOOM, type FollowMode } from './follow'
 import { densifyRoute, distanceKm, type LngLat } from './geo'
 import type { SleighInputs, SleighLayer } from './sleigh/layer'
@@ -17,6 +18,17 @@ const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
 /** Mapbox nevykreslí GeoJSON severněji než ~85,05°. Polární čepičku trasy kreslíme sami. */
 const MAPBOX_MAX_LAT = 85
 const SCRUB_ALLOWED = import.meta.env.DEV || import.meta.env.VITE_MOCK === '1'
+const NAV_HINT_KEY = 'santa.navHintSeen'
+
+/** Nápověda k ovládání na počítači, dokud ji člověk jednou nepoužije. */
+function navHintWanted(): boolean {
+  if (typeof window === 'undefined' || window.matchMedia('(pointer: coarse)').matches) return false
+  try {
+    return !localStorage.getItem(NAV_HINT_KEY)
+  } catch {
+    return true
+  }
+}
 
 /** Úseky zahuštěné trasy, které leží za hranicí Mapboxu (včetně bodu těsně pod ní pro napojení). */
 function polarRuns(line: LngLat[]): LngLat[][] {
@@ -121,6 +133,7 @@ export default function Globe(props: GlobeProps) {
   const drawPolarRef = useRef<() => void>(() => {})
   const followRef = useRef<CameraFollow | null>(null)
   const [mode, setMode] = useState<FollowMode>('free')
+  const [navHint, setNavHint] = useState(navHintWanted)
   const modeRef = useRef<FollowMode>('free')
 
   const scrub = useMemo(() => (SCRUB_ALLOWED || demo ? readScrub() : null), [demo])
@@ -378,6 +391,27 @@ export default function Globe(props: GlobeProps) {
       if (Math.hypot(p.x - c.clientWidth / 2, p.y - c.clientHeight / 2) < 0.4 * Math.min(c.clientWidth, c.clientHeight)) enterRef.current()
     })
 
+    // první skutečné ovládání mapy schová nápovědu a už ji neukáže
+    let hintDone = !navHintWanted()
+    const used = () => {
+      if (hintDone) return
+      hintDone = true
+      setNavHint(false)
+      try {
+        localStorage.setItem(NAV_HINT_KEY, '1')
+      } catch {
+        /* soukromé okno */
+      }
+    }
+    const onUserGesture = (e: { originalEvent?: Event }) => {
+      if (e.originalEvent && modeRef.current === 'free') used()
+    }
+    map.on('dragstart', onUserGesture)
+    map.on('rotatestart', onUserGesture)
+    map.on('pitchstart', onUserGesture)
+    map.on('zoomstart', onUserGesture)
+    const stopDesktopNav = installDesktopNav(map, { free: () => modeRef.current === 'free', onUse: used })
+
     followRef.current = new CameraFollow(map, {
       state: () => layer?.sample() ?? null,
       compact,
@@ -387,6 +421,7 @@ export default function Globe(props: GlobeProps) {
 
     return () => {
       readyRef.current = false
+      stopDesktopNav()
       followRef.current?.destroy()
       followRef.current = null
       snow.stop()
@@ -506,6 +541,11 @@ export default function Globe(props: GlobeProps) {
           {t.rideAboard}
         </button>
       </div>
+      {mode === 'free' && navHint && !inWorkshop && (
+        <p className="globe-hint globe-hint--nav" role="note">
+          {t.navHint}
+        </p>
+      )}
       {mode !== 'free' && !inWorkshop && (
         <p className="globe-hint" role="status">
           {mode === 'ride' ? (touch ? t.rideHintTouch : t.rideHint) : touch ? t.followHintTouch : t.followHint}

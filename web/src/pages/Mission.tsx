@@ -36,7 +36,7 @@ export default function Mission() {
         {data && (
           <p className="muted">
             {t.missionStats(data.counts.participants, data.counts.branches, data.route.stops.length - 2)} ·{' '}
-            {Math.round(data.route.lengthKm).toLocaleString('en')} km
+            {Math.round(data.route.lengthKm).toLocaleString('en')}{'\u00a0'}km
           </p>
         )}
       </div>

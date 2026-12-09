@@ -18,9 +18,12 @@ const EARTH_CIRCUMFERENCE_M = 40075016.686
 const rad = (d: number) => (d * Math.PI) / 180
 
 /** Na obrazovce: délka spřežení (px) podle zoomu. Od zoomu 6 už se mapa zvětšuje rychleji než saně. */
-const SLEIGH_PX: [number, number][] = [[2.2, 34], [2.8, 52], [3.4, 84], [4.2, 150], [5, 210], [7, 260], [11, 300], [16, 330]]
+const SLEIGH_PX: [number, number][] = [[2.2, 34], [2.8, 48], [3.4, 62], [4.2, 78], [5, 88], [8, 96], [12, 104], [16, 112]]
 /** Na obrazovce: šířka ikony místa (px); 3D diorama je 1,5× širší (sněhová podstava). */
-const PLACE_PX: [number, number][] = [[2.4, 64], [3.5, 96], [5, 140], [8, 180], [12, 230], [16, 280]]
+/** px na jednotku dioramatu (podstava má 1,5 jednotky); od zoomu ~16 přebírá skutečná velikost */
+const PLACE_PX: [number, number][] = [[9.6, 42], [12, 50], [14, 56], [16, 62]]
+/** do tohoto zoomu jsou místa ploché odznaky, pak se prolnou do 3D */
+const PLACE_3D_ZOOM: [number, number] = [9.6, 10.6]
 /** Skutečná velikost dioramat: metrů na jednotku modelu (sněhová podstava ~90 m). Uplatní se až zblízka. */
 const PLACE_M_PER_UNIT = 60
 
@@ -486,7 +489,8 @@ export class SleighLayer implements CustomLayerInterface {
     }
     root.scale.setScalar(S)
     const sleighPx = len * S * ppw
-    root.visible = visible && sleighPx > 22
+    // v dioramatu dílny patří saně k modelu, i když jsou malé
+    root.visible = visible && (sleighPx > 22 || dock > 0.5)
     this.model.santa.visible = !ride
     const flying = state.departed && state.airborne > 0
     this.model.update(inp.reducedMotion ? 0 : time, flying && !inp.reducedMotion)
@@ -506,9 +510,9 @@ export class SleighLayer implements CustomLayerInterface {
 
     // velký odznak Santy, dokud je 3D model na obrazovce malý
     const markerPx = interp([[0, 68], [2.4, 64], [3.1, 52]], zoom) * (inp.compact ? 0.85 : 1)
-    const markerA = 1 - smoothstep(40, 64, sleighPx)
+    const markerA = (1 - smoothstep(40, 64, sleighPx)) * (1 - dock)
     const ppv = pxAt(root.position)
-    this.marker.visible = visible && markerA > 0
+    this.marker.visible = visible && markerA > 0.01
     this.marker.position.copy(root.position)
     this.marker.scale.setScalar(markerPx / ppv)
     const mm = this.marker.material
@@ -590,9 +594,9 @@ export class SleighLayer implements CustomLayerInterface {
   ) {
     const compact = inp.compact ? 0.75 : 1
     const px = interp(PLACE_PX, zoom) * compact
-    const badgePx = interp([[0, 56], [2.4, 54], [3.1, 46]], zoom) * compact
-    const badgeA = ride ? 0 : interp([[2.4, 1], [3.1, 0]], zoom)
-    const show3d = ride || zoom > 2.4
+    const badgePx = interp([[0, 56], [2.4, 52], [6, 48], [10, 46]], zoom) * compact
+    const badgeA = ride ? 0 : interp([[PLACE_3D_ZOOM[0], 1], [PLACE_3D_ZOOM[1], 0]], zoom)
+    const show3d = ride || zoom > PLACE_3D_ZOOM[0]
     const t = inp.reducedMotion ? 0 : time
     const vg = sp.at(VILLAGE, 0), wg = sp.at(WORKSHOP, 0)
     // rozestup do stran: polovina chybějící vodorovné vzdálenosti na obrazovce. Odznaky nechají mezi sebou
