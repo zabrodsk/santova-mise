@@ -1,15 +1,38 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { getFlake } from '../api'
+import Header from '../components/Header'
+import Snow from '../components/Snow'
+import { ToastStack, useToasts } from '../components/Toasts'
+import { ErrorBox, Loading } from '../components/Status'
+import { downloadFlakePng } from '../flake/download'
 import FlakeSvg from '../flake/FlakeSvg'
+import { t } from '../i18n'
+import { useEvents } from '../live'
 import { useData } from '../useData'
+
+// three.js se načte jen po přepnutí na 3D
+const Flake3D = lazy(() => import('../flake/Flake3D'))
 
 export default function Flake() {
   const { id = '' } = useParams()
   const { hash } = useLocation()
   const navigate = useNavigate()
-  const { data, error } = useData(() => getFlake(id), id)
+  const { data, error, reload } = useData(() => getFlake(id), id)
   const [highlight, setHighlight] = useState<string | null>(null)
+  const [growId, setGrowId] = useState<string | null>(null)
+  const [view3d, setView3d] = useState(() => new URLSearchParams(location.search).get('view') === '3d')
+  const { toasts, push } = useToasts()
+
+  useEvents((events) => {
+    const mine = events.filter((e) => e.type === 'branch_added' && e.flakeId === id)
+    if (!mine.length) return
+    reload()
+    const last = mine[mine.length - 1]
+    setGrowId(last.branchId ?? null)
+    mine.forEach((e) => push(t.toastBranch(e.name ?? t.someone)))
+  })
+  const svgRef = useRef<SVGSVGElement>(null)
 
   // #b_<id> zvýrazní větev
   useEffect(() => {
@@ -17,22 +40,93 @@ export default function Flake() {
     setHighlight(h.startsWith('b_') ? h : null)
   }, [hash])
 
+  const select = (branchId: string | null) => navigate({ hash: branchId ?? '' }, { replace: true })
+  const authored = data?.branches.filter((b) => b.author) ?? []
+  // Elfí vesnička má jméno z i18n (server posílá anglické „Elf Village“)
+  const owner = id === 'f_elves' ? t.elvesVillage : (data?.owner?.name ?? '')
+  const shareUrl = `${location.origin}/f/${id}${highlight ? `#${highlight}` : ''}`
+
   return (
-    <main className="page">
-      <h1>Snowflake</h1>
-      {error && <p className="muted">Error: {error}</p>}
-      {data && (
-        <>
-          <p className="muted">
-            {data.owner?.name ?? "Elves' village"} · {data.branches.filter((b) => b.author).length} branches · version {data.version}
-          </p>
-          <FlakeSvg
-            flake={data}
-            highlightId={highlight}
-            onSelect={(b) => b && navigate({ hash: b.id }, { replace: true })}
-          />
-        </>
-      )}
-    </main>
+    <>
+      <Snow />
+      <Header />
+      <main className="wrap">
+        {error && <ErrorBox error={error} notFound={t.flakeNotFound} />}
+        {!data && !error && <Loading />}
+        {data && (
+          <div className="flake-page">
+            <section>
+              <div className="view-toggle" role="group">
+                <button type="button" className="btn btn--secondary btn--small" aria-pressed={!view3d} onClick={() => setView3d(false)}>
+                  2D
+                </button>
+                <button type="button" className="btn btn--secondary btn--small" aria-pressed={view3d} onClick={() => setView3d(true)}>
+                  3D
+                </button>
+              </div>
+              {view3d ? (
+                <Suspense fallback={<div className="flake" />}>
+                  <Flake3D flake={data} highlightId={highlight} />
+                </Suspense>
+              ) : (
+                <FlakeSvg ref={svgRef} flake={data} highlightId={highlight} growId={growId} onSelect={(b) => select(b?.id ?? null)} title={t.flakeOf(owner)} />
+              )}
+              <p className="flake-caption">{t.contributions(authored.length)}</p>
+            </section>
+            <aside>
+              <div>
+                <h1 className="t-h1">{owner}</h1>
+                <p className="flake-page__meta">
+                  <span>{t.builtBy(authored.length)}</span>
+                  <span>{t.version(data.version)}</span>
+                </p>
+              </div>
+              <div>
+                <h2 className="t-h2">{t.authors}</h2>
+                {authored.length === 0 ? (
+                  <p className="empty">{t.noBranches}</p>
+                ) : (
+                  <ul className="authors" role="listbox" aria-label={t.authors}>
+                    {authored.map((b) => (
+                      <li key={b.id}>
+                        <button
+                          type="button"
+                          role="option"
+                          className="author"
+                          aria-selected={b.id === highlight}
+                          onClick={() => select(b.id === highlight ? null : b.id)}
+                        >
+                          <span className="author__name">{b.author!.name}</span>
+                          <span className="author__meta">{b.author!.xHandle ? `@${b.author!.xHandle}` : ''}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="actions--stack">
+                <button
+                  type="button"
+                  className="btn btn--primary btn--block"
+                  disabled={view3d}
+                  onClick={() => svgRef.current && void downloadFlakePng(svgRef.current, `${id}${highlight ? `-${highlight}` : ''}.png`)}
+                >
+                  {t.download}
+                </button>
+                <a
+                  className="btn btn--secondary btn--block"
+                  target="_blank"
+                  rel="noreferrer"
+                  href={`https://x.com/intent/post?text=${encodeURIComponent(t.shareText(owner, authored.length))}&url=${encodeURIComponent(shareUrl)}`}
+                >
+                  {t.shareX}
+                </a>
+              </div>
+            </aside>
+          </div>
+        )}
+      </main>
+      <ToastStack toasts={toasts} />
+    </>
   )
 }

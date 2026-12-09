@@ -1,0 +1,132 @@
+/* Santova mise · komponenty „Červená stuha". Závisí jen na tokens.css. Obyčejné CSS, bez Tailwindu. */
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--c-bg); color: var(--c-text);
+  font: 400 var(--fs-body)/var(--lh-body) var(--font-text);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--t-phase) var(--ease-in-out), color var(--t-phase) var(--ease-in-out);
+}
+:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+
+/* Typografie */
+.t-hero, .t-h1, .t-h2 { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--tracking-display); margin: 0; }
+.t-hero { font-size: var(--fs-hero); line-height: var(--lh-tight); }
+.t-h1 { font-size: var(--fs-h1); line-height: var(--lh-head); }
+.t-h2 { font-size: var(--fs-h2); line-height: var(--lh-head); }
+.t-lead { font-size: var(--fs-body); color: var(--c-text-muted); max-width: 34em; }
+.t-small { font-size: var(--fs-small); color: var(--c-text-muted); }
+.t-num { font-variant-numeric: var(--num); }
+
+/* Řádek pro AI agenty: prostý text úplně nahoře, nenápadný, ale čitelný (#5E6570 = 5,9:1) */
+.agent-line { font-size: var(--fs-agent); line-height: 1.4; color: var(--c-text-muted); padding: var(--s-2) 0; border-bottom: 1px solid var(--c-line); overflow-wrap: anywhere; }
+.agent-line a { color: inherit; }
+
+/* Hlavička */
+.header { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-4) 0; border-bottom: 1px solid var(--c-line); }
+.header__logo { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--c-text); text-decoration: none; font-family: var(--font-display); font-size: 1.375rem; }
+.header__logo img { width: 28px; height: 28px; }
+.header__nav { display: flex; gap: var(--s-2); }
+
+/* Tlačítka: primární = červená stuha, sekundární = obrys, tiché = text */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: 44px; padding: 0 var(--s-5); border-radius: var(--r-sm); border: 1px solid transparent;
+  font: 600 var(--fs-ui)/1 var(--font-text); text-decoration: none; cursor: pointer;
+  transition: background-color var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
+}
+.btn:active { transform: translateY(1px); }
+.btn--primary { background: var(--c-ribbon); color: var(--c-on-ribbon); }
+.btn--primary:hover { background: var(--c-ribbon-hover); }
+.btn--secondary { background: transparent; color: var(--c-text); border-color: var(--c-ribbon); }
+.btn--secondary:hover { background: var(--c-ribbon-soft); }
+.btn--secondary[aria-pressed="true"] { background: var(--c-ribbon); color: var(--c-on-ribbon); }
+.btn--quiet { background: transparent; color: var(--c-text); }
+.btn--quiet:hover { background: var(--c-surface-2); }
+.btn--block { width: 100%; min-height: 52px; font-size: 1rem; }
+
+/* Kopírovací pole */
+.copy { display: flex; align-items: stretch; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-surface-2); overflow: hidden; }
+.copy__value { flex: 1; min-width: 0; padding: 0 var(--s-4); display: flex; align-items: center; font-size: var(--fs-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.copy .btn { border-radius: 0; min-width: 120px; }
+.copy .btn[data-copied="true"] { background: var(--c-ink); }
+:root[data-phase="night"] .copy .btn[data-copied="true"] { background: var(--c-surface); color: var(--c-text); }
+
+/* Počítadla: tichý řádek, žádné dlaždice */
+.stats { display: flex; flex-wrap: wrap; gap: var(--s-2) 0; margin: 0; padding: 0; list-style: none; }
+.stats li { padding: 0 var(--s-5); border-left: 1px solid var(--c-line); }
+.stats li:first-child { padding-left: 0; border-left: 0; }
+.stats b { font: 600 1.25rem/1 var(--font-text); font-variant-numeric: var(--num); }
+.stats span { color: var(--c-text-muted); }
+
+/* Odpočet */
+.countdown { display: flex; align-items: baseline; gap: var(--s-4); }
+.countdown__big { font-family: var(--font-display); font-size: var(--fs-count); line-height: 1; font-variant-numeric: var(--num); }
+.countdown__when { color: var(--c-text-muted); border-left: 1px solid var(--c-line); padding-left: var(--s-4); }
+.countdown--full { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: var(--s-5); }
+.countdown--full div { display: grid; }
+.countdown--full b { font: 400 var(--fs-h1)/1 var(--font-display); font-variant-numeric: var(--num); }
+.countdown--full span { font-size: var(--fs-small); color: var(--c-text-muted); }
+
+/* Kroky 1-2-3 */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); counter-reset: step; }
+.steps li { counter-increment: step; display: flex; align-items: center; gap: var(--s-4); padding: var(--s-3) var(--s-4); background: var(--c-surface-2); border-radius: var(--r-sm); }
+.steps li::before { content: counter(step); font-weight: 600; font-variant-numeric: var(--num); width: 1.5em; padding-right: var(--s-3); border-right: 1px solid var(--c-line); }
+
+/* Štítky agentů: prostý text, žádná cizí loga */
+.agents { margin: 0; color: var(--c-text); font-size: var(--fs-ui); text-align: center; }
+.agents span + span::before { content: " · "; color: var(--c-silver); }
+.agents small { display: block; color: var(--c-text-muted); font-size: var(--fs-small); }
+
+/* Toast */
+.toast {
+  position: fixed; right: var(--page-pad); bottom: var(--s-5); z-index: var(--z-toast);
+  display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4);
+  background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: var(--shadow-2);
+  font-size: var(--fs-ui); animation: toast-in var(--t-slow) var(--ease-out) both;
+}
+.toast::before { content: ""; width: 4px; align-self: stretch; border-radius: 2px; background: var(--c-ribbon); }
+.toast[data-leaving] { animation: toast-out var(--t-base) ease-in both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+
+/* Tooltip na větvi */
+.tip {
+  position: absolute; z-index: var(--z-tooltip); transform: translate(-50%, calc(-100% - 10px)); pointer-events: none; white-space: nowrap;
+  padding: var(--s-1) var(--s-3); border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text);
+  border: 1px solid var(--c-ribbon); font-size: var(--fs-small); font-weight: 600; box-shadow: var(--shadow-1);
+}
+.tip::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; background: inherit; border: inherit; border-width: 0 1px 1px 0; transform: translateX(-50%) rotate(45deg); }
+
+/* Autoři větví */
+.authors { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--c-line); }
+.author { display: grid; grid-template-columns: 1fr auto; gap: var(--s-1) var(--s-3); padding: var(--s-3) var(--s-2); border-bottom: 1px solid var(--c-line); cursor: pointer; }
+.author__name { font-weight: 600; }
+.author__meta { color: var(--c-text-muted); font-size: var(--fs-small); }
+.author[aria-selected="true"] { background: var(--c-ribbon-soft); box-shadow: inset 3px 0 0 var(--c-ribbon); }
+.author[aria-selected="true"] .author__name { color: var(--c-ribbon); }
+
+/* Panel přes glóbus */
+.panel { background: color-mix(in srgb, var(--c-surface) 92%, transparent); border: 1px solid var(--c-line); border-radius: var(--r-lg); box-shadow: var(--shadow-1); padding: var(--s-5); backdrop-filter: blur(6px); }
+
+/* Vločka: barvy tahů z tokenů; server dodá geometrii */
+.flake { aspect-ratio: 1; width: 100%; max-width: 560px; margin-inline: auto; }
+.flake path { stroke: var(--c-flake); }
+.flake .is-mine path, .flake path.is-mine { stroke: var(--c-flake-mine); }
+.flake--grow .is-new path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: branch-grow var(--t-branch-grow) var(--ease-out) forwards; }
+@keyframes branch-grow { to { stroke-dashoffset: 0; } }
+.flake--loading { animation: flake-breathe 1.8s var(--ease-in-out) infinite; }
+@keyframes flake-breathe { 50% { opacity: .45; transform: scale(.97); } }
+
+/* Mašle na doručeném dárku: dopadne a „zavaže se" */
+.gift { position: relative; }
+.gift__bow { position: absolute; left: 50%; top: 4%; width: 26%; transform: translate(-50%, 0); transform-origin: 50% 40%; animation: bow-tie 900ms var(--ease-out) 300ms both; }
+@keyframes bow-tie { from { opacity: 0; transform: translate(-50%, -40%) scale(.6) rotate(-12deg); } 70% { transform: translate(-50%, 0) scale(1.06) rotate(2deg); } }
+
+/* Nová zastávka na mapě */
+.stop-pulse { animation: stop-pulse var(--t-stop-pulse) var(--ease-out) 2; }
+@keyframes stop-pulse { 0% { box-shadow: 0 0 0 0 rgb(189 24 52 / .45); } 100% { box-shadow: 0 0 0 18px rgb(189 24 52 / 0); } }
+
+/* Prázdný stav, chyba */
+.empty { text-align: center; color: var(--c-text-muted); padding: var(--s-7) var(--s-4); }
+.demo-badge { display: inline-block; padding: var(--s-1) var(--s-3); border: 2px solid var(--c-ribbon); color: var(--c-ribbon); font: 700 var(--fs-small)/1.2 var(--font-text); letter-spacing: .12em; border-radius: var(--r-sm); }

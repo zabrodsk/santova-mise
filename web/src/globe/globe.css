@@ -1,49 +1,14 @@
-:root {
-  --bg: #060b1a;
-  --bg-2: #0d1630;
-  --text: #e8f1ff;
-  --muted: #8ea3c4;
-  --ice: #a9d6ff;
-  --gold: #ffcf5a;
-  color-scheme: dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
-  color: var(--text);
-  background: var(--bg);
-}
-
-* { box-sizing: border-box; }
-html, body, #root { margin: 0; min-height: 100%; }
-body { background: radial-gradient(ellipse at top, var(--bg-2), var(--bg) 70%) fixed; }
-a { color: var(--ice); }
-
-.page { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
-.page h1 { margin: 0 0 8px; font-size: 1.8rem; }
-.muted { color: var(--muted); }
-
-/* Vločka */
-.flake { position: relative; width: 100%; max-width: 640px; aspect-ratio: 1; margin: 0 auto; touch-action: manipulation; }
-.flake svg { width: 100%; height: 100%; display: block; }
-.flake-highlight { filter: drop-shadow(0 0 6px rgba(255, 207, 90, 0.55)); }
-.flake-grow path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: flake-grow 600ms ease-out forwards; }
-@keyframes flake-grow { to { stroke-dashoffset: 0; } }
-.flake-tip {
-  position: absolute; transform: translate(-50%, calc(-100% - 12px)); pointer-events: none; white-space: nowrap;
-  background: rgba(13, 22, 48, 0.92); border: 1px solid rgba(169, 214, 255, 0.35); border-radius: 8px;
-  padding: 4px 10px; font-size: 0.9rem;
-}
-
-/* Glóbus, mise, doručení a dílna: vizuál „Červená stuha“. Barvy jsou proměnné --sky-*,
+/* Glóbus, celostránkový tracker (/track) a dílna/vesnička: vizuál „Červená stuha“. Barvy jsou proměnné --sky-*,
    které Globe nastavuje z theme.ts (SKY.day / SKY.night); fallbacky níže jsou denní sada. */
-.mission, .delivery, .workshop {
-  --serif: 'Fraunces', Georgia, serif;
-  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+.track, .workshop {
+  --serif: var(--font-display, Georgia, serif);
+  font-family: var(--font-text, Inter, system-ui, sans-serif);
   font-variant-numeric: tabular-nums;
   color: var(--sky-text, #23262B);
   background: var(--sky-bg, #FFFFFF);
   transition: background-color 1.8s ease, color 1.8s ease;
 }
-.mission .muted, .delivery .muted, .workshop .muted { color: var(--sky-muted, #5F6670); }
+.track .muted, .workshop .muted { color: var(--sky-muted, #5F6670); }
 .globe { position: absolute; inset: 0; background: var(--sky-bg, #FFFFFF); transition: background-color 1.8s ease; }
 .globe-placeholder { display: grid; place-items: center; align-content: center; gap: 16px; text-align: center; padding: 16px; }
 .globe-placeholder-orb {
@@ -70,16 +35,18 @@ a { color: var(--ice); }
 .globe-elves:focus-visible { outline: 2px solid var(--sky-accent, #BD1834); outline-offset: 4px; border-radius: 8px; }
 .mapboxgl-ctrl-attrib { opacity: 0.6; }
 
-.mission { position: fixed; inset: 0; overflow: hidden; }
-.mission-panel, .delivery-panel, .workshop-head {
+.track { position: fixed; inset: 0; overflow: hidden; z-index: 1; }
+.track-panel, .workshop-head {
   position: absolute; left: 16px; right: 16px; top: 16px; max-width: 420px; z-index: 2;
   padding: 14px 18px; border-radius: 14px;
   background: var(--sky-surface, rgba(255, 255, 255, 0.9)); border: 1px solid var(--sky-rule, #DCE0E5);
   box-shadow: 0 8px 28px rgba(35, 38, 43, 0.08); backdrop-filter: blur(10px);
   transition: background-color 1.8s ease, border-color 1.8s ease;
 }
-.mission-panel h1, .delivery-panel h1, .workshop-head h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 1.6rem; line-height: 1.15; letter-spacing: -0.01em; font-variation-settings: 'opsz' 72; }
-.mission-panel p, .delivery-panel p, .workshop-head p { margin: 6px 0 0; font-size: 0.95rem; }
+.track-back { display: inline-block; margin-bottom: 6px; font-size: 0.8rem; color: var(--sky-muted, #5F6670); text-decoration: none; }
+.track-back:hover { color: var(--sky-text, #23262B); }
+.track-panel h1, .workshop-head h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 1.6rem; line-height: 1.15; letter-spacing: -0.01em; }
+.track-panel p, .workshop-head p { margin: 6px 0 0; font-size: 0.95rem; }
 .tracker { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--sky-rule, #DCE0E5); }
 .tracker-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sky-muted, #5F6670); }
 .tracker-count { font-family: var(--serif); font-size: 1.5rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -157,9 +124,9 @@ a { color: var(--ice); }
   .globe-controls { left: 16px; right: 16px; transform: none; gap: 10px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   .globe-controls .globe-btn { flex: 1 1 0; min-width: 0; min-height: 50px; padding: 10px 12px; font-size: 0.95rem; border-radius: 14px; }
   .globe-demo { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
-  .mission-panel { padding: 12px 14px; }
-  .mission-panel h1 { font-size: 1.3rem; }
-  .mission-panel > p.muted { font-size: 0.8rem; margin-top: 2px; }
+  .track-panel { padding: 12px 14px; }
+  .track-panel h1 { font-size: 1.3rem; }
+  .track-panel > p.muted { font-size: 0.8rem; margin-top: 2px; }
   .tracker { margin-top: 10px; padding-top: 10px; }
   .tracker-next { margin-top: 8px; }
   .tracker-num { font-size: 1.35rem; }
@@ -167,14 +134,6 @@ a { color: var(--ice); }
   .tracker-last { display: none; }
   .globe-hint { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 32px); }
 }
-
-/* Doručení */
-.delivery { position: fixed; inset: 0; overflow: hidden; }
-.delivery-panel p { font-variant-numeric: tabular-nums; }
-.delivery-panel.is-delivered { border-color: var(--sky-accent, #BD1834); }
-.delivery-panel.is-delivered h1 { color: var(--sky-accent, #BD1834); }
-[data-sky='night'] .delivery-panel.is-delivered { box-shadow: var(--sky-glow); }
-[data-sky='night'] .delivery-panel.is-delivered h1 { color: #FF6B7E; }
 
 /* Santova dílna */
 .workshop { position: fixed; inset: 0; z-index: 20; animation: workshop-in 900ms ease-out both; }
@@ -186,3 +145,5 @@ a { color: var(--ice); }
 .workshop-canvas:active { cursor: grabbing; }
 .workshop-head { pointer-events: none; }
 .workshop-exit { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+/* na stránce mise je vpravo nahoře odkaz na vločku: ovládání mapy pod něj */
+.globe-box .mapboxgl-ctrl-top-right { top: 40px; }

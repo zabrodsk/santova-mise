@@ -54,12 +54,17 @@ export interface Clock {
   speed: number
 }
 
-export function readClock(phase: Phase, departureAt: string, clockOffsetMs: number, scrub: Scrub | null): Clock {
+/**
+ * @param tripMs skutečná délka celé cesty (doručení: Santa musí dorazit přesně v arrivalAt);
+ *   simulovaný čas se přepočte na standardních 24 h, rychlost hodin se podle toho změní
+ */
+export function readClock(phase: Phase, departureAt: string, clockOffsetMs: number, scrub: Scrub | null, tripMs?: number): Clock {
   if (scrub) {
     return { departed: true, simMs: scrub.t * SANTA_TRIP_MS + (performance.now() - SCRUB_T0) * scrub.speed, speed: scrub.speed }
   }
-  const simMs = Date.now() + clockOffsetMs - Date.parse(departureAt)
-  return { departed: phase === 'departed' && simMs >= 0, simMs, speed: 1 }
+  const k = tripMs && tripMs > 0 ? SANTA_TRIP_MS / tripMs : 1
+  const realMs = Date.now() + clockOffsetMs - Date.parse(departureAt)
+  return { departed: phase === 'departed' && realMs >= 0, simMs: realMs * k, speed: k }
 }
 
 export interface Pass {

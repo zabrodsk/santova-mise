@@ -13,6 +13,8 @@ import { placeName, stopNames, type StopName } from './placeName'
 import type { SleighInputs, SleighLayer } from './sleigh/layer'
 import { startSnow, type Snow } from './snow'
 import { SKY, type Sky } from './theme'
+import { usePhase } from '../phase'
+import './globe.css'
 
 const Workshop = lazy(() => import('./workshop/Workshop'))
 const Village = lazy(() => import('./village/Village'))
@@ -79,6 +81,11 @@ export interface GlobeProps {
   focus?: LngLat | null
   /** vločka Elfí vesničky: v dílně se z jejích segmentů staví vločka na podstavci */
   elvesFlake?: Flake | null
+  /** zastávka, která má bliknout (nová, z živých událostí); změna flashKey spustí bliknutí znovu */
+  flashStopId?: string | null
+  flashKey?: number
+  /** skutečná délka celé cesty (ms), aby Santa dorazil na zastávku přesně v arrivalAt; výchozí 24 h */
+  tripMs?: number
   /** stránka mise: během letu kamera rovnou sleduje Santu */
   autoFollow?: boolean
   /** stav letu pro panel trackeru (asi 2× za sekundu) */
@@ -140,7 +147,6 @@ function applyUiVars(sky: Sky) {
   const root = document.documentElement
   root.dataset.sky = sky
   // stejný přepínač jako web/design/cervena-stuha/tokens.css
-  root.dataset.phase = sky
   for (const [k, v] of Object.entries(SKY[sky].ui)) root.style.setProperty(k, v)
 }
 
@@ -153,7 +159,7 @@ function applyDelivered(map: mapboxgl.Map, ids: string[]) {
 }
 
 export default function Globe(props: GlobeProps) {
-  const { route, demo, elvesBranches, onElvesClick, highlightStopId, className } = props
+  const { route, demo, elvesBranches, onElvesClick, highlightStopId, flashStopId, flashKey = 0, className } = props
   const box = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const readyRef = useRef(false)
@@ -178,7 +184,10 @@ export default function Globe(props: GlobeProps) {
   /** jména zastávek pro popisky na mapě (jedním dávkovým dotazem) */
   const namesRef = useRef(new Map<string, StopName>())
   const loadNamesRef = useRef<() => void>(() => {})
-  const [sky, setSky] = useState<Sky>(() => skyAt(readClock(props.phase, props.departureAt, props.clockOffsetMs ?? 0, scrub).departed))
+  // den/noc drží celá stránka (phase.ts); jen demo posuvník času ?t= si noc zapne sám
+  const pagePhase = usePhase()
+  const [scrubSky, setScrubSky] = useState<Sky>('night')
+  const sky: Sky = scrub ? scrubSky : pagePhase
   const skyRef = useRef(sky)
   const appliedSkyRef = useRef<Sky | null>(null)
   const snowRef = useRef<Snow | null>(null)
@@ -223,7 +232,8 @@ export default function Globe(props: GlobeProps) {
     let villageDone = false
     let lastDone = 0
     const onFrame = (s: FlightState) => {
-      // popisky vesničky a dílny drží krok s odsunutými 3D ikonami: na mobilu pod nimi, jinak vedle
+      // popisky vesničky a dílny drží krok s odsunutými 3D ikonami: na mobilu dílna nad ikonou a vesnička pod ní
+      // (vedle sebe by se na úzké obrazovce překrývaly), jinak vedle
       const shift = Math.round(layer?.placeShiftPx ?? 0), size = Math.round(layer?.placeSizePx ?? 0)
       const below = compact()
       const belowPx = Math.round(layer?.placeBelowPx ?? 0)
@@ -234,7 +244,7 @@ export default function Globe(props: GlobeProps) {
         // dílna bývá vpravo od vesničky; když je mapa natočená obráceně, popisky se prohodí
         const flip = shift < 0
         const elvesAnchor = below ? 'top' : flip ? 'left' : 'right'
-        const shopAnchor = below ? 'top' : flip ? 'right' : 'left'
+        const shopAnchor = below ? 'bottom' : flip ? 'right' : 'left'
         if (elvesMarker.getElement().dataset.anchor !== elvesAnchor) {
           elvesMarker.remove()
           shopMarker.remove()
@@ -244,12 +254,14 @@ export default function Globe(props: GlobeProps) {
         const out = below ? 0 : (size / 2 + 6) * (flip ? -1 : 1)
         const vOut = below ? 0 : (vSize / 2 + 6) * (flip ? -1 : 1)
         elvesMarker.setOffset([-shift - vOut, below ? vBelowPx : 0])
-        shopMarker.setOffset([shift + out, below ? belowPx : 0])
+        shopMarker.setOffset([shift + out, below ? -belowPx : 0])
       }
-      const next = skyAt(s.departed)
-      if (next !== skyRef.current) {
-        skyRef.current = next
-        setSky(next)
+      if (scrub) {
+        const next = skyAt(s.departed)
+        if (next !== skyRef.current) {
+          skyRef.current = next
+          setScrubSky(next)
+        }
       }
       const passes = planRef.current.passes
       const key = `${planRef.current.route.version}:${s.deliveredCount}`
@@ -279,7 +291,7 @@ export default function Globe(props: GlobeProps) {
         if (scrub) setScrubPct(Math.round(s.f * 100))
         const p = latest.current
         if (p.onTrack) {
-          const clock = readClock(p.phase, p.departureAt, p.clockOffsetMs ?? 0, scrub)
+          const clock = readClock(p.phase, p.departureAt, p.clockOffsetMs ?? 0, scrub, p.tripMs)
           const passes = planRef.current.passes
           const n = s.deliveredCount
           const done = s.departed && s.f >= 1
@@ -302,7 +314,7 @@ export default function Globe(props: GlobeProps) {
       const p = latest.current
       return {
         plan: planRef.current,
-        clock: () => readClock(p.phase, p.departureAt, p.clockOffsetMs ?? 0, scrub),
+        clock: () => readClock(p.phase, p.departureAt, p.clockOffsetMs ?? 0, scrub, p.tripMs),
         highlightStopId: p.highlightStopId ?? null,
         mode: modeRef.current,
         seated: followRef.current?.seated ?? false,
@@ -372,6 +384,13 @@ export default function Globe(props: GlobeProps) {
           'icon-ignore-placement': true,
           'symbol-sort-key': ['case', isMine(p.highlightStopId), 1, 0] as never,
         }) as const
+      map.addLayer({
+        id: 'stops-flash',
+        type: 'circle',
+        source: 'stops',
+        filter: ['==', ['get', 'id'], ''],
+        paint: { 'circle-color': SKY.day.stop.mine, 'circle-radius': 0, 'circle-opacity': 0, 'circle-stroke-color': SKY.day.stop.mine, 'circle-stroke-width': 2, 'circle-stroke-opacity': 0, 'circle-pitch-alignment': 'map' },
+      })
       map.addLayer({ id: 'stops', type: 'symbol', source: 'stops', layout: treeLayout(false) })
       map.addLayer({ id: 'stops-delivered', type: 'symbol', source: 'stops', filter: ['in', ['get', 'id'], ['literal', []]], layout: treeLayout(true) })
       applySky(map, sk, null)
@@ -439,13 +458,13 @@ export default function Globe(props: GlobeProps) {
       if (i < 0) return
       const pass = plan.passes[i]
       const p = latest.current
-      const clock = readClock(p.phase, p.departureAt, p.clockOffsetMs ?? 0, scrub)
+      const clock = readClock(p.phase, p.departureAt, p.clockOffsetMs ?? 0, scrub, p.tripMs)
       const delivered = i < (layer?.state?.deliveredCount ?? 0)
       const status = delivered
         ? t.giftDeliveredHere
         : clock.departed
-          ? t.arrivesIn(countdown((pass.f * SANTA_TRIP_MS - clock.simMs) / clock.speed + DROP_MS))
-          : t.arrivesAt(localTime(Date.parse(p.departureAt) + pass.f * SANTA_TRIP_MS))
+          ? t.stopArrivesIn(countdown((pass.f * SANTA_TRIP_MS - clock.simMs) / clock.speed + DROP_MS))
+          : t.stopArrivesAt(localTime(Date.parse(p.departureAt) + pass.f * SANTA_TRIP_MS))
       const el = document.createElement('div')
       el.className = 'globe-pop'
       el.innerHTML = `<strong></strong><span></span>`
@@ -484,7 +503,7 @@ export default function Globe(props: GlobeProps) {
       e.stopPropagation()
       enterRef.current('village')
     })
-    const makeMarker = (el: HTMLElement, anchor: 'top' | 'left' | 'right', at: LngLat) => {
+    const makeMarker = (el: HTMLElement, anchor: 'top' | 'bottom' | 'left' | 'right', at: LngLat) => {
       el.dataset.anchor = anchor
       return new mapboxgl.Marker({ element: el, anchor }).setLngLat(at).addTo(map)
     }
@@ -500,7 +519,7 @@ export default function Globe(props: GlobeProps) {
       e.stopPropagation()
       enterRef.current('workshop')
     })
-    let shopMarker = makeMarker(shop, compact() ? 'top' : 'left', WORKSHOP)
+    let shopMarker = makeMarker(shop, compact() ? 'bottom' : 'left', WORKSHOP)
 
     // přiblížení až na doraz u dílny nebo vesničky = vstup dovnitř
     map.on('zoomend', (e) => {
@@ -575,7 +594,6 @@ export default function Globe(props: GlobeProps) {
       snowRef.current = null
       mineRef.current = null
       delete document.documentElement.dataset.sky
-      delete document.documentElement.dataset.phase
       for (const k of Object.keys(SKY.day.ui)) document.documentElement.style.removeProperty(k)
       try {
         alive = false
@@ -602,6 +620,7 @@ export default function Globe(props: GlobeProps) {
 
   // den ↔ noc: jedna výměna sady barev (mapa, 3D vrstva, sníh, panely)
   useLayoutEffect(() => {
+    skyRef.current = sky
     applyUiVars(sky)
     snowRef.current?.color(SKY[sky].snow, SKY[sky].snowDensity)
     const map = mapRef.current
@@ -652,9 +671,35 @@ export default function Globe(props: GlobeProps) {
   }, [])
   const flakeSegs = useMemo<Seg[] | null>(() => props.elvesFlake?.branches.flatMap((b) => b.segs) ?? null, [props.elvesFlake])
 
+  // bliknutí nové zastávky (živá událost): červený kruh se dvakrát rozplyne do 18 px
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !flashStopId) return
+    let raf = 0
+    const begin = performance.now()
+    const run = () => {
+      raf = requestAnimationFrame(run)
+      if (!readyRef.current || !map.getLayer('stops-flash')) return
+      const tt = (performance.now() - begin) / 1600
+      if (tt >= 2) {
+        cancelAnimationFrame(raf)
+        map.setPaintProperty('stops-flash', 'circle-opacity', 0)
+        map.setPaintProperty('stops-flash', 'circle-stroke-opacity', 0)
+        return
+      }
+      const k = tt % 1
+      map.setFilter('stops-flash', ['==', ['get', 'id'], flashStopId])
+      map.setPaintProperty('stops-flash', 'circle-radius', 3 + k * 18)
+      map.setPaintProperty('stops-flash', 'circle-opacity', 0.25 * (1 - k))
+      map.setPaintProperty('stops-flash', 'circle-stroke-opacity', 0.9 * (1 - k))
+    }
+    raf = requestAnimationFrame(run)
+    return () => cancelAnimationFrame(raf)
+  }, [flashStopId, flashKey])
+
   useEffect(() => {
     const label = elvesLabelRef.current
-    if (label) label.textContent = elvesBranches == null ? t.elvesVillage : `${t.elvesVillage} · ${elvesBranches}`
+    if (label) label.textContent = elvesBranches == null ? t.elvesVillage : `${t.elvesVillage} · ${t.branches(elvesBranches)}`
   }, [elvesBranches])
 
   if (!TOKEN) {

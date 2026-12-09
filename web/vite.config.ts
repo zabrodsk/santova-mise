@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-const target = 'http://localhost:8787'
+const target = process.env.API_TARGET ?? 'http://localhost:8787'
 
 export default defineConfig({
   plugins: [react()],

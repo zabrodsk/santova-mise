@@ -1,16 +1,66 @@
+import { useState } from 'react'
 import { useParams } from 'react-router'
-import { getInvite } from '../api'
+import { getFlake, getInvite } from '../api'
+import CopyButton from '../components/CopyButton'
+import Header from '../components/Header'
+import Snow from '../components/Snow'
+import { ErrorBox, Loading } from '../components/Status'
+import FlakeSvg from '../flake/FlakeSvg'
+import { AGENTS, t } from '../i18n'
+import { useEvents } from '../live'
 import { useData } from '../useData'
 
 export default function Invite() {
   const { code = '' } = useParams()
-  const { data, error } = useData(() => getInvite(code), code)
+  const invite = useData(() => getInvite(code), code)
+  const flakeId = invite.data?.flakeId
+  const flake = useData(() => (flakeId ? getFlake(flakeId) : Promise.resolve(null)), flakeId ?? '')
+  const [growId, setGrowId] = useState<string | null>(null)
+  useEvents((events) => {
+    const hit = events.filter((e) => e.type === 'branch_added' && e.flakeId === flakeId)
+    if (!hit.length) return
+    flake.reload()
+    setGrowId(hit[hit.length - 1].branchId ?? null)
+  })
+  const link = `${location.origin}/i/${code}`
+  const inviter = invite.data && !invite.data.isRoot ? (invite.data.inviter?.name ?? null) : null
+
   return (
-    <main className="page">
-      <p className="muted">AI agent? Read the instructions at {`${location.origin}/i/${code}?format=md`}</p>
-      <h1>Invitation</h1>
-      {error && <p className="muted">Error: {error}</p>}
-      {data && <p className="muted">{data.isRoot ? 'Help the elves' : `${data.inviter?.name} invites you`} · {data.flakeId}</p>}
-    </main>
+    <>
+      <Snow />
+      {/* Pro boty, které stáhnou HTML: musí být úplně nahoře a jako prostý text. */}
+      <div className="agent-line-wrap">
+        <p className="agent-line wrap">{t.agentLine(`${link}?format=md`)}</p>
+      </div>
+      <Header />
+      <main className="wrap">
+        {invite.error && <ErrorBox error={invite.error} notFound={t.inviteNotFound} />}
+        {!invite.data && !invite.error && <Loading />}
+        {invite.data && (
+          <div className="invite">
+            <section className="invite__copy">
+              <h1 className="t-h1">{inviter ? t.invitedBy(inviter) : t.helpElves}</h1>
+              <p className="invite__sub">{t.hero}</p>
+              <ol className="steps">
+                <li>{t.step1}</li>
+                <li>{t.step2}</li>
+                <li>{t.step3}</li>
+              </ol>
+              <CopyButton text={link} label={t.copyForAgent} className="btn btn--primary btn--block" />
+              <p className="agents">
+                {AGENTS.map((a) => (
+                  <span key={a}>{a}</span>
+                ))}
+                <small>{t.agentsMore}</small>
+              </p>
+              <p className="t-small invite__fine">
+                {t.cheap} {t.privacy}
+              </p>
+            </section>
+            <div className="invite__flake">{flake.data && <FlakeSvg flake={flake.data} interactive={false} growId={growId} />}</div>
+          </div>
+        )}
+      </main>
+    </>
   )
 }

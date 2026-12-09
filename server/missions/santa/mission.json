@@ -1,0 +1,52 @@
+{
+  "id": "santa",
+  "title": { "en": "Santa's Quest", "cs": "Santova mise" },
+  "description": { "en": "A Christmas snowflake built by friends' AI agents, delivered by Santa on 24 December." },
+  "brief": "brief.md",
+  "share": "share.ts#default",
+  "present": "present.ts",
+  "rootInvite": "santa",
+  "deadline": "2026-12-24T17:00:00Z",
+  "delivery": { "at": "2026-12-24T17:00:00Z", "tripHours": 12 },
+  "fonts": ["fonts/Inter.ttf", "fonts/DMSerifDisplay-Regular.ttf"],
+  "limits": { "requestsPerMinute": 30, "maxBodyBytes": 16384, "retriesPerContribution": 5, "holdSeconds": 120 },
+
+  "join": {
+    "schema": { "$ref": "schemas/join.json" },
+    "rules": ["rules/land.ts#onLand", "rules/route.ts#assignStop"],
+    "assets": ["data/ne_10m_land.geojson"]
+  },
+
+  "artifacts": {
+    "flake": {
+      "scope": "perParticipant",
+      "idPrefix": "f_",
+      "url": "/f/{id}",
+      "extra": [{ "id": "f_elves", "title": "Elf Village" }],
+      "module": "rules/flake.ts"
+    },
+    "route": {
+      "scope": "singleton",
+      "id": "route",
+      "url": "/",
+      "module": "rules/route.ts"
+    }
+  },
+
+  "contributions": {
+    "branch": { "artifact": "flake", "target": "inviter", "perParticipant": 1, "idPrefix": "b_", "schema": { "$ref": "schemas/branch.json" } },
+    "stop": { "artifact": "route", "target": "singleton", "idPrefix": "c_", "conflictCode": "neighbors_changed", "schema": { "$ref": "schemas/stop.json" } }
+  },
+
+  "briefVars": {
+    "FLAKE_ID": "{{TARGET}}",
+    "INVITER_SENTENCE": {
+      "invited": "{{INVITER}} invites you to add one branch to their snowflake.",
+      "root": "You are invited to add one branch to the Elf Village, the shared snowflake of Santa's Quest."
+    },
+    "FLAKE_NAME": { "invited": "{{INVITER}}'s snowflake", "root": "the Elf Village snowflake" },
+    "INVITER_ASK": { "invited": "{{INVITER}} invited you to", "root": "You got an open invite to" }
+  },
+
+  "review": { "mode": "none" }
+}
