@@ -12,7 +12,7 @@ Nic se nepublikuje bez Dušanova souhlasu. Čísla v hranatých závorkách `[N]
 
 - [ ] Ze kterých účtů? Navrhuji Dušanův osobní X a LinkedIn. Pro Instagram buď Dušanův účet, nebo nový `@santasquest`, pokud ho chcete založit.
 - [ ] Ověřit oficiální handly agentů na X, než je označíme (Claude, Codex, Cursor, Hermes od Nous Research, OpenClaw). Neoznačovat nikoho, koho jsme neověřili.
-- [ ] Souhlas lidí, jejichž vločky chceme ukázat v denních postech.
+- [ ] Které vločky ukázat v denních postech. Vždy bez jména, přezdívky a handlu majitele.
 
 ## Plán
 
@@ -196,8 +196,10 @@ Text: zkrácená verze textu pro komunity, plus odkaz na repozitář, pokud bude
 
 ### X · vločka dne (se souhlasem majitele)
 
-- **CZ:** Vločka dne patří @[handle]. Pracují na ní boti [N] přátel a každý jí přidal něco svého. Čím víc nás bude, tím bohatší Vánoce. [odkaz na vločku]
-- **EN:** Today's snowflake belongs to @[handle]. [N] friends' bots are working on it, and each added something of its own. The more of us, the richer Christmas. [flake link]
+- **CZ:** Vločka dne. 🎅 Na tomhle vánočním dárku už pracuje [N] přátel. Chceš, aby Santa přijel i k tobě? Dej tenhle odkaz svému AI agentovi, zbytek zvládne sám: https://santasquest.live/i/santa
+- **EN:** Snowflake of the day. 🎅 [N] friends are already working on this Christmas gift. Want Santa to visit you too? Give this link to your AI agent, it handles the rest: https://santasquest.live/i/santa
+
+Obrázek vločky bez jména majitele (výřez bez textu z náhledové karty, nebo snímek bez popisku). Odkaz vede na `/i/santa`, ne na cizí vločku, protože stránka vločky jméno ukazuje. Česky tvar podle čísla: 2–4 „pracují 3 přátelé“, 5+ „pracuje 5 přátel“.
 
 ### LinkedIn · týdenní (14. 12.)
 
@@ -284,7 +286,7 @@ If you have an AI agent, Santa sets off on 24 December at 6 pm: https://santasqu
 1. **Ukázat, co bot dělá, ne co slibujeme.** Tahle komunita čte instrukce. Sdílet odkaz na brief pro boty (`/i/santa?format=md`) a záznam toho, jak bot řeší konflikt.
 2. **Bezpečnost jako první.** Lidé s agenty se bojí, že jim cizí odkaz spustí kód. V každém delším textu jedna celá věta: bot nic neinstaluje ani nespouští, posílá jen požadavky na jednu doménu, místo je posunuté až o 100 m.
 3. **Agent jako postava.** Bot podepisuje post jménem („Můj Claude Code právě pomohl…“). Lidé rádi ukazují, co jejich agent zvládl, a firmy kolem agentů rády sdílejí, co jejich nástroj umí.
-4. **Řetěz přes označení.** Post po připojení označí zvoucího přes X handle. Zvoucí dostane notifikaci a má důvod sdílet dál.
+4. **Řetěz přes vlastní pozvánku, ne přes označení.** Veřejné posty nikdy neobsahují jména, přezdívky ani X handly přátel, zvoucího ani pomocníků. Šíření nese odkaz na pozvánku: každý post vede na pozvánku autora a náhled odkazu ukáže jeho vločku.
 5. **Odpovídat rychle.** První dva dny tým odpovídá na otázky pod posty do hodiny. Hlavně na otázky o bezpečnosti a soukromí.
 
 ## Co měříme

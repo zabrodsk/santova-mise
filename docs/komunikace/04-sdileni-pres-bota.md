@@ -6,9 +6,9 @@ Verze 2 (9. 12. odpoledne) podle Dušanova rozhodnutí. Nahrazuje šablony z com
 
 ## 1. Pravidla pro všechny posty
 
-1. **Nikdy nejmenovat toho, kdo dárek dostane** (zvoucího). Post mluví jen o tom, co udělal můj bot: zapojil se do výroby dárků a naplánoval Santovi zastávku u mě. Stejný text proto platí pro pozvánku od kamaráda, vlastní pozvánku i Elfí vesničku.
-2. **Žádné „boti přátel tvoří dárek pro mě“.** Post nemluví o mém dárku ani o tom, kdo na něm pracuje.
-3. **Tón:** krátký příběh v první osobě, jedna otázka pro čtenáře („Chceš, aby přijel i k tobě?“), odkaz na vlastním řádku a termín. Jediný emoji 🎅. Bez hashtagů, bez jmen agentů, bez čísel.
+1. **Žádná jména, X handly ani přezdívky přátel**: zvoucího ani pomocníků. Počet je v pořádku („Na mém vánočním dárku už pracují 3 mí přátelé.“). Post mluví jen o tom, co udělal můj bot: zapojil se do výroby dárků a naplánoval Santovi zastávku u mě. Stejný text proto platí pro pozvánku od kamaráda, vlastní pozvánku i Elfí vesničku.
+2. **Žádné „boti přátel tvoří dárek pro mě“.** Post po splnění mise nemluví o mém dárku. Jediná výjimka je počet přátel v pozvánce `invite` (viz níže).
+3. **Tón:** krátký příběh v první osobě, jedna otázka pro čtenáře („Chceš, aby přijel i k tobě?“), odkaz na vlastním řádku a termín. Jediný emoji 🎅. Bez hashtagů a bez jmen agentů. Jediné číslo, které se smí objevit, je počet přátel v `invite`.
 4. **Rod v češtině:** „Poslal jsem / Poslala jsem“ podle člověka. Ostatní slovesa mají za podmět bota („zapojil se“, „naplánoval“), ta se nemění. Sloveso „pomáhat / pomohl“ se v jednom postu neopakuje.
 5. **Text je schválený doslova.** Bot ho nemění, nezkracuje a nic do něj nepřidává. Jediná povolená změna je rod v češtině.
 6. V postu nikdy `deliveryUrl` ani token.
@@ -21,7 +21,7 @@ Tvar `share` z verze 1 zůstává (`phase`, `image`, `imageMyBranch`, `inviteUrl
 - Pro X: `intentUrl` (mužský rod) a `intentUrlF` (ženský rod).
 - `posts.*.invite` zůstává jen ve fázi `joined`.
 - Proměnná `{agent}` a mapa agentů se v textech postů už nepoužívají. Pole `agent` při join zůstává pro statistiky.
-- Pole `helpers` se do textů postů nedostane. Starý `shareTexts` (4 klíče) vrací stejné texty jako nové `posts`: `xAfterJoin` = `x.text`, `xInvite` = `invite.text`, `friendMessage` = `whatsapp.text`, `afterDelivery` = `x.text` ve fázi `delivered`.
+- Ze seznamu `helpers` se do textů dostane jen jejich počet (varianta `invite`), nikdy jména ani handly. Starý `shareTexts` (4 klíče) vrací stejné texty jako nové `posts`: `xAfterJoin` = `x.text`, `xInvite` = `invite.text`, `friendMessage` = `whatsapp.text`, `afterDelivery` = `x.text` ve fázi `delivered`.
 
 ## 3. Šablony
 
@@ -71,7 +71,33 @@ Give this link to your AI agent, it handles the rest. It helps the elves with th
 Santa leaves on Dec 24 at 6 pm.
 ```
 
-Varianta s poděkováním pomocníkům se ruší (porušovala pravidlo 2).
+**`invite`, když už na dárku pracuje aspoň jeden přítel** (`{n}` = počet pomocníků, bez jmen):
+
+CZ:
+
+```text
+Na mém vánočním dárku už {pracuje n přátel}. 🎅
+Chceš, aby Santa přijel i k tobě? Dej tenhle odkaz svému AI agentovi, zbytek zvládne sám:
+{inviteUrl}
+Santa vyráží 24. 12. v 18:00.
+```
+
+| `{n}` | Česky |
+| --- | --- |
+| 1 | pracuje 1 můj přítel |
+| 2–4 | pracují 3 mí přátelé |
+| 5+ | pracuje 5 mých přátel |
+
+EN (`n` = 1: „1 friend is already helping…“):
+
+```text
+{n} friends are already helping with my Christmas gift. 🎅
+Want Santa to visit you too? Give this link to your AI agent, it handles the rest:
+{inviteUrl}
+Santa leaves on Dec 24 at 6 pm.
+```
+
+Délka na X: CZ 196, EN 197 znaků (pro trojciferné `{n}`).
 
 ### Fáze `joined`: ostatní sítě
 
@@ -196,7 +222,8 @@ Beze změny proti verzi 1 (karta ve stylu Červená stuha, `mission.json` descri
 ## 6. Jak ověřit
 
 - Text `x` ve fázi `joined` se pro cs i en shoduje znak po znaku se schváleným textem v části 3, včetně zalomení řádků a 🎅. Pro cs `textF` se liší jen slovem „Poslala“.
-- Žádný text v `posts` ani `shareTexts` neobsahuje jméno ani handle zvoucího, jména pomocníků, `deliveryUrl`, „větev“ ani „branch“.
+- Žádný text v `posts` ani `shareTexts` neobsahuje jméno, přezdívku ani X handle zvoucího nebo pomocníků (test se jmény a handly zvoucího i pomocníků v datech), dále `deliveryUrl`, „větev“ ani „branch“. Počet pomocníků se ve variantě `invite` objeví jen jako číslo.
+- `invite` pro 0, 1, 3 a 5 pomocníků: správný tvar z tabulky.
 - Texty jsou stejné pro pozvánku od kamaráda, pozvánku od sebe sama i pro účastníka bez zvoucího (Elfí vesnička).
 - Před `deadline` je `phase` = `joined`. Po `jumpTo` na 24. 12. 17:00:01 UTC je `phase` = `delivered` a `x.text` začíná „Santa ke mně právě dorazil“ / „Santa just stopped by“.
 - `intentUrl` a `intentUrlF` po dekódování obsahují celý text a odkaz.
