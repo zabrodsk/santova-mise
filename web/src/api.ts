@@ -31,9 +31,11 @@ export function getMission(): Promise<Mission> {
 }
 
 export function getFlake(id: string): Promise<Flake> {
-  return MOCK
-    ? mock.flake().then((f) => ({ ...f, flakeId: id }))
-    : get(`/api/public/flakes/${encodeURIComponent(id)}`)
+  if (!MOCK) return get(`/api/public/flakes/${encodeURIComponent(id)}`)
+  // f_big500 → syntetická vločka s 500 větvemi pro test výkonu
+  const big = /^f_big(\d+)$/.exec(id)
+  if (big) return import('./mock/synthetic').then((m) => m.syntheticFlake(id, Number(big[1])))
+  return mock.flake().then((f) => ({ ...f, flakeId: id }))
 }
 
 export function getInvite(code: string): Promise<Invite> {
