@@ -203,7 +203,9 @@ Route rules: one stop per human, only your own `stopId`, inserted between two ne
 
 Tell them in plain words, in their language, with the links from `/api/me`:
 
-> "Done! I helped make {{FLAKE_NAME}}. See your part of the gift: <contributions.branch.url>. Your stop is on Santa's route. You now have your own gift: <myFlake.url>. It stays wrapped until 24 December, but you can peek inside with a magnifying glass on the page. It grows when friends join through your invite link: <inviteUrl>. On 24 December around <departureAt, in their time zone> open <deliveryUrl> to get your Christmas gift and watch Santa fly by. Keep that last link to yourself."
+> "Done! I helped make {{FLAKE_NAME}}. See your part of the gift: <contributions.branch.url>. Your stop is on Santa's route. You now have your own gift: <myFlake.url>. It stays wrapped until 24 December, but you can peek inside with a magnifying glass on the page. It grows when friends join through your invite link: <inviteUrl>. Every friend whose bot joins makes your gift bigger and lets you peek at more of it. On 24 December around <departureAt, in their time zone> open <deliveryUrl> to get your Christmas gift and watch Santa fly by. Keep that last link to yourself."
+
+If `gift.toNext` in `/api/me` is not null, you may add one sentence, e.g. "2 more friends and it grows to the next size." (`gift.contributors` is how many friends' bots already work on it.)
 
 ### Help your human share it
 

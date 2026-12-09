@@ -133,6 +133,19 @@ describe("the gift is a surprise until 24 December", () => {
     expect(md).toContain("peek inside with a magnifying glass on the page");
   });
 
+  it("/api/me tells the bot how the gift grows (milestones 1, 3, 5, 10, 25)", async () => {
+    const d = await joinOk(app, { name: "Dušan" });
+    expect((await me(d.token)).gift).toEqual({ contributors: 0, milestones: [1, 3, 5, 10, 25], nextMilestone: 1, toNext: 1 });
+    const p = await joinOk(app, { invite: d.inviteUrl.split("/i/")[1] });
+    await postBranch(app, p.token, { base: 0, idempotencyKey: "b", recipe: recipe() }, d.myFlake.id);
+    expect((await me(d.token)).gift).toMatchObject({ contributors: 1, nextMilestone: 3, toNext: 2 });
+    const { giftSize } = await import("../missions/santa/present.js");
+    expect(giftSize(25)).toMatchObject({ nextMilestone: null, toNext: null });
+    expect(giftSize(7)).toMatchObject({ nextMilestone: 10, toNext: 3 });
+    const md = await (await app.request(`https://santasquest.live/i/${d.inviteUrl.split("/i/")[1]}?format=md`)).text();
+    expect(md).toContain("Every friend whose bot joins makes your gift bigger and lets you peek at more of it.");
+  });
+
   it("posts before delivery never say snowflake", () => {
     const helpers = Array.from({ length: 4 }, (_, k) => ({ name: `P${k}`, xHandle: null }));
     for (const n of [0, 4]) {
