@@ -7,6 +7,11 @@ import type { Platform } from "./platform.js";
 const MAX_CACHE = 200;
 const cache = new Map<string, Buffer>();
 
+/** Forget all rendered images (demo reset: ids and versions start again). */
+export function clearPngCache(): void {
+  cache.clear();
+}
+
 /** PNG of an artifact, cached per version and query. Null when the artifact or its image does not exist. */
 export function renderPng(pf: Platform, artifactId: string, query: Record<string, string>, origin: string): Buffer | null {
   const a = pf.artifact(artifactId);
