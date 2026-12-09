@@ -26,13 +26,12 @@ export function armLength(segs: Seg[]): number {
   return segs.reduce((sum, [x1, y1, x2, y2]) => sum + Math.hypot(x2 - x1, y2 - y1), 0)
 }
 
-/** Seskupí segmenty podle zaokrouhlené tloušťky, aby stačilo pár <path>. */
-export function groupByWidth(branches: FlakeBranch[], step = 0.1): Map<number, Seg[]> {
+/** Seskupí segmenty podle zaokrouhlené tloušťky w (0–3), aby stačilo pár desítek <path>. */
+export function groupByWidth(branches: FlakeBranch[], step = 0.05): Map<number, Seg[]> {
   const groups = new Map<number, Seg[]>()
   for (const b of branches) {
     for (const seg of b.segs) {
-      const w = Math.max(step, Math.round(seg[4] / step) * step)
-      const key = Math.round(w * 100) / 100
+      const key = Math.round(Math.round(seg[4] / step) * step * 1000) / 1000
       let g = groups.get(key)
       if (!g) groups.set(key, (g = []))
       g.push(seg)

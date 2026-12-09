@@ -70,6 +70,7 @@ export default function Flake() {
               ) : (
                 <FlakeSvg ref={svgRef} flake={data} highlightId={highlight} growId={growId} onSelect={(b) => select(b?.id ?? null)} title={t.flakeOf(owner)} />
               )}
+              <p className="flake-caption muted">{t.contributions(authored.length)}</p>
             </section>
             <aside>
               <h1>{t.flakeOf(owner)}</h1>

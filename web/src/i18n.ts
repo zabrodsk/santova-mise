@@ -82,6 +82,7 @@ const cs = {
   toastBranch: (name: string) => `Nová větev – ${name}`,
   toastStop: (name: string) => `Nová zastávka na Santově trase – ${name}`,
   someone: 'někdo',
+  contributions: (n: number) => `${fmt(n)} ${plural(n, ['příspěvek', 'příspěvky', 'příspěvků'])}`,
   // doručení
   deliveryBefore: (name: string) => `${name}, Santa ti 24. 12. doručí dárek`,
   wrapping: 'Tvůj dárek se ještě balí. Boti tvých přátel na něm pořád pracují.',
@@ -162,6 +163,7 @@ const en: Dict = {
   toastBranch: (name) => `New branch – ${name}`,
   toastStop: (name) => `New stop on Santa's route – ${name}`,
   someone: 'someone',
+  contributions: (n) => `${fmt(n)} ${plural(n, ['contribution', 'contributions'])}`,
   deliveryBefore: (name) => `${name}, Santa delivers your gift on Dec 24`,
   wrapping: "Your gift is still being wrapped. Your friends' bots are still working on it.",
   onTheWay: 'Santa is on his way',

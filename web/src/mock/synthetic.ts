@@ -10,20 +10,21 @@ export function syntheticFlake(id: string, n: number): Flake {
   const rand = rng(n)
   const maxRadius = 1.35 + Math.log2(1 + n / 4) * 0.12
   const branches: FlakeBranch[] = [
-    { id: 'arm', author: null, acceptedAt: null, segs: [[0.06, 0, maxRadius * 0.8, 0, 1.2, 0]] },
+    { id: 'arm', author: null, acceptedAt: null, segs: [[0.06, 0, maxRadius * 0.8, 0, 3, 0]] },
   ]
   for (let i = 0; i < n; i++) {
     const t = 0.1 + rand() * 0.9 * maxRadius * 0.8
     const a = (rand() * 60 * Math.PI) / 180
     const len = 0.05 + rand() * 0.25
     const x2 = t + Math.cos(a) * len, y2 = Math.sin(a) * len
-    const segs: Seg[] = [[t, 0, x2, y2, 0.4 + rand() * 0.5, 0]]
+    const trunkW = Math.min(3, 6 * len) // finální w jako na serveru (min(3; 6 × délka kmene) × w segmentu)
+    const segs: Seg[] = [[t, 0, x2, y2, trunkW * 0.8, 0]]
     for (let j = 1; j <= 3; j++) {
       const u = j / 4
       const px = t + (x2 - t) * u, py = y2 * u
-      segs.push([px, py, px + Math.cos(a + 0.9) * len * 0.25, py + Math.sin(a + 0.9) * len * 0.25, 0.3, 1])
+      segs.push([px, py, px + Math.cos(a + 0.9) * len * 0.25, py + Math.sin(a + 0.9) * len * 0.25, trunkW * 0.3, 1])
     }
-    segs.push([x2, y2, x2 + Math.cos(a) * 0.03, y2 + Math.sin(a) * 0.03, 0.4, 2])
+    segs.push([x2, y2, x2 + Math.cos(a) * 0.03, y2 + Math.sin(a) * 0.03, trunkW * 0.35, 2])
     branches.push({ id: `b_syn${String(i).padStart(7, '0')}`, author: { name: `Bot ${i + 1}` }, acceptedAt: null, segs })
   }
   return { flakeId: id, owner: { name: 'Syntetická' }, version: n, maxRadius, branches }

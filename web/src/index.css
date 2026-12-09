@@ -23,9 +23,12 @@ a { color: var(--ice); }
 .muted { color: var(--muted); }
 
 /* Vločka */
-.flake { position: relative; width: 100%; max-width: 640px; aspect-ratio: 1; margin: 0 auto; touch-action: manipulation; }
+.flake {
+  position: relative; width: 100%; max-width: 640px; aspect-ratio: 1; margin: 0 auto; touch-action: manipulation;
+  /* vlocka.md 11: radiální gradient #16294d → #070d1c, do stránky přechází plynule */
+  background: radial-gradient(closest-side, #16294d, rgba(7, 13, 28, 0) 100%);
+}
 .flake svg { width: 100%; height: 100%; display: block; }
-.flake-highlight { filter: drop-shadow(0 0 6px rgba(255, 207, 90, 0.55)); }
 .flake-grow path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: flake-grow 600ms ease-out forwards; }
 @keyframes flake-grow { to { stroke-dashoffset: 0; } }
 .flake-tip {
@@ -201,3 +204,4 @@ html, body { overflow-x: hidden; }
 .globe-santa.flip svg { transform: scaleX(-1); }
 @keyframes santa-bob { 50% { translate: 0 -3px; } }
 @media (prefers-reduced-motion: reduce) { .globe-santa svg { animation: none; } }
+.flake-caption { text-align: center; margin: 4px 0 0; }

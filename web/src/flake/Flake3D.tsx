@@ -6,7 +6,6 @@ import type { Flake } from '../types'
 import { GOLD, ICE } from './FlakeSvg'
 import { symmetricSegments } from './geometry'
 
-const BASE_RADIUS = 0.014 // poloměr tyčinky pro w = 1
 
 function buildMesh(segs: ReturnType<typeof symmetricSegments>, color: string, radiusScale: number, emissive: number): THREE.InstancedMesh {
   const geom = new THREE.CylinderGeometry(1, 1, 1, 6, 1)
@@ -30,7 +29,8 @@ function buildMesh(segs: ReturnType<typeof symmetricSegments>, color: string, ra
     dir.subVectors(b, a)
     const len = dir.length() || 1e-6
     q.setFromUnitVectors(up, dir.normalize())
-    const r = BASE_RADIUS * Math.max(0.25, w) * radiusScale
+    // poloměr = polovina tloušťky čáry z 2D (0,9 × w / 48,5), s minimem, aby vlasové větve nezmizely
+    const r = Math.max(0.0025, (0.9 * w) / 48.5 / 2) * radiusScale
     scale.set(r, len + r, r)
     m.compose(mid, q, scale)
     mesh.setMatrixAt(i, m)
@@ -65,8 +65,8 @@ export default function Flake3D({ flake, highlightId }: { flake: Flake; highligh
     const ice = flake.branches.filter((b) => b.id !== highlightId).flatMap((b) => b.segs)
     const gold = flake.branches.find((b) => b.id === highlightId)?.segs ?? []
     const group = new THREE.Group()
-    group.add(buildMesh(symmetricSegments(ice), ICE, 1, 0.12))
-    if (gold.length) group.add(buildMesh(symmetricSegments(gold), GOLD, 1.4, 0.35))
+    group.add(buildMesh(symmetricSegments(ice), ICE, 1, 0.18))
+    if (gold.length) group.add(buildMesh(symmetricSegments(gold), GOLD, 1.15, 0.35))
     scene.add(group)
 
     const controls = new OrbitControls(camera, renderer.domElement)
