@@ -1,6 +1,8 @@
-import { lazy, Suspense, useMemo } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getFlake, getMission } from '../api'
+import type { TrackInfo } from '../globe/Globe'
+import { TrackerCard } from '../globe/TrackerCard'
 import { t } from '../i18n'
 import { useData } from '../useData'
 
@@ -12,6 +14,7 @@ export default function Mission() {
   const { data, error } = useData(getMission, 'mission')
   const elves = useData(() => getFlake('f_elves'), 'f_elves')
   const clockOffsetMs = useMemo(() => (data ? Date.parse(data.now) - Date.now() : 0), [data])
+  const [track, setTrack] = useState<TrackInfo | null>(null)
   const elvesBranches = elves.data ? elves.data.branches.filter((b) => b.author).length : null
 
   return (
@@ -27,6 +30,8 @@ export default function Mission() {
             elvesBranches={elvesBranches}
             elvesFlake={elves.data}
             onElvesClick={() => navigate('/f/f_elves')}
+            autoFollow
+            onTrack={setTrack}
           />
         </Suspense>
       )}
@@ -39,6 +44,7 @@ export default function Mission() {
             {Math.round(data.route.lengthKm).toLocaleString('en')}{'\u00a0'}km
           </p>
         )}
+        {data && <TrackerCard track={track} departureAt={data.departureAt} clockOffsetMs={clockOffsetMs} />}
       </div>
     </main>
   )

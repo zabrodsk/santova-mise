@@ -76,6 +76,32 @@ a { color: var(--ice); }
 }
 .mission-panel h1, .delivery-panel h1, .workshop-head h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 1.6rem; line-height: 1.15; letter-spacing: -0.01em; font-variation-settings: 'opsz' 72; }
 .mission-panel p, .delivery-panel p, .workshop-head p { margin: 6px 0 0; font-size: 0.95rem; }
+.tracker { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--sky-rule, #DCE0E5); }
+.tracker-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sky-muted, #5F6670); }
+.tracker-count { font-family: var(--serif); font-size: 1.5rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tracker-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tracker-stats > div { display: flex; flex-direction: column; gap: 2px; }
+.tracker-num { font-family: var(--serif); font-size: 1.65rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tracker-num small { font-family: Inter, system-ui, sans-serif; font-size: 0.8rem; font-weight: 500; color: var(--sky-muted, #5F6670); }
+.tracker-next { display: flex; flex-direction: column; gap: 1px; margin-top: 12px; }
+.tracker-next strong { font-size: 1.05rem; font-weight: 600; }
+.tracker-eta { font-size: 0.9rem; color: var(--sky-accent, #BD1834); font-variant-numeric: tabular-nums; }
+[data-sky='night'] .tracker-eta { color: #FF6B7E; }
+.tracker-last { margin: 8px 0 0 !important; font-size: 0.85rem !important; color: var(--sky-muted, #5F6670); }
+.tracker-live { width: 7px; height: 7px; border-radius: 50%; background: var(--sky-accent, #BD1834); box-shadow: 0 0 0 0 rgba(189, 24, 52, 0.6); animation: tracker-pulse 1.8s ease-out infinite; }
+@keyframes tracker-pulse { to { box-shadow: 0 0 0 7px rgba(189, 24, 52, 0); } }
+@media (prefers-reduced-motion: reduce) { .tracker-live { animation: none; } }
+.globe-popup .mapboxgl-popup-content {
+  padding: 8px 12px; border-radius: 10px; font: inherit; color: var(--sky-text, #23262B);
+  background: var(--sky-surface, rgba(255, 255, 255, 0.95)); border: 1px solid var(--sky-rule, #DCE0E5);
+  box-shadow: 0 8px 24px rgba(35, 38, 43, 0.14); backdrop-filter: blur(10px);
+}
+.globe-popup .mapboxgl-popup-tip { display: none; }
+.globe-pop { display: flex; flex-direction: column; gap: 2px; font-family: Inter, system-ui, sans-serif; }
+.globe-pop strong { font-size: 0.92rem; font-weight: 600; }
+.globe-pop span { font-size: 0.82rem; color: var(--sky-muted, #5F6670); font-variant-numeric: tabular-nums; }
+.globe-pop.is-delivered span { color: var(--sky-accent, #BD1834); }
+[data-sky='night'] .globe-pop.is-delivered span { color: #FF6B7E; }
 .globe-polar { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .globe-polar path { fill: none; stroke: var(--sky-route, #BD1834); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .globe-polar path.glow { stroke: var(--sky-route-glow, transparent); stroke-width: 7; stroke-opacity: 0.32; filter: blur(2px); }
@@ -114,8 +140,6 @@ a { color: var(--ice); }
 }
 @keyframes globe-hint-in { from { opacity: 0; transform: translate(-50%, 4px); } }
 .mapboxgl-ctrl-top-right { top: 8px; right: 8px; }
-.globe-map .mapboxgl-canvas-container .mapboxgl-canvas { cursor: grab; }
-.globe-map.is-orbiting .mapboxgl-canvas { cursor: grabbing; }
 .mapboxgl-ctrl-group { border-radius: 12px; overflow: hidden; background: var(--sky-surface, rgba(255, 255, 255, 0.9)); box-shadow: 0 4px 14px rgba(35, 38, 43, 0.08); border: 1px solid var(--sky-rule, #DCE0E5); }
 [data-sky='night'] .mapboxgl-ctrl-group button .mapboxgl-ctrl-icon { filter: invert(1); }
 .globe-mine { pointer-events: none; }
@@ -129,6 +153,9 @@ a { color: var(--ice); }
   .globe-controls { left: 16px; right: 16px; transform: none; flex-direction: column; gap: 10px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
   .globe-controls .globe-btn { width: 100%; min-height: 50px; font-size: 1rem; border-radius: 12px; }
   .globe-demo { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }
+  .tracker-num { font-size: 1.35rem; }
+  .tracker-count { font-size: 1.25rem; }
+  .tracker-last { display: none; }
   .globe-hint { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 32px); }
 }
 

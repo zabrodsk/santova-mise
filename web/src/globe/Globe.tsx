@@ -4,10 +4,12 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { t } from '../i18n'
 import type { Flake, Phase, Route, Seg } from '../types'
 import { addCityLights, addFlakeImages, addRelief, applySky } from './basemap'
-import { VILLAGE, VILLAGE_ID, WORKSHOP, makePlan, readClock, readScrub, type FlightState } from './flight'
+import { countdown, localTime } from '../format'
+import { DROP_MS, VILLAGE, VILLAGE_ID, WORKSHOP, makePlan, readClock, readScrub, type FlightState, type Pass } from './flight'
 import { installDesktopNav } from './desktop'
 import { CameraFollow, MAX_ZOOM, type FollowMode } from './follow'
-import { densifyRoute, distanceKm, type LngLat } from './geo'
+import { densifyRoute, distanceKm, SANTA_TRIP_MS, type LngLat } from './geo'
+import { placeName } from './placeName'
 import type { SleighInputs, SleighLayer } from './sleigh/layer'
 import { startSnow, type Snow } from './snow'
 import { SKY, type Sky } from './theme'
@@ -71,7 +73,23 @@ export interface GlobeProps {
   focus?: LngLat | null
   /** vločka Elfí vesničky: v dílně se z jejích segmentů staví vločka na podstavci */
   elvesFlake?: Flake | null
+  /** stránka mise: během letu kamera rovnou sleduje Santu */
+  autoFollow?: boolean
+  /** stav letu pro panel trackeru (asi 2× za sekundu) */
+  onTrack?: (info: TrackInfo) => void
   className?: string
+}
+
+export interface TrackInfo {
+  departed: boolean
+  done: boolean
+  delivered: number
+  total: number
+  km: number
+  last: Pass | null
+  next: Pass | null
+  /** za kolik ms Santa dorazí k další zastávce (0 = právě teď) */
+  nextInMs: number | null
 }
 
 function routeGeoJSON(line: LngLat[]): FeatureCollection {
@@ -240,6 +258,24 @@ export default function Globe(props: GlobeProps) {
         }
         ;(map.getSource('route-done') as GeoJSONSource | undefined)?.setData(routeGeoJSON(s.f >= 1 ? lineRef.current : done))
         if (scrub) setScrubPct(Math.round(s.f * 100))
+        const p = latest.current
+        if (p.onTrack) {
+          const clock = readClock(p.phase, p.departureAt, p.clockOffsetMs ?? 0, scrub)
+          const passes = planRef.current.passes
+          const n = s.deliveredCount
+          const done = s.departed && s.f >= 1
+          const next = s.departed && !done ? (passes[n] ?? null) : null
+          p.onTrack({
+            departed: s.departed,
+            done,
+            delivered: n,
+            total: passes.length,
+            km: s.f * planRef.current.totalKm,
+            last: n > 0 ? passes[n - 1] : null,
+            next,
+            nextInMs: next ? Math.max(0, (next.f * SANTA_TRIP_MS - clock.simMs) / clock.speed) : null,
+          })
+        }
       }
     }
 
@@ -313,7 +349,11 @@ export default function Globe(props: GlobeProps) {
       appliedSkyRef.current = sk
       readyRef.current = true
       void layerReady.then(() => {
-        if (alive && layer && !map.getLayer(layer.id)) map.addLayer(layer)
+        if (!alive || !layer) return
+        if (!map.getLayer(layer.id)) map.addLayer(layer)
+        // jako u trackerů Santy: během letu se stránka otevře rovnou za saněmi
+        const s = layer.sample()
+        if (latest.current.autoFollow && s.departed && s.f > 0 && s.f < 1 && modeRef.current === 'free') followRef.current?.set('follow')
       })
     })
 
@@ -348,6 +388,40 @@ export default function Globe(props: GlobeProps) {
     const snow = startSnow(map.getCanvasContainer(), { color: SKY[skyRef.current].snow })
     snow.color(SKY[skyRef.current].snow, SKY[skyRef.current].snowDensity)
     snowRef.current = snow
+
+    // klik na zastávku: jméno místa a jestli už tam dárek je, nebo kdy Santa přiletí
+    const popup = new mapboxgl.Popup({ closeButton: false, offset: 12, className: 'globe-popup', maxWidth: '260px' })
+    const stopCard = (e: mapboxgl.MapMouseEvent & { features?: mapboxgl.GeoJSONFeature[] }) => {
+      const id = e.features?.[0]?.properties?.id as string | undefined
+      const plan = planRef.current
+      const i = plan.passes.findIndex((x) => x.id === id)
+      if (i < 0) return
+      const pass = plan.passes[i]
+      const p = latest.current
+      const clock = readClock(p.phase, p.departureAt, p.clockOffsetMs ?? 0, scrub)
+      const delivered = i < (layer?.state?.deliveredCount ?? 0)
+      const status = delivered
+        ? t.giftDeliveredHere
+        : clock.departed
+          ? t.arrivesIn(countdown((pass.f * SANTA_TRIP_MS - clock.simMs) / clock.speed + DROP_MS))
+          : t.arrivesAt(localTime(Date.parse(p.departureAt) + pass.f * SANTA_TRIP_MS))
+      const el = document.createElement('div')
+      el.className = 'globe-pop'
+      el.innerHTML = `<strong></strong><span></span>`
+      const [nameEl, statusEl] = el.children as unknown as [HTMLElement, HTMLElement]
+      nameEl.textContent = '…'
+      statusEl.textContent = status
+      if (delivered) el.classList.add('is-delivered')
+      popup.setLngLat([pass.lon, pass.lat]).setDOMContent(el).addTo(map)
+      void placeName(pass.lat, pass.lon).then((name) => {
+        nameEl.textContent = name
+      })
+    }
+    for (const id of ['stops', 'stops-delivered']) {
+      map.on('click', id, stopCard)
+      map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'))
+      map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''))
+    }
 
     // tvoje zastávka (stránka doručení): popisek vedle červené tečky
     const mineEl = document.createElement('div')
@@ -417,7 +491,6 @@ export default function Globe(props: GlobeProps) {
       state: () => layer?.sample() ?? null,
       compact,
       reducedMotion,
-      mouseOrbit: !window.matchMedia('(pointer: coarse)').matches,
       onChange: setMode,
     })
 
