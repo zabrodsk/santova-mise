@@ -22,7 +22,9 @@ export default function Mission() {
             phase={data.phase}
             departureAt={data.departureAt}
             clockOffsetMs={clockOffsetMs}
+            demo={data.demo}
             elvesBranches={elvesBranches}
+            elvesFlake={elves.data}
             onElvesClick={() => navigate('/f/f_elves')}
           />
         </Suspense>
