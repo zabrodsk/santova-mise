@@ -8,6 +8,7 @@ import { ErrorBox, Loading } from '../components/Status'
 import bowUrl from '../design/assets/bow.svg'
 import { downloadFlakePng } from '../flake/download'
 import FlakeSvg from '../flake/FlakeSvg'
+import { withHome } from '../globe/flight'
 import { tripMsForArrival } from '../globe/geo'
 import { t } from '../i18n'
 import { setPhase } from '../phase'
@@ -47,7 +48,8 @@ export default function Delivery() {
     return () => window.clearInterval(id)
   }, [reloadMission])
 
-  const tripMs = useMemo(() => (d ? tripMsForArrival(d.route.stops, d.stop.id, d.departureAt, d.arrivalAt) : undefined), [d])
+  // stejná trasa jako na glóbu (start u dílny, ne na pólu), jinak Santa mine zastávku v jiný čas, než skončí odpočet
+  const tripMs = useMemo(() => (d ? tripMsForArrival(withHome(d.route).stops, d.stop.id, d.departureAt, d.arrivalAt) : undefined), [d])
   const svgRef = useRef<SVGSVGElement>(null)
 
   let content: React.ReactNode
